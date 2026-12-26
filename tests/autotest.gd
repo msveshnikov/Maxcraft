@@ -359,3 +359,65 @@ func t_resume() -> void:
 	main._now.quit.emit()
 	await wait(0.4)
 	ok("back to the menu", main._now is Menu)
+
+## Pictures for the README: -- --autotest=promo --part=corp|col|phone --lang=en   (1920x1080, Vulkan)
+func t_promo() -> void:
+	App.quality = 2
+	App.apply()
+	var part: String = App.args.get("part", "corp")
+	if part == "phone":
+		main.menu()
+		main._now.choose()
+		await wait(0.5)
+		await shot("choose")
+	App.args.autobot = "normal"
+	b = main.battle("col" if part == "col" else "corp", "normal", 33 if part == "col" else 12)
+	skip(330.0)
+	var me := b.view.me()
+	var home := Vector2(me.start[0], me.start[1])
+	b.sim.bots = b.sim.bots.filter(func(x: Bot) -> bool: return x.pid != b.me)     # from now on nobody moves our army away
+	b.go_to(home + Vector2(0, 2), false)
+	b.dist = 40.0
+	b.hud._msg.modulate.a = 0.0
+	b.hud._msg_t = 0.0
+	await wait(1.5)
+	await shot(part + "_base")
+	if part == "phone":
+		b.toggle_build() if b.has_method("toggle_build") else b.hud.toggle_build()
+		await wait(0.4)
+		await shot("phone_build")
+		b.hud.toggle_build()
+	# storm of the enemy base, seen from close by, without the buttons
+	var foe := 0
+	for i in 3:
+		if i != b.me and b.sim.players[i].faction != "": foe = i
+	var fs: Array = b.sim.players[foe].start
+	var there := Vector2(fs[0], fs[1])
+	var dir := (Vector2(60, 60) - there).normalized()
+	var ours := ["corp_robot", "corp_exo", "corp_robot"] if me.faction == "corp" else ["col_militia", "col_buggy", "col_militia", "col_sniper"]
+	var theirs := ["col_militia", "col_buggy", "col_militia", "col_sniper"] if me.faction == "corp" else ["corp_robot", "corp_exo", "corp_robot"]
+	var ids := []
+	for i in 16:
+		ids.append(b.sim._add_unit(b.me, ours[i % ours.size()], b.sim._free_near(there + dir * 15.0 + dir.orthogonal() * (i % 8 - 3.5) * 1.5 + dir * (i / 8) * 1.8)).id)
+		b.sim._add_unit(foe, theirs[i % theirs.size()], b.sim._free_near(there + dir * 7.0 + dir.orthogonal() * (i % 8 - 3.5) * 1.5 - dir * (i / 8) * 1.8))
+	b.sim.command(b.me, {"c": "amove", "ids": ids, "x": there.x, "y": there.y})
+	b.go_to(there + dir * 8.0, false)
+	b.dist = 27.0
+	b.hud.visible = part == "phone"
+	if part == "phone": b.select(ids, false)
+	for i in 5:
+		await wait(0.9)
+		await shot("%s_storm%d" % [part, i])
+	if part == "col":
+		b.hud.visible = true
+		var t := mine("col_tunnel")
+		if t.size() > 0:
+			b.go_to(t[-1].pos, false)
+			var sq := _army("col_militia", 8, home + Vector2(0, 5))
+			b.sim.command(b.me, {"c": "tunnel", "ids": sq, "b": t[-1].id})
+			b.select([t[-1].id], false)
+			for i in 14:
+				await wait(0.5)
+				if b.view.mine().any(func(e: Ent) -> bool: return e.is_unit and not e.inside and e.pos.distance_to(t[-1].pos) < 4.0): break
+			await wait(1.6)
+			await shot("tunnel")
