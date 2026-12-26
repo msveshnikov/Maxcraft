@@ -2,16 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://5dveey82ss3s"
-path="res://.godot/imported/map_arch.png-a5818c2d15db5c521b0e54889b2a7fcd.ctex"
+uid="uid://bqgajsk7iys0i"
+path="res://.godot/imported/map_boulder_model_basecolor.jpg-c91781e9533178967e065708d80830ba.ctex"
 metadata={
 "vram_texture": false
+}
+generator_parameters={
+"md5": "9b8007fa8a8b12e6949d433c13b0c177"
 }
 
 [deps]
 
-source_file="res://assets/ui/icons/map_arch.png"
-dest_files=["res://.godot/imported/map_arch.png-a5818c2d15db5c521b0e54889b2a7fcd.ctex"]
+source_file="res://assets/models/map_boulder_model_basecolor.jpg"
+dest_files=["res://.godot/imported/map_boulder_model_basecolor.jpg-c91781e9533178967e065708d80830ba.ctex"]
 
 [params]
 
@@ -24,7 +27,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

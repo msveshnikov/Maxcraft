@@ -1,7 +1,7 @@
 extends Node
 ## Sounds from assets/audio. Autoload "Sfx". Sounds of the battle are quieter far from the middle of the screen.
 ## Replies of the units: assets/audio/voice/<lang>/<unit>_<0..9>.ogg, see tools/cut_voices.py.
-## Music: assets/audio/music/menu.ogg and battle.ogg; without the files the game is just silent there.
+## Music: two takes for the menu and two for the battle (assets/audio/music/menu.ogg, menu2.ogg ...), one after the other.
 
 const VOICES := 14
 var _players: Array[AudioStreamPlayer] = []
@@ -10,6 +10,7 @@ var _amb: AudioStreamPlayer
 var _streams := {}
 var _voice: AudioStreamPlayer
 var _music: AudioStreamPlayer
+var _side := 0                                # which of the two takes plays
 var _tune := ""
 var _fade: Tween
 var _said := {}                                        # the last reply of each unit and kind
@@ -28,6 +29,7 @@ func _ready() -> void:
 	add_child(_voice)
 	_music = AudioStreamPlayer.new()
 	add_child(_music)
+	_music.finished.connect(func() -> void: _take(1 - _side))
 	App.settings_changed.connect(_volumes)
 	_volumes()
 
@@ -84,10 +86,6 @@ func music(n: String) -> void:
 	if n == _tune:
 		return
 	_tune = n
-	var path := "res://assets/audio/music/%s.ogg" % n
-	var s: AudioStream = load(path) if n != "" and ResourceLoader.exists(path) else null
-	if s is AudioStreamOggVorbis:
-		s.loop = true
 	if _fade != null:
 		_fade.kill()
 	_fade = create_tween()
@@ -95,10 +93,19 @@ func music(n: String) -> void:
 		_fade.tween_property(_music, "volume_db", -50.0, 0.8)
 	_fade.tween_callback(func() -> void:
 		_music.stop()
-		if s != null:
-			_music.stream = s
-			_music.volume_db = _music_db()
-			_music.play())
+		_take(randi() % 2))
+
+func _take(side: int) -> void:
+	_side = side
+	if _tune == "":
+		return
+	_music.stream = load("res://assets/audio/music/%s%s.ogg" % [_tune, ["", "2"][side]])
+	_music.volume_db = _music_db()
+	_music.play()
+
+## For the tests: what plays now and where it is.
+func playing() -> String:
+	return _music.stream.resource_path.get_file() if _music.playing else ""
 
 func stream(n: String) -> AudioStream:
 	if not _streams.has(n):

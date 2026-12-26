@@ -22,6 +22,22 @@
   "map_ice": "01a2b341-f506-7e6f-bd9b-87ed75f586c5",
   "map_rock": "01a2b341-ed5c-76fc-a935-4cc9f1c90d71",
   "map_arch": "01a2b39b-d2d7-73e8-a347-693a111b0e11",
-  "map_basalt": "01a2b39d-7548-7790-a7d1-b4fbf334f451"
+  "map_basalt": "01a2b39d-7548-7790-a7d1-b4fbf334f451",
+  "map_volcano": "01a2b3ab-ee10-7651-a83c-f9d4c3b18571",
+  "map_mesa": "01a2b3ab-eded-7287-9f7c-fb7b5171736f",
+  "map_spires": "01a2b3ac-2a96-70b7-a6f7-18c94b6e9341",
+  "map_boulder": "01a2b3ac-596b-7065-bd56-1b8466d6e447",
+  "map_rubble": "01a2b3ac-30a8-7971-9fd4-1af28885ae6f",
+  "map_rocket": "01a2b3ac-66b2-7f1e-9878-00306d05e224",
+  "map_rover": "01a2b3ac-4471-7b1b-88f4-d41a9ebd39e7",
+  "map_cliff": "01a2b3ac-eafe-796f-9593-fd9a63207c99",
+  "map_frost": "01a2b3ac-67af-74ae-ba26-baff7ac7ab02",
+  "map_dome": "01a2b3ac-7e93-77be-b4dc-d546b11d33d5",
+  "map_tower": "01a2b3ac-86ae-7bdd-beff-fdece034bcc6",
+  "map_panels": "01a2b3ac-b2ee-7618-b12d-dd996310c54f",
+  "map_cargo": "01a2b3ac-924b-7c17-8cdd-ecee3bc1de17",
+  "map_pipe": "01a2b3ac-8b46-7982-8822-8d3e72d86210",
+  "map_lander": "01a2b3ac-910f-7582-a03e-4a1c1d76166e",
+  "map_digger": "01a2b3ac-bc8a-727b-897c-e7ec7657a82f"
  }
 }

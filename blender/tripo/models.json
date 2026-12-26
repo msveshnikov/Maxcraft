@@ -1,1 +1,91 @@
-{"map_iron": {"model_h": 1.25, "tris": 1500}, "map_ice": {"model_h": 1.95, "tris": 1500}, "corp_solar": {"fill": 1.15}, "col_borehole": {"fill": 1.05}, "corp_turret": {"fill": 1.05}, "map_arch": {"model_h": 3.6, "tris": 2500}, "map_basalt": {"model_h": 2.8, "tris": 2000}}
+{
+ "map_iron": {
+  "model_h": 1.25,
+  "tris": 1500
+ },
+ "map_ice": {
+  "model_h": 1.95,
+  "tris": 1500
+ },
+ "corp_solar": {
+  "fill": 1.15
+ },
+ "col_borehole": {
+  "fill": 1.05
+ },
+ "corp_turret": {
+  "fill": 1.05
+ },
+ "map_arch": {
+  "model_h": 3.6,
+  "tris": 2500
+ },
+ "map_basalt": {
+  "model_h": 2.8,
+  "tris": 2000
+ },
+ "map_volcano": {
+  "wide": 9.0,
+  "tris": 3500
+ },
+ "map_cliff": {
+  "wide": 4.6,
+  "tris": 2000
+ },
+ "map_mesa": {
+  "wide": 5.4,
+  "tris": 2000
+ },
+ "map_spires": {
+  "wide": 4.8,
+  "tris": 2000
+ },
+ "map_boulder": {
+  "wide": 4.4,
+  "tris": 1500
+ },
+ "map_rubble": {
+  "wide": 2.8,
+  "tris": 1500
+ },
+ "map_frost": {
+  "wide": 4.6,
+  "tris": 2000
+ },
+ "map_rocket": {
+  "wide": 6.6,
+  "tris": 3500
+ },
+ "map_rover": {
+  "wide": 4.4,
+  "tris": 3500
+ },
+ "map_dome": {
+  "wide": 6.0,
+  "tris": 3000
+ },
+ "map_tower": {
+  "wide": 4.8,
+  "tris": 3500
+ },
+ "map_panels": {
+  "wide": 5.0,
+  "tris": 2500
+ },
+ "map_cargo": {
+  "wide": 4.6,
+  "tris": 2500
+ },
+ "map_pipe": {
+  "wide": 6.4,
+  "tris": 2000
+ },
+ "map_lander": {
+  "wide": 5.2,
+  "tris": 3500
+ },
+ "map_digger": {
+  "wide": 6.2,
+  "tris": 4000
+ }
+}

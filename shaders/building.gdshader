@@ -11,6 +11,8 @@ uniform float glow = 0.1;
 uniform float head_y = 99.0;                       // a turret turns only what is above
 uniform float head = 0.0;
 uniform float kick = 0.0;                          // recoil along the barrels
+uniform vec3 earth = vec3(1.0);                    // red stone and dust take the colour of our ground, metal does not
+uniform float lava = 0.0;                          // light of the hot orange parts
 varying vec2 cell;
 void vertex() {
 	cell = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xz;
@@ -24,12 +26,15 @@ void vertex() {
 }
 void fragment() {
 	vec3 c = pow(texture(tex, UV).rgb, vec3(0.82)) * bright;
+	float sat = (c.r - c.b) / max(c.r, 0.01);
+	float hot = smoothstep(0.70, 0.86, sat) * smoothstep(0.55, 0.8, c.r) * step(0.01, lava);
+	c *= mix(vec3(1.0), earth, smoothstep(0.08, 0.25, sat) * (1.0 - hot));
 	c = mix(c, tint.rgb * (0.35 + dot(c, vec3(0.4))), tint.a);
 	float l = dark;
 	if (use_fog) {
 		l *= fog_light(cell, 0.04, 0.46);
 	}
 	ALBEDO = c * l;
-	EMISSION = c * glow * l + vec3(1.0, 0.8, 0.6) * flash * 0.16;
+	EMISSION = c * (glow + hot * lava) * l + vec3(1.0, 0.8, 0.6) * flash * 0.16;
 	ROUGHNESS = 0.8;
 }

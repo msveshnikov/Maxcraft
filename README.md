@@ -4,7 +4,7 @@
 
 # 🔴 MaxCraft: Red Dust · Красная пыль
 
-**Two sides, one crater field, and not enough iron for both.**
+**Two sides, one canyon, and not enough iron for both.**
 
 A real-time strategy game on Mars for the phone, the browser and the PC: mine, build, scout through the fog and storm the enemy base.
 
@@ -13,7 +13,7 @@ A real-time strategy game on Mars for the phone, the browser and the PC: mine, b
 [![Windows](https://img.shields.io/badge/Windows-.exe-0078d4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/msveshnikov/Maxcraft/releases/latest/download/MaxCraft.exe)
 [![Android](https://img.shields.io/badge/Android-.apk-3ddc84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/msveshnikov/Maxcraft/releases/latest/download/MaxCraft.apk)
 
-![Version 0.3.0](https://img.shields.io/badge/version-0.3.0_prototype-c0392b)
+![Version 0.4.0](https://img.shields.io/badge/version-0.4.0_prototype-c0392b)
 ![Godot 4.8](https://img.shields.io/badge/Godot-4.8-478cbf?logo=godotengine&logoColor=white)
 ![Blender 5.2](https://img.shields.io/badge/Blender-5.2-e87d0d?logo=blender&logoColor=white)
 ![Languages](https://img.shields.io/badge/lang-EN_%7C_RU-8e44ad)
@@ -31,6 +31,8 @@ and shoot from far away. You take one side, a bot takes the other, and the match
 This is the first playable prototype: two sides, one map, one player against a bot.
 
 ## 📸 Screenshots
+
+![The middle of the map: a volcano between canyon walls, with rich iron and ice around it](docs/map.jpg)
 
 <table>
   <tr>
@@ -99,7 +101,8 @@ A match against the bot is saved, and **Continue** in the menu brings it back.
 | Stage | Tool | Result |
 |---|---|---|
 | Concept art | ChatGPT | `concept/` |
-| Units, buildings, iron and ice | Tripo from the concept art, then a Blender script | `assets/models/` |
+| Music | Suno, two takes for the menu and two for the battle | `assets/audio/music/` |
+| Units, buildings, iron, ice, cliffs and wrecks | Tripo from the concept art, then a Blender script | `assets/models/` |
 | Voices of the units (RU, EN) | ElevenLabs, cut by a script | `voice/`, `assets/audio/voice/` |
 | Map, rocks, icons, sounds | Python scripts | `tools/`, `blender/scripts/` |
 | Game | Godot 4.8, GDScript, interface built in code | `scripts/`, `shaders/` |

@@ -129,14 +129,16 @@ def scatter(n, name, size, ok, m=3.2):
         if ok(v, p) and far(p, m): put(p, rng.uniform(*size), name); i += 1
     if i < n: print("only", i, name)
 inside = lambda p: np.hypot(p[0] - C, p[1] - C) < OUT_R + 6
-scatter(210, "rock", (.9, 2.1), lambda v, p: -2.4 < v < -.3 and inside(p))
+scatter(110, "rock", (.6, 1.4), lambda v, p: -2.4 < v < -.3 and inside(p))
 scatter(560, "rock", (.16, .5), lambda v, p: .15 < v < 2.4 or (v > 2.4 and rng.random() < .10))
-scatter(46, "cliff", (.8, 1.25), lambda v, p: -1.9 < v < -.9 and inside(p))
+scatter(46, "cliff", (.6, .95), lambda v, p: -1.9 < v < -.9 and inside(p))
 scatter(26, "mesa", (.45, .8), lambda v, p: v < -3.5 and inside(p))
 scatter(26, "spires", (.5, .9), lambda v, p: v < -2.4 and inside(p))
 scatter(60, "rubble", (.6, 1.1), lambda v, p: .1 < v < 1.4)
 scatter(34, "boulder", (.45, .8), lambda v, p: -1.6 < v < -.5)
 scatter(26, "basalt", (.4, .7), lambda v, p: v < -.8 and inside(p))
+near_ice = lambda p, d: any(r["type"] == "ice" and np.hypot(p[0] - r["x"], p[1] - r["y"]) < d for r in res)
+scatter(26, "frost", (.45, .85), lambda v, p: -1.8 < v < -.4 and near_ice(p, 13) and np.hypot(p[0] - C, p[1] - C) > 8)
 for name, n in (("pipe", 7), ("cargo", 8), ("panels", 5), ("rover", 4)): scatter(n, name, (.5, .6), lambda v, p: -1.2 < v < -.55 and inside(p))      # wrecks at the walls
 
 json.dump({"name": NAME, "size": N, "blocked": ["".join("1" if v else "0" for v in row) for row in blocked],

@@ -118,12 +118,10 @@ func thing(name: String, glow := 0.1, bright := 1.5) -> Array:
 		mat.set_shader_parameter("tex", tex)
 	return [mesh, mat]
 
-## Height or size of one model in cells at scale 1, how bright it is, what stands there while there is no model.
+## The own light and the brightness of the things that differ from the rest.
 const THINGS := {
-	"rock": {"glow": 0.03, "bright": 0.62}, "cliff": {"or": 2.0}, "mesa": {"or": 2.6}, "spires": {"or": 1.6},
-	"boulder": {"or": 1.5}, "basalt": {"or": 1.5}, "rubble": {"or": 0.4}, "arch": {"or": 2.4, "bright": 0.55}, "volcano": {"or": 3.4},
-	"rocket": {"or": 2.4}, "lander": {"or": 2.2}, "dome": {"or": 2.4}, "digger": {"or": 2.0}, "tower": {"or": 1.8},
-	"rover": {}, "panels": {}, "cargo": {}, "pipe": {},
+	"rock": {"glow": 0.03, "bright": 0.62, "earth": Vector3.ONE}, "volcano": {"earth": Vector3(0.36, 0.36, 0.40), "lava": 0.9}, "frost": {"bright": 0.62},
+	"rocket": {"bright": 0.75}, "dome": {"bright": 0.75}, "lander": {"bright": 0.75}, "boulder": {"bright": 0.7}, "basalt": {"bright": 0.6},
 }
 
 ## Stones, cliffs and wrecks: [x, y, scale, degrees, kind].
@@ -131,22 +129,18 @@ func _props(map: Dictionary) -> void:
 	var parts := {}                                     # in parts, so that the camera draws only the near ones
 	for p: Array in map.props:
 		var kind: String = p[4]
-		var s: float = p[2]
-		if not ResourceLoader.exists("res://assets/models/map_%s.glb" % kind):
-			if not THINGS[kind].has("or"):
-				continue
-			s *= THINGS[kind]["or"]
-			kind = "rock"
 		var k := "%s %d %d" % [kind, int(p[0]) / 32, int(p[1]) / 32]
 		if not parts.has(k):
 			parts[k] = []
-		parts[k].append([Vector2(p[0], p[1]), s, deg_to_rad(p[3])])
+		parts[k].append([Vector2(p[0], p[1]), p[2], deg_to_rad(p[3])])
 	var kinds := {}
 	for k: String in parts:
 		var kind := k.get_slice(" ", 0)
 		if not kinds.has(kind):
-			kinds[kind] = thing("map_" + kind, THINGS[kind].get("glow", 0.04), THINGS[kind].get("bright", 0.9))
+			kinds[kind] = thing("map_" + kind, THINGS.get(kind, {}).get("glow", 0.04), THINGS.get(kind, {}).get("bright", 0.9))
 		var t: Array = kinds[kind]
+		t[1].set_shader_parameter("earth", THINGS.get(kind, {}).get("earth", Vector3(0.62, 0.49, 0.45)))
+		t[1].set_shader_parameter("lava", THINGS.get(kind, {}).get("lava", 0.0))
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = t[0]

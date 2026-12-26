@@ -34,6 +34,7 @@ for name in names:
     v = [p.co for p in ob.data.vertices]
     lo = Vector([min(p[i] for p in v) for i in range(3)]); hi = Vector([max(p[i] for p in v) for i in range(3)]); size = hi - lo
     if name in blds: k = d["size"] * x.get("fill", 1.0) / max(size.x, size.y)                # buildings fill their cells
+    elif "wide" in d: k = d["wide"] / max(size.x, size.y)                                   # things of the map: by the ground they take
     else: k = d["model_h"] / size.z
     ob.data.transform(Matrix.Scale(k, 4) @ Matrix.Translation(-Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))))
     ob.name = ob.data.name = name
@@ -55,6 +56,7 @@ for name in names:
     for i, dr in enumerate([Vector((-.7, -1, .9)), Vector((0, -1, 0.05)), Vector((0, -.01, 1))]):
         cam.location = mid + dr.normalized() * 60; cam.rotation_euler = (mid - cam.location).to_track_quat("-Z", "Y").to_euler()
         sc.render.filepath = os.path.join(ROOT, f"renders/models/{name}_{i}.png"); bpy.ops.render.render(write_still=True)
+    if name.startswith("map_"): print("MODEL", name, tris, "tris"); continue
     # picture for the buttons
     sc.render.film_transparent = True; sc.render.resolution_x = sc.render.resolution_y = 192; sc.render.image_settings.color_mode = "RGBA"
     sc.display.shading.show_cavity = True; sc.view_settings.exposure = 1.0; cam.data.ortho_scale = max(size.z * k * 1.12 + max(size.x, size.y) * k * .35, max(size.x, size.y) * k * 1.42)

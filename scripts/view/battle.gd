@@ -101,6 +101,7 @@ func _open(s: Sim) -> void:
 	_camera(0.0)
 	Sfx.ambient(true)
 	Sfx.music("battle")
+	Sfx.music("battle")
 	Sfx.warm(view.me().faction)
 
 func _light() -> void:
