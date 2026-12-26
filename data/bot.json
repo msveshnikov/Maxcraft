@@ -1,8 +1,8 @@
 {
   "levels": {
-    "easy":   {"think": 5.0, "income": 1.0,  "wave_first": 6,  "wave_grow": 3, "workers": 11},
-    "normal": {"think": 2.5, "income": 1.0,  "wave_first": 8, "wave_grow": 4, "workers": 15},
-    "hard":   {"think": 1.0, "income": 1.15, "wave_first": 9, "wave_grow": 5, "workers": 18}
+    "easy":   {"think": 5.0, "income": 1.0,  "peace": 480, "wave_first": 4, "wave_grow": 2, "wave_most": 1.0, "wave_gap": 120, "spare": 3,  "workers": 9},
+    "normal": {"think": 2.5, "income": 1.0,  "peace": 330, "wave_first": 6, "wave_grow": 4, "wave_most": 1.34, "wave_gap": 45,  "spare": 99, "workers": 15},
+    "hard":   {"think": 1.0, "income": 1.15, "peace": 150, "wave_first": 9, "wave_grow": 5, "wave_most": 9.0, "wave_gap": 0,   "spare": 99, "workers": 18}
   },
   "corp": {"army": {"corp_robot": 3, "corp_exo": 2}, "producers": {"corp_assembly": 3}, "defence": {"corp_turret": 2}, "ice_share": 0.25, "raid": 0},
   "col":  {"army": {"col_militia": 4, "col_sniper": 1, "col_buggy": 2}, "producers": {"col_den": 2, "col_workshop": 1}, "defence": {}, "tunnels": 2, "ice_share": 0.35, "raid": 4}

@@ -6,7 +6,7 @@ var v: PlayerView
 var cfg: Dictionary
 var lvl: Dictionary
 var fac: Dictionary
-var st := {"next": 0.0, "wave": 0, "wave_ids": [], "scout": 0, "scout_i": 0, "scout_at": 40.0, "home": false, "target": Vector2.ZERO, "expand": Vector2.ZERO, "raid_at": 150.0}
+var st := {"next": 0.0, "wave": 0, "wave_ids": [], "scout": 0, "scout_i": 0, "scout_at": 40.0, "home": false, "target": Vector2.ZERO, "expand": Vector2.ZERO, "raid_at": 150.0, "wave_at": 0.0}
 var rng := RandomNumberGenerator.new()
 
 # read anew at every decision
@@ -25,6 +25,8 @@ func setup(sim: Sim, p: int) -> Bot:
 	rng.seed = sim.rng.seed * 31 + p
 	st.next = 1.0 + p * 0.3
 	st.wave = int(lvl.wave_first)
+	st.wave_at = float(lvl.peace)                                  # nobody is attacked before that
+	st.raid_at = maxf(150.0, float(lvl.peace) + 30.0)
 	return self
 
 func _link(sim: Sim) -> void:
@@ -297,6 +299,8 @@ func _train() -> void:
 		return                                                    # saves for the first barracks
 	if saving and not broke and p.iron < 450 and not st.home:
 		return
+	if army.size() >= int(st.wave) + int(lvl.spare) and not st.home:
+		return                                                    # the easy one keeps a small army
 	var weights: Dictionary = cfg.army
 	for e in own:
 		if e.is_unit or not e.ready() or e.queue.size() > (0 if lvl.think < 3.0 else 1) or e.type == fac.hq:
@@ -371,9 +375,12 @@ func _war() -> void:
 	var free := army.filter(func(u: Ent) -> bool: return not alive.has(u.id) and u.id != st.scout)
 	if alive.is_empty():
 		var full: bool = v.me().used >= Defs.rules.energy_max - 6
-		if free.size() >= st.wave or (full and free.size() > 5) or (broke and free.size() > 0):
-			alive = free.map(func(u: Ent) -> int: return u.id)
+		var now: bool = v.time() >= float(st.get("wave_at", 0.0))
+		if now and (free.size() >= st.wave or (full and free.size() > 5) or (broke and free.size() > 0)):
+			var most := free.size() if full or broke else ceili(st.wave * float(lvl.wave_most))
+			alive = free.slice(0, most).map(func(u: Ent) -> int: return u.id)
 			st.wave += int(lvl.wave_grow)
+			st.wave_at = v.time() + float(lvl.wave_gap)
 			st.target = _aim()
 			_send(alive, true)
 		elif int(cfg.raid) > 0 and free.size() >= int(cfg.raid) and v.time() > st.raid_at:

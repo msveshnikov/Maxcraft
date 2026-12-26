@@ -11,7 +11,7 @@ var vol_sfx := 0.8
 var vol_amb := 0.5
 var quality := 2                                  # 0 low, 1 medium, 2 high
 var seen_help := false
-var last := {"faction": "corp", "level": "normal"}
+var last := {"faction": "corp", "level": "easy"}
 var args := {}
 var touch := false                                # big buttons and finger gestures
 

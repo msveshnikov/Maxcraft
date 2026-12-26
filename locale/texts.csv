@@ -20,11 +20,11 @@ fac_corp_note,"Здания падают с орбиты готовыми, но 
 fac_col,Колонисты,Colonists
 fac_col_note,"Прячутся под землёй: базу видно только вблизи. Тоннели, снайперы и быстрые багги.","They hide underground: the base is seen only from close by. Tunnels, snipers and fast buggies."
 lvl_easy,Лёгкая,Easy
-lvl_easy_note,думает не спеша,takes its time
+lvl_easy_note,нападёт не раньше 8 минут,no attack before 8 min
 lvl_normal,Нормальная,Normal
-lvl_normal_note,честная игра,a fair game
+lvl_normal_note,не раньше 5 с половиной минут,no attack before 5.5 min
 lvl_hard,Трудная,Hard
-lvl_hard_note,+15% добычи у бота,the bot mines +15%
+lvl_hard_note,"с 2,5 минут, +15% добычи",from 2.5 min; mines +15%
 set_lang,Язык,Language
 set_sfx,Звуки,Sounds
 set_amb,Ветер,Wind

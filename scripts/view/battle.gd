@@ -348,6 +348,7 @@ func own_units() -> Array[Ent]:
 
 func select(ids: Array, sound := true) -> void:
 	sel.assign(ids)
+	hud.close_build()                                     # or the list would hide the panel of the chosen thing
 	if amove and own_units().is_empty():
 		amove = false
 	_sel_changed()
@@ -535,6 +536,7 @@ func confirm_place() -> void:
 	var ids := _ids(own_units())
 	if order({"c": "build", "type": placing, "x": c.x, "y": c.y, "ids": ids}, world.place_cell, Color(0.4, 1.0, 0.5), 1):
 		if not Input.is_key_pressed(KEY_SHIFT):
+			hud.close_build()
 			stop_placing()
 
 func stop_placing() -> void:

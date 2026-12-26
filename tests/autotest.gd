@@ -421,3 +421,34 @@ func t_promo() -> void:
 				if b.view.mine().any(func(e: Ent) -> bool: return e.is_unit and not e.inside and e.pos.distance_to(t[-1].pos) < 4.0): break
 			await wait(1.6)
 			await shot("tunnel")
+
+## A real tap on every own building opens its panel with working buttons, whatever was selected before.
+func t_tapbuild() -> void:
+	for f: String in ["corp", "col"]:
+		b = main.battle(f, "easy", 3)
+		await wait(0.5)
+		var st := Vector2(b.view.me().start[0], b.view.me().start[1])
+		var mk := "corp_assembly" if f == "corp" else "col_den"
+		b.sim.players[b.me].iron = 3000.0
+		b.sim.players[b.me].ice = 3000.0
+		b.sim._add_building(b.me, mk, b._cell(mk, b._free_place(mk, st + Vector2(6, 5))), Ent.READY)
+		await wait(0.3)
+		for type: String in [f + "_hq", mk]:
+			var e: Ent = mine(type)[0]
+			for before: String in ["nothing", "a worker", "itself", "build list"]:
+				if b.placing != "": b.stop_placing()
+				b.hud._build_open = false
+				b.select([], false)
+				if before == "a worker": b.select([mine(f + "_worker")[0].id], false)
+				elif before == "itself": b.select([e.id], false)
+				elif before == "build list": b.hud.toggle_build()
+				b.go_to(e.pos, false)
+				await wait(0.5)
+				await tap(b.on_screen(e))
+				await wait(0.2)
+				var r: Rect2 = b.hud._panel.get_global_rect()
+				ok("%s, before: %s" % [type, before], b.sel == [e.id] and b.hud._panel.visible and b.hud._cards.size() == e.def.makes.size() and b.hud._cards[0][1] == e.def.makes[0] and get_viewport().get_visible_rect().encloses(r), [b.sel, e.id, b.hud._cards.size(), r])
+			await shot(type)
+			var n := e.queue.size()
+			if b.hud._cards.size() > 0: await press(b.hud._cards[0][0])
+			ok("  its first button orders a unit", e.queue.size() == n + 1, e.queue)

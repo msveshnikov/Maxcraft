@@ -121,7 +121,7 @@ func _make_commands() -> void:
 	_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_grid)
 	for c: Array in [["build", "btn_build", toggle_build], ["worker", "btn_idle", b.select_idle], ["army", "btn_army", b.select_army], ["attack", "btn_attack", b.toggle_amove],
-			["deselect", "btn_deselect", func() -> void: _build_open = false; b.select([])], ["stop", "btn_stop", b.stop_units]]:
+			["deselect", "btn_deselect", func() -> void: b.select([])], ["stop", "btn_stop", b.stop_units]]:
 		var x := Btn.make(tr(c[1]), Style.icon(c[0]), Vector2(B * 1.12, B), c[2])
 		x.font_size = int(F * 0.78)
 		_cmd[c[0]] = x
@@ -186,6 +186,9 @@ func _place_panel() -> void:
 	_panel.position = Vector2((left + right - _panel.size.x) / 2, w.y - B * 0.12 - _panel.size.y)
 
 # ---------------------------------------------------------------- the panel at the bottom
+
+func close_build() -> void:
+	_build_open = false
 
 func toggle_build() -> void:
 	_build_open = not _build_open
