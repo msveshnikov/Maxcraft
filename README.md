@@ -9,8 +9,9 @@
 A real-time strategy game on Mars for the phone, the browser and the PC: mine, build, scout through the fog and storm the enemy base.
 
 [![Play in browser](https://img.shields.io/badge/▶_play-in_browser-f39c12?style=for-the-badge)](https://maxims.top/maxcraft/)
-[![Windows](https://img.shields.io/badge/Windows-.exe-0078d4?style=for-the-badge&logo=windows&logoColor=white)](https://maxims.top/maxcraft/MaxCraft.exe)
-[![Android](https://img.shields.io/badge/Android-.apk-3ddc84?style=for-the-badge&logo=android&logoColor=white)](https://maxims.top/maxcraft/MaxCraft.apk)
+[![Release](https://img.shields.io/github/v/release/msveshnikov/Maxcraft?style=for-the-badge&color=e8b923&label=release)](https://github.com/msveshnikov/Maxcraft/releases/latest)
+[![Windows](https://img.shields.io/badge/Windows-.exe-0078d4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/msveshnikov/Maxcraft/releases/latest/download/MaxCraft.exe)
+[![Android](https://img.shields.io/badge/Android-.apk-3ddc84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/msveshnikov/Maxcraft/releases/latest/download/MaxCraft.apk)
 
 ![Version 0.1.0](https://img.shields.io/badge/version-0.1.0_prototype-c0392b)
 ![Godot 4.8](https://img.shields.io/badge/Godot-4.8-478cbf?logo=godotengine&logoColor=white)
