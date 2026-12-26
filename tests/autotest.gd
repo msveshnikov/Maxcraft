@@ -806,9 +806,9 @@ func t_net() -> void:
 	b.order({"c": "move", "ids": [u.id], "x": to.x, "y": to.y})
 	ok("my order is carried out", await until(func() -> bool: return u.ord == Ent.MOVE or b.view.ent(u.id).ord == Ent.MOVE, 3.0), "%d ms" % (Time.get_ticks_msec() - sent))
 	var hq: Ent = b.view.mine().filter(func(e: Ent) -> bool: return not e.is_unit)[0]
+	sent = Time.get_ticks_msec()
 	b.order({"c": "train", "b": hq.id, "u": hq.def.makes[0]})
-	await wait(1.0)
-	ok("a worker is ordered", b.view.ent(hq.id).queue.size() == 1)
+	ok("a worker is ordered", await until(func() -> bool: return b.view.ent(hq.id).queue.size() == 1, 3.0), "%d ms" % (Time.get_ticks_msec() - sent))
 	if role == "3":                                             # as if another processor had counted
 		for e in b.view.mine():
 			if e.is_unit: e.pos += Vector2(0.4, 0.2)
