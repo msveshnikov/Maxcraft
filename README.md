@@ -13,7 +13,7 @@ A real-time strategy game on Mars for the phone, the browser and the PC: mine, b
 [![Windows](https://img.shields.io/badge/Windows-.exe-0078d4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/msveshnikov/Maxcraft/releases/latest/download/MaxCraft.exe)
 [![Android](https://img.shields.io/badge/Android-.apk-3ddc84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/msveshnikov/Maxcraft/releases/latest/download/MaxCraft.apk)
 
-![Version 0.1.0](https://img.shields.io/badge/version-0.1.0_prototype-c0392b)
+![Version 0.2.0](https://img.shields.io/badge/version-0.2.0_prototype-c0392b)
 ![Godot 4.8](https://img.shields.io/badge/Godot-4.8-478cbf?logo=godotengine&logoColor=white)
 ![Blender 5.2](https://img.shields.io/badge/Blender-5.2-e87d0d?logo=blender&logoColor=white)
 ![Languages](https://img.shields.io/badge/lang-EN_%7C_RU-8e44ad)
@@ -76,6 +76,7 @@ This is the first playable prototype: two sides, one map, one player against a b
 4. Gather a squad, press **Attack** and tap the enemy base.
 
 The bot has three levels: Easy takes its time, Normal plays fair, Hard mines 15% more.
+**Hints** show a newcomer the next step: the button to press blinks, and a tap on the hint does it. They can be turned off in the settings.
 A match against the bot is saved, and **Continue** in the menu brings it back.
 
 ### Controls
@@ -89,6 +90,7 @@ A match against the bot is saved, and **Continue** in the menu brings it back.
 | Go, attack, mine | tap | right click |
 | Attack-move | **Attack**, then tap | `A` or `F`, then click |
 | Squads | hold **1–4** to save, tap to select | `Ctrl`+`1…9` to save, `1…9` to select |
+| Fighters: opens the building that makes them | button | `T` |
 | Whole army, idle worker | buttons | `Q`, `E` |
 | Build, stop, place of attack | buttons | `B`, `X`, `Space` |
 

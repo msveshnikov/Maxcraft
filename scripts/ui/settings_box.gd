@@ -6,6 +6,7 @@ static func fill(v: VBoxContainer, done: Callable) -> void:
 	_row(v, "set_sfx", ["0", "25", "50", "75", "100"], roundi(App.vol_sfx * 4), func(i: int) -> void: App.vol_sfx = i / 4.0)
 	_row(v, "set_amb", ["0", "25", "50", "75", "100"], roundi(App.vol_amb * 4), func(i: int) -> void: App.vol_amb = i / 4.0)
 	_row(v, "set_quality", ["q_low", "q_mid", "q_high"], App.quality, func(i: int) -> void: App.quality = i)
+	_row(v, "set_coach", ["on", "off"], 0 if App.coach else 1, func(i: int) -> void: App.coach = i == 0)
 	v.add_child(Style.label(TranslationServer.translate("set_note"), 17, Style.DIM))
 	var x := Hud.big("done", "check", func() -> void:
 		App.save_settings()

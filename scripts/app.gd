@@ -11,6 +11,7 @@ var vol_sfx := 0.8
 var vol_amb := 0.5
 var quality := 2                                  # 0 low, 1 medium, 2 high
 var seen_help := false
+var coach := true                                 # shows the next step
 var last := {"faction": "corp", "level": "easy"}
 var args := {}
 var touch := false                                # big buttons and finger gestures
@@ -39,12 +40,13 @@ func _load() -> void:
 	quality = c.get_value("s", "quality", quality)
 	seen_help = c.get_value("s", "help", false)
 	last = c.get_value("s", "last", last)
+	coach = c.get_value("s", "coach", true)
 
 func save_settings() -> void:
 	if args.has("clean"):
 		return
 	var c := ConfigFile.new()
-	for kv in [["lang", lang], ["sfx", vol_sfx], ["amb", vol_amb], ["quality", quality], ["help", seen_help], ["last", last]]:
+	for kv in [["lang", lang], ["sfx", vol_sfx], ["amb", vol_amb], ["quality", quality], ["help", seen_help], ["last", last], ["coach", coach]]:
 		c.set_value("s", kv[0], kv[1])
 	c.save(SETTINGS)
 

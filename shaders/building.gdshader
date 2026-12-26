@@ -8,8 +8,20 @@ uniform float dark = 1.0;                          // remembered buildings are d
 uniform float flash = 0.0;
 uniform bool use_fog = false;                      // things of the map: hidden by the fog of war
 uniform float glow = 0.1;
+uniform float head_y = 99.0;                       // a turret turns only what is above
+uniform float head = 0.0;
+uniform float kick = 0.0;                          // recoil along the barrels
 varying vec2 cell;
-void vertex() { cell = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xz; }
+void vertex() {
+	cell = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xz;
+	if (VERTEX.y > head_y) {
+		float c = cos(head); float s = sin(head);
+		VERTEX.xz = vec2(VERTEX.x * c + VERTEX.z * s, -VERTEX.x * s + VERTEX.z * c);
+		NORMAL.xz = vec2(NORMAL.x * c + NORMAL.z * s, -NORMAL.x * s + NORMAL.z * c);
+		float a = head - 0.72;                     // the barrels of the model look 41 degrees aside
+		VERTEX.xz -= vec2(sin(a), cos(a)) * kick;
+	}
+}
 void fragment() {
 	vec3 c = pow(texture(tex, UV).rgb, vec3(0.82)) * bright;
 	c = mix(c, tint.rgb * (0.35 + dot(c, vec3(0.4))), tint.a);
@@ -18,6 +30,6 @@ void fragment() {
 		l *= fog_light(cell, 0.04, 0.46);
 	}
 	ALBEDO = c * l;
-	EMISSION = c * glow * l + vec3(1.0, 0.8, 0.6) * flash * 0.5;
+	EMISSION = c * glow * l + vec3(1.0, 0.8, 0.6) * flash * 0.16;
 	ROUGHNESS = 0.8;
 }

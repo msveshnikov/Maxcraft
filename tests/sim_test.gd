@@ -257,6 +257,14 @@ func win() -> void:
 	var m := s._add_unit(1, "col_sniper", s._free_near(Vector2(60, 60)))
 	run(s, 3)
 	ok("without base and workers the last sniper is seen by all", m.seen & 1 and s.winner == -1)
+	var h := game()
+	for e: Ent in h.ents.values():
+		if e.owner == 1 and not e.is_unit: e.hp = 0.0
+	var w: Ent = h.ents.values().filter(func(e: Ent) -> bool: return e.owner == 1 and e.is_unit)[0]
+	run(h, 15)
+	ok("without the base the workers are still hidden at first", not w.seen & 1)
+	run(h, 8)
+	ok("20 seconds without the base: all is seen", w.seen & 1 and h.winner == -1)
 	m.hp = 0.0
 	run(s, 0.5)
 	ok("no units left: the other one wins", s.winner == 0)

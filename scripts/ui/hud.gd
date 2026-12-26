@@ -29,7 +29,9 @@ var _cards: Array = []                      # [button, unit or building type]
 var _queue: Btn
 var _title: Label
 var _info: Label
-var _bot: Label
+var coach: Coach
+var _calm: Label
+var _was_calm := false
 
 func setup(battle: Battle) -> void:
 	b = battle
@@ -53,6 +55,12 @@ func setup(battle: Battle) -> void:
 	_msg = Style.label("", int(F * 1.25), Style.TEXT, Style.head())
 	_msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(_msg)
+	_calm = Style.label("", int(F * 1.0), Color(0.72, 0.93, 0.75))
+	_calm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	root.add_child(_calm)
+	coach = Coach.new()
+	root.add_child(coach)
+	coach.setup(b, self)
 	root.resized.connect(_layout)
 	_layout()
 	refresh()
@@ -120,9 +128,10 @@ func _make_commands() -> void:
 	_grid.add_theme_constant_override("v_separation", int(B * 0.08))
 	_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_grid)
-	for c: Array in [["build", "btn_build", toggle_build], ["worker", "btn_idle", b.select_idle], ["army", "btn_army", b.select_army], ["attack", "btn_attack", b.toggle_amove],
-			["deselect", "btn_deselect", func() -> void: b.select([])], ["stop", "btn_stop", b.stop_units]]:
-		var x := Btn.make(tr(c[1]), Style.icon(c[0]), Vector2(B * 1.12, B), c[2])
+	for c: Array in [["build", "btn_build", toggle_build], ["train", "btn_train", b.select_maker], ["worker", "btn_idle", b.select_idle], ["army", "btn_army", b.select_army], ["attack", "btn_attack", b.toggle_amove],
+			["deselect", "btn_deselect", func() -> void: b.select([])], ["stop", "btn_stop", b.stop_units], ["help", "help", help]]:
+		var pic := Style.icon(c[0]) if c[0] != "train" else load("res://assets/ui/icons/%s.png" % Coach.PLAN[b.view.me().faction].unit) as Texture2D
+		var x := Btn.make(tr(c[1]), pic, Vector2(B * 1.12, B), c[2])
 		x.font_size = int(F * 0.78)
 		_cmd[c[0]] = x
 		_grid.add_child(x)
@@ -175,7 +184,11 @@ func _layout() -> void:
 	_place_ok.position = Vector2(w.x - s.y - m - _place_ok.size.x, w.y - m - _place_ok.size.y)
 	_place_no.position = _place_ok.position - Vector2(0, _place_no.size.y + m)
 	_msg.size = Vector2(w.x * 0.7, F * 2)
-	_msg.position = Vector2(w.x * 0.15, _top.position.y + _top.size.y + F * 0.6)
+	_calm.size = Vector2(w.x * 0.5, F * 1.4)
+	_calm.position = Vector2(w.x * 0.25, _top.position.y + _top.size.y + F * 0.2)
+	_msg.position = Vector2(w.x * 0.15, _calm.position.y + F * 1.6)
+	coach.position = Vector2(s.x + m, m)
+	coach.fit(clampf(_top.position.x - s.x - m * 2, B * 3.6, B * 5.2))
 	_place_panel()
 
 func _place_panel() -> void:
@@ -186,6 +199,11 @@ func _place_panel() -> void:
 	_panel.position = Vector2((left + right - _panel.size.x) / 2, w.y - B * 0.12 - _panel.size.y)
 
 # ---------------------------------------------------------------- the panel at the bottom
+
+func card_of(type: String) -> Btn:
+	for c: Array in _cards:
+		if c[1] == type and is_instance_valid(c[0]): return c[0]
+	return null
 
 func close_build() -> void:
 	_build_open = false
@@ -279,8 +297,10 @@ func _one(e: Ent) -> void:
 		_row.add_child(x)
 
 func _card(type: String, cb: Callable) -> void:
-	var x := Btn.make(tr(type), load("res://assets/ui/icons/%s.png" % type), Vector2(B * 1.28, B * 1.55), cb)
+	var x := Btn.make(tr(type), load("res://assets/ui/icons/%s.png" % type), Vector2(B * 1.28, B * (1.75 if Defs.buildings.has(type) else 1.55)), cb)
 	x.font_size = int(F * 0.8)
+	if Defs.buildings.has(type):
+		x.note = tr("note_" + type)
 	_row.add_child(x)
 	_cards.append([x, type])
 
@@ -334,6 +354,7 @@ func place_state(why: String) -> void:
 
 func frame(dt: float) -> void:
 	minimap.frame(dt)
+	coach.frame(dt)
 	_box_view.queue_redraw()
 	if _msg_t > 0.0:
 		_msg_t -= dt
@@ -357,6 +378,15 @@ func frame(dt: float) -> void:
 			idle += 1
 	_badge(_cmd.worker, idle)
 	_badge(_cmd.army, army)
+	var making := 0
+	for e in b.view.mine():
+		if not e.is_unit and e.def.has("makes") and not e.def.get("depot", false): making += e.queue.size()
+	_badge(_cmd.train, making)
+	var calm := b.calm()
+	_calm.text = tr("calm") % [int(calm) / 60, int(calm) % 60] if calm > 0.0 else ""
+	if _was_calm and calm <= 0.0: say("msg_calm_over", true)
+	_was_calm = calm > 0.0
+	if not _over_open(): coach.refresh()
 	for i in 4:
 		var g: Array = b.groups.get(i + 1, []).filter(func(x: int) -> bool: return b.view.ent(x) != null)
 		_badge(_groups[i], g.size())
@@ -464,6 +494,10 @@ func help() -> void:
 func result(won: bool) -> void:
 	b.select([], false)
 	_build_open = false
+	coach.off()
+	if won and App.coach:                                 # has learned it
+		App.coach = false
+		App.save_settings()
 	refresh()
 	await get_tree().create_timer(1.6).timeout
 	var v := _window(tr("victory") if won else tr("defeat"), Style.GREEN if won else Style.RED)

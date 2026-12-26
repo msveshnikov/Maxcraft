@@ -157,9 +157,9 @@ func t_touch() -> void:
 	_army("corp_exo", 8, c + Vector2(0, 4))
 	b.go_to(c + Vector2(2, 3), false)
 	await wait(0.5)
-	finger(0, w * Vector2(0.24, 0.16), true)
+	finger(0, w * Vector2(0.30, 0.16), true)
 	await wait(0.4)
-	await slide(0, w * Vector2(0.24, 0.16), w * Vector2(0.8, 0.62))
+	await slide(0, w * Vector2(0.30, 0.16), w * Vector2(0.8, 0.62))
 	await get_tree().process_frame
 	await shot("box")
 	finger(0, w * Vector2(0.8, 0.62), false)
@@ -452,3 +452,93 @@ func t_tapbuild() -> void:
 			var n := e.queue.size()
 			if b.hud._cards.size() > 0: await press(b.hud._cards[0][0])
 			ok("  its first button orders a unit", e.queue.size() == n + 1, e.queue)
+
+## Animation close up: every unit walks, aims, fires and falls; then a fight, a dozen frames in a row.
+func t_anim() -> void:
+	App.quality = 2
+	b = main.battle("corp", "easy", 3)
+	b.hud.visible = false
+	b.sim.bots.clear()
+	var c := Vector2(b.view.me().start[0], b.view.me().start[1])
+	c += (Vector2(60, 60) - c).normalized() * 9.0
+	var foe := (b.me + 1) % 3
+	for i in 3:
+		if i != b.me and b.sim.players[i].faction != "": foe = i
+	var us := ["corp_robot", "corp_exo", "corp_robot", "corp_exo", "corp_robot"]
+	var them := ["col_militia", "col_sniper", "col_buggy", "col_militia", "col_sniper"]
+	var ids := []
+	for i in 5:
+		var u := b.sim._add_unit(b.me, us[i], c + Vector2(-7.5, (i - 2) * 1.7))
+		var v := b.sim._add_unit(foe, them[i], c + Vector2(5.5, (i - 2) * 1.7))
+		u.hp = 5000.0
+		v.hp = 5000.0
+		u.max_hp = 5000.0
+		v.max_hp = 5000.0
+		ids.append(u.id)
+		b.sim.command(foe, {"c": "move", "ids": [v.id], "x": c.x + 2.2, "y": v.pos.y})
+	b.sim.command(b.me, {"c": "move", "ids": ids, "x": c.x - 2.2, "y": c.y})
+	b.go_to(c, false)
+	b.dist = 18.0
+	await wait(0.7)
+	await shot("walk0")
+	await wait(0.15)
+	await shot("walk1")
+	await wait(2.2)
+	for i in 9:
+		await shot("fire%d" % i)
+		await wait(0.05)
+	for e in b.view.shown():
+		if e.is_unit and not e.worker():
+			e.hp = 1.0
+			e.max_hp = 100.0
+	await wait(0.5)
+	await shot("fall0")
+	await wait(0.4)
+	await shot("fall1")
+	await wait(0.6)
+	await shot("fall2")
+
+## A newcomer who only presses what blinks and taps the hint to attack must beat the easy bot: -- --autotest=coach --part=corp|col
+func t_coach() -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	var f: String = App.args.get("part", "corp")
+	b = main.battle(f, "easy", int(App.args.get("seed", "3")))
+	await wait(0.4)
+	var pressed := 0
+	var last := ""
+	var seen := []
+	var first := 0.0
+	var early := true
+	var mark := -1
+	while b.sim.winner < 0 and b.sim.time < 1500.0:
+		var c := b.hud.coach
+		c.refresh()
+		if c._key != last:
+			last = c._key
+			if not seen.has(last):
+				seen.append(last)
+				await wait(0.25)
+				await shot("%s_%s" % [f, last])
+		if App.args.has("trace") and int(b.sim.time) / 20 != mark:
+			mark = int(b.sim.time) / 20
+			var pl := b.view.me()
+			print("TRACE %d:%02d key %s vis %s title '%s' target %s weak %s iron %d ice %d energy %d/%d sel %s open %s placing '%s'" % [int(b.sim.time) / 60, int(b.sim.time) % 60, last, c.visible, c._title.text, c._target.text if is_instance_valid(c._target) else "-", c._target.weak if is_instance_valid(c._target) else false, pl.iron, pl.ice, pl.used, pl.cap, b.sel, b.hud._build_open, b.placing])
+			var left := []
+			for e: Ent in b.sim.ents.values():
+				if e.owner != b.me and not e.is_unit: left.append([e.type, Vector2i(e.pos)])
+			print("ENEMY ", left.slice(0, 9), " guess ", b.enemy_guess().slice(0, 3), " starts ", b.view.starts())
+		if is_instance_valid(c._target) and c.visible and c._target.is_visible_in_tree() and not c._target.weak and not last in ["go", "on"]:
+			await press(c._target)
+			pressed += 1
+		elif last in ["go", "on", "base"] and c.visible:
+			if last == "go" and first == 0.0:
+				first = b.sim.time
+				early = b.calm() > 0.0
+			await tap(c.get_global_rect().get_center())
+			pressed += 1
+		skip(1.0 if first == 0.0 else 2.5)
+		b.hud._state()                                    # as the game does several times a second
+		await get_tree().process_frame
+	ok("%s: the first attack is before the enemy may come" % f, first > 0.0 and early, "%d:%02d, steps %s" % [int(first) / 60, int(first) % 60, seen])
+	ok("%s: blinking buttons beat the easy bot" % f, b.sim.winner == b.me, "%d:%02d, %d presses, winner %d, me %d" % [int(b.sim.time) / 60, int(b.sim.time) % 60, pressed, b.sim.winner, b.me])

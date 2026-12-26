@@ -128,7 +128,57 @@ help_mouse_6_a,"A или F, затем щелчок","A or F, then click"
 help_mouse_6_b,"идти с боем (A, когда выбран отряд)",attack-move (A when a squad is selected)
 help_mouse_7_a,Ctrl+1…9 и 1…9,Ctrl+1…9 and 1…9
 help_mouse_7_b,записать и выбрать группу,save and select a group
-help_mouse_8_a,"Q, E, B, X, пробел","Q, E, B, X, space"
-help_mouse_8_b,"армия, рабочий, стройка, стоп, место атаки","army, worker, build, stop, place of attack"
-help_goal_corp,"Цель: уничтожить всё у колонистов. Рабочие уже копают. Ставьте панели для энергии, затем сборочный модуль и роботов. Базу врага видно только с 6 клеток.","Goal: destroy everything the colonists have. Workers are already mining. Drop panels for energy, then an assembly module and robots. The enemy base is seen only from 6 cells."
-help_goal_col,"Цель: уничтожить всё у Корпорации. Рабочие уже копают. Поставьте скважину на тёплую точку, затем логово. Два тоннеля перебросят отряд через карту.","Goal: destroy everything the Corporation has. Workers are already mining. Put a borehole on a warm point, then a den. Two tunnels carry a squad across the map."
+help_mouse_8_a,"T, Q, E, B, X, пробел","T, Q, E, B, X, space"
+help_mouse_8_b,"бойцы, армия, рабочий, стройка, стоп, место атаки","fighters, army, worker, build, stop, place of attack"
+help_goal_corp,"Цель: уничтожить всё у колонистов. Чтобы делать бойцов: «Строить», сборочный модуль, потом кнопка «Бойцы». Панели дают энергию. Подсказка слева говорит, что делать дальше.","Goal: destroy everything the colonists have. To make fighters: “Build”, the Assembly Module, then the “Fighters” button. Panels give energy. The hint on the left tells what to do next."
+help_goal_col,"Цель: уничтожить всё у Корпорации. Чтобы делать бойцов: «Строить», логово, потом кнопка «Бойцы». Скважина на тёплой точке даёт энергию. Подсказка слева говорит, что делать дальше.","Goal: destroy everything the Corporation has. To make fighters: “Build”, the Den, then the “Fighters” button. A borehole on a warm spot gives energy. The hint on the left tells what to do next."
+btn_train,Бойцы,Fighters
+set_coach,Подсказки,Hints
+on,Включены,On
+off,Выключены,Off
+calm,Враг нападёт не раньше чем через %d:%02d,No enemy attack for %d:%02d
+msg_calm_over,Теперь враг может напасть!,The enemy may attack now!
+msg_maker_wait,"Ещё строится, подождите",Still being built
+msg_no_maker_corp_assembly,Сначала постройте сборочный модуль,Build an Assembly Module first
+msg_no_maker_col_den,Сначала постройте логово,Build a Den first
+note_corp_hq,вторая база,second base
+note_corp_solar,даёт энергию,gives energy
+note_corp_depot,сюда носят руду,ore goes here
+note_corp_assembly,делает бойцов,makes fighters
+note_corp_turret,защищает базу,guards the base
+note_col_hq,вторая база,second base
+note_col_borehole,даёт энергию,gives energy
+note_col_den,делает бойцов,makes fighters
+note_col_workshop,делает багги,makes buggies
+note_col_tunnel,быстрый проход,quick passage
+coach_make,Постройте: %s,Build: %s
+coach_make_why,Здесь делают бойцов. Нажмите мигающую кнопку.,Fighters are made here. Press the blinking button.
+coach_energy,Постройте: %s,Build: %s
+coach_energy_why_corp,Каждому бойцу нужна энергия. Панель её даёт.,Every fighter needs energy. A panel gives it.
+coach_energy_why_col,Каждому бойцу нужна энергия. Скважину ставят на тёплую точку.,Every fighter needs energy. A borehole stands on a warm spot.
+coach_place,Выберите место,Choose a place
+coach_place_why,"Зелёный: можно ставить. Подвиньте пальцем и нажмите «Ставить».","Green means it fits. Drag it, then press “Place”."
+coach_place_why_heat,"Ставится на светящуюся трещину. Зелёный: нажмите «Ставить».","It stands on a glowing crack. If it is green, press “Place”."
+coach_save,"Копим железо: %d из %d. Рабочие уже несут.","Saving iron: %d of %d. The workers are on it."
+coach_save_ice,"Копим лёд: %d из %d. Рабочие уже несут.","Saving ice: %d of %d. The workers are on it."
+coach_wait,%s: %d%%,%s: %d%%
+coach_wait_why,"Строится. Когда закончится, закажем бойцов.","Being built. Then we order fighters."
+coach_more_energy,Не хватает энергии,Not enough energy
+coach_more_energy_why,Занято %d из %d. Постройте: %s.,%d of %d is used. Build: %s.
+coach_train,Закажите бойцов: %d из %d,Order fighters: %d of %d
+coach_train_why,"Нажмите «Бойцы» или тапните здание «%s».","Press “Fighters” or tap the %s."
+coach_card,"Нажмите картинку «%s» внизу. Можно несколько раз.","Press the picture “%s” below. Several times if you like."
+coach_born,Отряд: %d из %d,Squad: %d of %d
+coach_born_why,Бойцы делаются. Пока можно заказать ещё или построить второй завод.,Fighters are on the way. Order more or build a second factory meanwhile.
+coach_go,"Отряд готов, в атаку!","The squad is ready, attack!"
+coach_go_1,"Нажмите «Вся армия». Или тапните сюда: отряд пойдёт сам.","Press “All army”. Or tap here and the squad goes by itself."
+coach_go_2,"Теперь «С боем»: отряд будет стрелять по пути.","Now “Attack”: the squad fights on the way."
+coach_go_3,"Тапните мигающее место на карте слева, потом землю там.","Tap the blinking place on the map, then the ground there."
+coach_hire,Нужны рабочие: %d из %d,Workers: %d of %d
+coach_hire_card,"Нажмите картинку «%s» внизу: больше рабочих, больше железа.","Press the picture “%s” below: more workers, more iron."
+coach_hire_base,"Тапните главное здание «%s» или эту подсказку.","Tap the main building (%s) or this hint."
+coach_on,Здесь врага нет,No enemy here
+coach_on_why,Тапните сюда: отряд пойдёт искать дальше.,Tap here and the squad searches on.
+coach_second,Железа много. Ещё: %s,Plenty of iron. One more: %s
+coach_second_why,Два здания делают бойцов вдвое быстрее.,Two buildings make fighters twice as fast.
+coach_other,"Другое здание (%s) стоит без дела. Нажмите «Бойцы».","Another %s has nothing to do. Press “Fighters”."

@@ -368,6 +368,56 @@ func select_army() -> void:
 		return
 	select(_ids(a))
 
+var _maker_i := 0
+## Opens the panel where fighters are ordered; the next press takes the next such building.
+func select_maker() -> void:
+	var a := view.mine().filter(func(e: Ent) -> bool: return not e.is_unit and e.def.has("makes") and not e.def.get("depot", false))
+	var r := a.filter(func(e: Ent) -> bool: return e.state == Ent.READY)
+	if r.is_empty():
+		var type: String = Coach.PLAN[view.me().faction].make
+		if a.size() > 0:
+			select([a[0].id])
+			go_to(a[0].pos)
+			hud.say("msg_maker_wait")
+		else:
+			if not hud._build_open: hud.toggle_build()
+			hud.say("msg_no_maker_" + type)
+		return
+	# the one with the shortest queue; the next press takes another one
+	r.sort_custom(func(x: Ent, y: Ent) -> bool: return x.queue.size() < y.queue.size() or x.queue.size() == y.queue.size() and x.id < y.id)
+	if sel.size() == 1 and r[0].id == sel[0]:
+		_maker_i = (_maker_i + 1) % r.size()
+	elif sel.size() != 1 or not r.any(func(e: Ent) -> bool: return e.id == sel[0]):
+		_maker_i = 0
+	var m: Ent = r[_maker_i]
+	if sel.size() == 1 and m.id == sel[0]:
+		m = r[(_maker_i + 1) % r.size()]
+	select([m.id])
+	go_to(m.pos + Vector2(0, 3))
+
+## Where the enemy may be: the nearest building seen before, else the starts nobody has looked at.
+func enemy_guess() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var home := Vector2(view.me().start[0], view.me().start[1])
+	for m: Dictionary in view.memory().values():
+		out.append(m.pos)
+	if out.is_empty():
+		for e in view.shown():
+			if e.owner != me: out.append(e.pos)
+	if out.is_empty():
+		for s: Array in view.starts():
+			if not view.explored(Vector2(s[0], s[1])): out.append(Vector2(s[0], s[1]))
+	out.sort_custom(func(x: Vector2, y: Vector2) -> bool: return x.distance_to(home) < y.distance_to(home))
+	return out
+
+## Seconds in which no enemy attacks yet.
+func calm() -> float:
+	var t := 0.0
+	for i in sim.players.size():
+		if i != me and sim.players[i].bot != "":
+			t = maxf(t, float(Defs.bot.levels[sim.players[i].bot].peace) - sim.time)
+	return t
+
 var _idle_i := 0
 func select_idle() -> void:
 	var a := view.mine().filter(func(e: Ent) -> bool: return e.worker() and e.ord == Ent.IDLE and not e.inside)
@@ -751,6 +801,7 @@ func _key(ev: InputEventKey) -> void:
 		KEY_F2, KEY_Q: select_army()
 		KEY_F1, KEY_E: select_idle()
 		KEY_B: hud.toggle_build()
+		KEY_T: select_maker()
 		KEY_SPACE:
 			if alarm_pos != Vector2.INF: go_to(alarm_pos)
 

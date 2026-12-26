@@ -46,7 +46,7 @@ func setup(map_name: String, slots: Array, seed_: int) -> Sim:
 	for i in slots.size():
 		var f: String = slots[i].get("faction", "")
 		players.append({"faction": f, "iron": float(Defs.rules.start.iron), "ice": float(Defs.rules.start.ice), "cap": 0, "used": 0,
-			"alive": f != "", "bare": false, "bot": slots[i].get("bot", ""), "income": 1.0, "start": map.starts[i],
+			"alive": f != "", "bare": false, "home_at": 0.0, "bot": slots[i].get("bot", ""), "income": 1.0, "start": map.starts[i],
 			"mined": 0.0, "lost": 0, "killed": 0, "hit_at": -99.0})
 	for r in map.resources:
 		res.append({"type": r.type, "pos": Vector2(r.x, r.y), "amount": float(r.amount), "n": 0})
@@ -228,12 +228,16 @@ func _energy() -> void:
 			p.used -= v
 		elif e.state == Ent.READY:
 			p.cap += v
+		if e.state >= Ent.DEPLOY and e.def.get("depot", false) and e.def.has("makes"):
+			p.home_at = time
 		if e.state >= Ent.DEPLOY and e.def.has("makes"):      # panels and turrets alone cannot bring the base back
 			p.bare = false
 		for u: String in e.queue:
 			p.used += int(Defs.units[u].energy)
 	for p in players:
 		p.cap = mini(p.cap, int(Defs.rules.energy_max))
+		if time - p.get("home_at", time) > Defs.rules.homeless_seconds:      # lost the main base: no hunt for the last hidden building
+			p.bare = true
 
 func low_energy(pid: int) -> bool:
 	return players[pid].used > players[pid].cap

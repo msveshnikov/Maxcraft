@@ -413,6 +413,12 @@ func _war() -> void:
 			else:
 				var idle := us.filter(func(u: Ent) -> bool: return u.ord == Ent.IDLE and u.foe == 0).map(func(u: Ent) -> int: return u.id)
 				if idle.size() > 0:
+					if st.target.distance_to(mid) < 7.0:       # the target is gone, others stand a little farther than the guns reach
+						var near := Vector2.INF
+						for f in foes:
+							if f.pos.distance_to(mid) < near.distance_to(mid):
+								near = f.pos
+						st.target = near
 					v.command({"c": "amove", "ids": idle, "x": st.target.x, "y": st.target.y})
 	st.wave_ids = alive
 

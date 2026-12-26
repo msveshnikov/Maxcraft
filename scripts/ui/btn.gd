@@ -16,6 +16,8 @@ var tint := Color.WHITE
 var font_size := 20
 var share := -1.0                     # progress at the bottom
 var can_hold := false
+var pulse := false                    # the next step of the hints: blinks
+var note := ""                        # what it is for, a small line on top
 var wide := false                     # icon on the left, text on the right
 
 var _down := false
@@ -98,6 +100,10 @@ func _draw() -> void:
 		bg = bg.lightened(0.18)
 		r = r.grow(-2)
 	Style.box(bg, edge, 4 if on else 2, int(minf(size.y * 0.16, 14))).draw(get_canvas_item(), r)
+	if pulse:
+		var k := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.007)
+		for i in 3:
+			draw_style_box(Style.box(Color(0, 0, 0, 0), Color(1.0, 0.85, 0.3, (0.95 - i * 0.28) * (0.35 + 0.65 * k)), 4, 14 + i * 4), r.grow(3 + i * 4 + 3 * k))
 	var fade := 0.45 if weak else 1.0
 	var ink := Color(Style.TEXT, 1.0 if not weak else 0.7)
 	var y0 := 5.0
@@ -123,6 +129,11 @@ func _draw() -> void:
 		bottom += font_size * 1.15
 	if text != "":
 		bottom += font_size * 1.2
+	if note != "":
+		var nfs := Style.fit(Style.body(), note, int(font_size * 0.86), size.x - 8)
+		draw_string(Style.body(), Vector2(0, y0 + nfs), note, HORIZONTAL_ALIGNMENT_CENTER, size.x, nfs, Color(1.0, 0.8, 0.42, 1.0 if not weak else 0.75))
+		y0 += font_size * 1.0
+		bottom += font_size * 1.0
 	if icon != null:
 		var s := minf(size.x - 10, size.y - bottom - 9)
 		draw_texture_rect(icon, Rect2((size.x - s) / 2, y0, s, s), false, Color(tint, fade))

@@ -11,6 +11,7 @@
   "combat": {"leash": 8, "help_radius": 7},
   "stealth": {"seen_within": 3, "reveal_after_shot": 1.5, "still_seconds": 1.0},
   "hidden_building_seen_within": 6,
+  "homeless_seconds": 20,
   "tunnel": {"max": 6, "time_factor": 0.5, "load_gap": 0.15},
   "factions": {
     "corp": {"hq":"corp_hq","worker":"corp_worker","builds":["corp_solar","corp_assembly","corp_depot","corp_turret","corp_hq"],"build_mode":"drop"},
