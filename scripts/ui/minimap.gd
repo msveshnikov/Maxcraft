@@ -57,12 +57,16 @@ func _draw_dots() -> void:
 	var mem := b.view.memory()
 	for id: int in mem:
 		var s: float = Defs.buildings[mem[id].type].size * _k() * 0.9 + 2
-		d.draw_rect(Rect2(_to(mem[id].pos) - Vector2.ONE * s / 2, Vector2.ONE * s), Color(0.85, 0.16, 0.1))
+		d.draw_rect(Rect2(_to(mem[id].pos) - Vector2.ONE * s / 2, Vector2.ONE * s), b.world.tint(mem[id].owner).darkened(0.15))
+	for m in b.view.mines():
+		d.draw_circle(_to(m.pos), 1.2 * u, b.world.tint(m.owner).lightened(0.3))
+	for o in b.view.drops():
+		d.draw_arc(_to(o.pos), 6.0 * u, 0, TAU, 20, Color(0.5, 0.9, 1.0), 2.0 * u, true)
 	for e in b.view.shown():
 		if e.inside:
 			continue
 		var own: bool = e.owner == b.me
-		var c := Color(0.35, 1.0, 0.4) if own else Color(1.0, 0.25, 0.15)
+		var c := b.world.tint(e.owner)
 		if e.is_unit:
 			d.draw_circle(_to(e.pos), (2.4 if not e.worker() else 1.7) * u, c if not b.world.selected.has(e.id) else Color.WHITE)
 		elif own:

@@ -10,6 +10,7 @@ uniform bool use_fog = false;                      // things of the map: hidden 
 uniform float glow = 0.1;
 uniform float head_y = 99.0;                       // a turret turns only what is above
 uniform float head = 0.0;
+uniform float aim0 = 0.72;                         // where the barrels of the model look
 uniform float kick = 0.0;                          // recoil along the barrels
 uniform vec3 earth = vec3(1.0);                    // red stone and dust take the colour of our ground, metal does not
 uniform float lava = 0.0;                          // light of the hot orange parts
@@ -20,7 +21,7 @@ void vertex() {
 		float c = cos(head); float s = sin(head);
 		VERTEX.xz = vec2(VERTEX.x * c + VERTEX.z * s, -VERTEX.x * s + VERTEX.z * c);
 		NORMAL.xz = vec2(NORMAL.x * c + NORMAL.z * s, -NORMAL.x * s + NORMAL.z * c);
-		float a = head - 0.72;                     // the barrels of the model look 41 degrees aside
+		float a = head - aim0;                     // the barrels of the model look 41 degrees aside
 		VERTEX.xz -= vec2(sin(a), cos(a)) * kick;
 	}
 }

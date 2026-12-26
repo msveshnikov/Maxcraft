@@ -3,8 +3,9 @@ class_name Coach extends PanelContainer
 ## panel does it. It looks only at the state of the match, so it never gets out of step with the player.
 
 const PLAN := {
-	"corp": {"make": "corp_assembly", "energy": "corp_solar", "unit": "corp_robot", "first": 10, "next": 14},
-	"col": {"make": "col_den", "energy": "col_borehole", "unit": "col_militia", "far": "col_sniper", "first": 15, "next": 22},
+	"corp": {"make": "corp_assembly", "energy": "corp_solar", "unit": "corp_robot", "first": 10, "next": 14, "go": "corp_exo"},
+	"ally": {"make": "ally_barracks", "energy": "ally_reactor", "unit": "ally_infantry", "first": 20, "next": 26, "go": "ally_infantry"},
+	"col": {"make": "col_den", "energy": "col_borehole", "unit": "col_militia", "far": "col_sniper", "first": 15, "next": 22, "go": "col_sniper"},
 }
 const WORKERS := 9
 
@@ -82,7 +83,7 @@ func _show(key: String, pic: String, title: String, text: String, target: Btn = 
 		target.pulse = true
 	if _key != key:
 		_key = key
-		_pic.texture = load("res://assets/ui/icons/%s.png" % pic)
+		_pic.texture = Hud.pic(pic)
 	if _title.text != title or _text.text != text:
 		_title.text = title
 		_text.text = text
@@ -135,7 +136,7 @@ func refresh() -> void:
 		if e.def.get("depot", false) and e.def.has("makes"):
 			hands += e.queue.size()
 			if e.state == Ent.READY: hq = e
-		if e.def.has("makes") and not e.def.get("depot", false):
+		if e.def.has("makes") and e.def.makes.has(plan.unit):
 			queued += e.queue.size()
 			far += e.queue.count(plan.get("far", ""))
 			makers += 1
@@ -155,6 +156,10 @@ func refresh() -> void:
 		_build(plan.make, tr("coach_make") % tr(plan.make), tr("coach_make_why"))
 	elif power == 0:
 		_build(plan.energy, tr("coach_energy") % tr(plan.energy), tr("coach_energy_why_" + str(p.faction)))
+	elif hands < 5 and _hire(hq, hands):
+		pass
+	elif p.iron > 220 and p.ice < 60 and int(Defs.units[plan.unit].ice) > 0 and _to_ice(hq):
+		pass
 	elif idle.size() >= 4 and b.enemy_guess().size() > 0:
 		_attack(idle + squad, true)
 	elif ready.is_empty() and hands < WORKERS and _hire(hq, hands):
@@ -198,10 +203,25 @@ func _train(ready: Array[Ent], unit: String, have: int, need: int) -> void:
 		_show("other", ready[0].type, title, tr("coach_other") % tr(ready[0].type), hud._cmd.train, b.select_maker)
 	elif card != null and p.iron < d.iron:
 		_show("poor", unit, title, tr("coach_save") % [int(p.iron), int(d.iron)])
+	elif card != null and p.ice < d.ice:
+		_show("poor", unit, title, tr("coach_save_ice") % [int(p.ice), int(d.ice)])
 	elif card != null:
 		_show("card", unit, title, tr("coach_card") % tr(unit), card, func() -> void: card.pressed.emit())
 	else:
 		_show("train", unit, title, tr("coach_train_why") % tr(ready[0].type), hud._cmd.train, b.select_maker)
+
+## Iron lies about while there is no ice: some of the workers change the field. False: nobody to move or nowhere to go.
+func _to_ice(hq: Ent) -> bool:
+	var ice := -1
+	for f in b.view.fields():
+		if f.type == "ice" and f.pos.distance_to(hq.pos) < 13.0 and f.n < Defs.rules.mining.slots: ice = f.i
+	var ids: Array[int] = []
+	for e in b.view.mine():
+		if e.is_unit and e.worker() and e.ord == Ent.MINE and e.rid >= 0 and b.sim.res[e.rid].type == "iron" and ids.size() < 3: ids.append(e.id)
+	if ice < 0 or ids.is_empty():
+		return false
+	_show("ice", str(b.view.me().faction) + "_worker", tr("coach_ice"), tr("coach_ice_why"), null, func() -> void: b.order({"c": "mine", "ids": ids, "r": ice}))
+	return true
 
 ## While something is being made: more workers. False: there is nothing to pay with yet.
 func _hire(hq: Ent, hands: int) -> bool:
@@ -232,10 +252,10 @@ func _attack(squad: Array[int], on := false) -> void:
 			b.amove = false
 			sent = true
 	if on:
-		_show("on", "corp_exo" if b.view.me().faction == "corp" else "col_sniper", tr("coach_on"), tr("coach_on_why"), null, go)
+		_show("on", PLAN[b.view.me().faction].go, tr("coach_on"), tr("coach_on_why"), null, go)
 	elif u.size() < 3:
-		_show("go", "corp_exo" if b.view.me().faction == "corp" else "col_sniper", tr("coach_go"), tr("coach_go_1"), hud._cmd.army, go)
+		_show("go", PLAN[b.view.me().faction].go, tr("coach_go"), tr("coach_go_1"), hud._cmd.army, go)
 	elif not b.amove:
-		_show("go", "corp_exo" if b.view.me().faction == "corp" else "col_sniper", tr("coach_go"), tr("coach_go_2"), hud._cmd.attack, go)
+		_show("go", PLAN[b.view.me().faction].go, tr("coach_go"), tr("coach_go_2"), hud._cmd.attack, go)
 	else:
-		_show("go", "corp_exo" if b.view.me().faction == "corp" else "col_sniper", tr("coach_go"), tr("coach_go_3"), null, go)
+		_show("go", PLAN[b.view.me().faction].go, tr("coach_go"), tr("coach_go_3"), null, go)

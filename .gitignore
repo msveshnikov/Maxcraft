@@ -7,3 +7,5 @@ renders/game/
 autotest.log
 /android/
 renders/logs/
+renders/s[0-9]*.jpg
+server/node_modules/

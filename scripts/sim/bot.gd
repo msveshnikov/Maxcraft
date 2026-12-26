@@ -15,6 +15,7 @@ var workers: Array[Ent]
 var army: Array[Ent]
 var foes: Array[Ent]
 var hq: Ent
+var ice_left := 0.0
 var iron_left := 0.0                  # in the fields next to own depots
 var saving := false                  # for a second base
 var broke := false                   # no iron and nothing to get it with: the last attack
@@ -24,7 +25,7 @@ func setup(sim: Sim, p: int) -> Bot:
 	_link(sim)
 	rng.seed = sim.rng.seed * 31 + p
 	st.next = 1.0 + p * 0.3
-	st.wave = int(lvl.wave_first)
+	st.wave = ceili(lvl.wave_first * float(cfg.wave_k))
 	st.wave_at = float(lvl.peace)                                  # nobody is attacked before that
 	st.raid_at = maxf(150.0, float(lvl.peace) + 30.0)
 	return self
@@ -90,6 +91,7 @@ func _economy() -> void:
 	var fields := v.fields()
 	var depots: Array[Vector2] = []
 	iron_left = 0.0
+	ice_left = 0.0
 	for e in own:
 		if not e.is_unit and e.state == Ent.READY and e.def.get("depot", false):
 			depots.append(e.pos)
@@ -111,8 +113,10 @@ func _economy() -> void:
 	# keep the share of ice, one pair of hands at a time
 	var total: int = hands.iron + hands.ice
 	var need := roundi(total * float(cfg.ice_share))
-	if v.me().ice > 500 and v.me().iron < 250:
+	if v.me().ice > 350 and v.me().iron < 250:
 		need = 1
+	elif v.me().iron > 450 and v.me().ice < 120:
+		need = roundi(total * 0.8)
 	if absi(hands.ice - need) > 1:
 		var from := "iron" if hands.ice < need else "ice"
 		for w in workers:
@@ -124,11 +128,12 @@ func _plan_iron(fields: Array[Dictionary], depots: Array[Vector2]) -> void:
 	for f in fields:
 		if f.type == "iron" and depots.any(func(d: Vector2) -> bool: return f.pos.distance_to(d) < 13.0):
 			iron_left += f.amount
-	var second: String = "corp_depot" if v.me().faction == "corp" else "col_hq"
-	var price: float = Defs.buildings[second].iron + (75.0 if second == "corp_depot" else 0.0)
+		elif f.type == "ice" and depots.any(func(d: Vector2) -> bool: return f.pos.distance_to(d) < 13.0):
+			ice_left += f.amount
+	var price: float = Defs.buildings[fac.depot].iron + (75.0 if fac.build_mode == "drop" else 0.0)
 	var coming := own.any(func(e: Ent) -> bool: return not e.is_unit and e.state != Ent.READY and e.def.get("depot", false))
-	saving = iron_left < 1100.0 and not coming and fields.any(func(f: Dictionary) -> bool: return f.type == "iron")
-	broke = iron_left <= 0.0 and not coming and v.me().iron < price
+	saving = (iron_left < 1900.0 or ice_left < 500.0 and v.me().ice < 300) and not coming and fields.any(func(f: Dictionary) -> bool: return f.amount > 600.0)
+	broke = iron_left < 50.0 and not coming and v.me().iron < price
 
 func _kind(fields: Array[Dictionary], i: int) -> String:
 	for f in fields:
@@ -158,27 +163,32 @@ func _build() -> void:
 		_place(fac.hq, home(), 14.0)
 		return
 	var p := v.me()
-	var energy_type := "corp_solar" if p.faction == "corp" else "col_borehole"
+	var energy_type: String = fac.energy
 	var coming := 0
 	for e in own:
 		if not e.is_unit and e.state != Ent.READY:
 			if e.type == energy_type:
 				coming += 1
-			if fac.build_mode == "dig" and not _being_dug(e):
+			if fac.build_mode != "drop" and not _being_dug(e):
 				v.command({"c": "resume", "b": e.id, "ids": []})
-	var spare: int = p.cap - p.used
+	var cap: int = p.cap
+	if v.storm():                                              # weak panels are not a reason to build more of them
+		cap = 0
+		for e in own:
+			if not e.is_unit and e.state == Ent.READY: cap += maxi(int(e.def.energy), 0)
+	var spare: int = cap - p.used
 	var first: String = cfg.producers.keys()[0]
 	var margin := 3 if count(first) == 0 else 5 + count(first, true) * 2
-	if spare + coming * int(Defs.buildings[energy_type].energy) < margin and p.cap < Defs.rules.energy_max and coming < 2:
+	if spare + coming * int(Defs.buildings[energy_type].energy) < margin and cap < Defs.rules.energy_max and coming < 2:
 		if v.can_afford(energy_type) == "":
-			if energy_type == "col_borehole":
+			if Defs.buildings[energy_type].get("thermal", false):
 				_place_borehole()
 			else:
 				_place(energy_type, home(), 13.0, true)
 		elif spare < 2:
 			return                                                 # saves for energy first
 	var minutes := v.time() / 60.0
-	if saving:                                                     # the iron at home runs out: a new base goes first
+	if saving and not st.home:                                     # the iron at home runs out: a new base goes first
 		_expand()
 		return
 	for type: String in cfg.producers:
@@ -192,6 +202,11 @@ func _build() -> void:
 		if count(type) < want and p.iron > Defs.buildings[type].iron + 100 and v.can_afford(type) == "":
 			_place(type, home() + _to_centre() * 9.0, 8.0)
 			return
+	for x: Array in cfg.plan:
+		if minutes > float(x[1]) * float(lvl.tech) and count(x[0]) < int(x[2]) and v.can_afford(x[0]) == "" and p.iron > Defs.buildings[x[0]].iron + 80:
+			if _place(x[0], home() + _to_centre() * 3.0, 14.0):
+				return
+	_research()
 	if p.faction == "col" and minutes > 4.0 and p.iron > 250 and count("col_tunnel") < int(cfg.tunnels):
 		if count("col_tunnel") == 0:
 			_place("col_tunnel", home() + _to_centre() * 6.0, 8.0)
@@ -200,6 +215,18 @@ func _build() -> void:
 		return
 	if minutes > 5.0 and p.iron > 420 and not saving:
 		_expand()
+
+## One study at a time in every laboratory, when there is something to spare.
+func _research() -> void:
+	var p := v.me()
+	for e in own:
+		if e.is_unit or not e.ready() or not e.def.has("research") or not e.queue.is_empty():
+			continue
+		for id: String in e.def.research:
+			var d: Dictionary = Defs.ups[id]
+			if v.can_afford(id) == "" and p.iron > d.iron + 150:
+				v.command({"c": "train", "b": e.id, "u": id})
+				break
 
 func _being_dug(b: Ent) -> bool:
 	for w in workers:
@@ -254,15 +281,19 @@ func _place_borehole() -> void:
 
 ## A second base at the nearest free fields. The Corporation gets there by a chain of its own modules.
 func _expand() -> void:
-	if st.expand != Vector2.ZERO and not v.fields().any(func(f: Dictionary) -> bool: return f.type == "iron" and f.pos.distance_to(st.expand) < 9.0):
+	var kind := "ice" if ice_left < 500.0 and (iron_left > 600.0 or v.me().iron > v.me().ice + 300) else "iron"
+	if not v.fields().any(func(f: Dictionary) -> bool: return f.type == kind and f.amount > 600.0):
+		kind = "iron" if kind == "ice" else "ice"              # none known, the other one is better than nothing
+	if st.expand != Vector2.ZERO and not v.fields().any(func(f: Dictionary) -> bool: return f.type == kind and f.amount > 600.0 and f.pos.distance_to(st.expand) < 9.0):
 		st.expand = Vector2.ZERO                                   # that place is empty by now
 	if st.expand == Vector2.ZERO:
 		var bd := INF
 		for f in v.fields():
-			if f.type != "iron":
+			if f.type != kind or f.amount < 600.0:
 				continue
 			var d: float = f.pos.distance_to(home())
-			if d > 16.0 and d < bd:
+			if own.any(func(e: Ent) -> bool: return not e.is_unit and e.def.get("depot", false) and e.pos.distance_to(f.pos) < 13.0): continue
+			if d > 13.0 and d < bd:
 				bd = d
 				st.expand = f.pos
 		if st.expand == Vector2.ZERO:
@@ -270,8 +301,7 @@ func _expand() -> void:
 	for e in own:
 		if not e.is_unit and e.def.get("depot", false) and e.pos.distance_to(st.expand) < 10.0:
 			return
-	var type := "corp_depot" if v.me().faction == "corp" else "col_hq"
-	if _place(type, st.expand, 7.0) or v.me().faction == "col":
+	if _place(fac.depot, st.expand, 7.0) or fac.build_mode != "drop":
 		return
 	var tip := home()
 	for e in own:
@@ -286,7 +316,7 @@ func _expand() -> void:
 func _train() -> void:
 	var p := v.me()
 	var depots := count(fac.hq, true)
-	var want := int(lvl.workers) + (4 if depots > 1 or count("corp_depot", true) > 0 else 0)
+	var want := int(lvl.workers) + (4 if depots > 1 or count(fac.depot, true) > 0 else 0)
 	var have := workers.size()
 	for e in own:
 		have += e.queue.count(fac.worker)
@@ -308,7 +338,9 @@ func _train() -> void:
 		var best := ""
 		var bs := INF
 		for u: String in e.def.get("makes", []):
-			var s: float = (count(u) + 0.5) / float(weights.get(u, 1))
+			if not weights.has(u) or count(u) >= int(cfg.get("most", {}).get(u, 999)):
+				continue
+			var s: float = (count(u) + 0.5) / float(weights[u])
 			if s < bs and v.can_afford(u) == "":
 				bs = s
 				best = u
@@ -318,6 +350,7 @@ func _train() -> void:
 func _scout() -> void:
 	if st.scout_i >= v.starts().size() or not v.memory().is_empty():
 		st.scout = 0
+		_survey()
 		return
 	if v.time() < st.scout_at:
 		return
@@ -342,9 +375,42 @@ func _scout() -> void:
 	elif s.ord != Ent.MOVE:
 		v.command({"c": "move", "ids": [s.id], "x": at.x, "y": at.y})
 
+## The ore at home runs out and no other is known: one fighter looks round the unknown places, the nearest first.
+func _survey() -> void:
+	if not saving or st.home or st.expand != Vector2.ZERO or iron_left > 1900.0 or army.is_empty():
+		return
+	if v.fields().any(func(f: Dictionary) -> bool: return f.type == "iron" and f.amount > 600.0 and f.pos.distance_to(home()) > 13.0):
+		return
+	var seen_: Array = st.get_or_add("been", [])
+	var at: Vector2 = st.get("survey_at", Vector2.ZERO)
+	if at == Vector2.ZERO or v.explored(at) or v.time() > float(st.get("survey_till", 0.0)):
+		if at != Vector2.ZERO: seen_.append(at)
+		at = Vector2.ZERO
+		var bd := INF
+		for y in range(8, int(v.size()), 10):
+			for x in range(8, int(v.size()), 10):
+				var p := Vector2(x, y)
+				if p.distance_to(home()) < bd and p.distance_to(_centre()) < v.size() * 0.46 and not v.explored(p) and not seen_.has(p):
+					bd = p.distance_to(home())
+					at = p
+		st.survey_at = at
+		st.survey_till = v.time() + 45.0
+		if at == Vector2.ZERO:
+			return
+	var s: Ent = null
+	for u in army:
+		if not st.wave_ids.has(u.id) and (s == null or u.id == int(st.get("surveyor", 0)) or s.id != int(st.get("surveyor", 0)) and u.def.speed > s.def.speed): s = u
+	if s == null:
+		return
+	st.surveyor = s.id
+	st.scout = s.id                                                # _war leaves it alone
+	if s.ord != Ent.MOVE or s.dest.distance_to(at) > 6.0:
+		v.command({"c": "move", "ids": [s.id], "x": at.x, "y": at.y})
+
 # ---------------------------------------------------------------- war
 
 func _war() -> void:
+	_specials()
 	# somebody is at the gates: everyone goes home
 	var danger := Vector2.INF
 	var strength := 0
@@ -361,7 +427,7 @@ func _war() -> void:
 		var ids := army.filter(func(u: Ent) -> bool: return u.foe == 0 and (u.ord == Ent.IDLE or not st.home)).map(func(u: Ent) -> int: return u.id)
 		if ids.size() > 0:
 			v.command({"c": "amove", "ids": ids, "x": danger.x, "y": danger.y})
-		if army.size() < strength and fac.worker == "col_worker" and danger.distance_to(home()) < 12.0:
+		if army.size() < strength and float(Defs.units[fac.worker].dps) > 0.0 and danger.distance_to(home()) < 12.0:
 			var help := workers.filter(func(w: Ent) -> bool: return w.ord != Ent.ATTACK and w.ord != Ent.BUILD).slice(0, 5)
 			for f in foes:
 				if f.is_unit and f.pos.distance_to(danger) < 3.0 and help.size() > 0:
@@ -376,13 +442,14 @@ func _war() -> void:
 	if alive.is_empty():
 		var full: bool = v.me().used >= Defs.rules.energy_max - 6
 		var now: bool = v.time() >= float(st.get("wave_at", 0.0))
-		if now and (free.size() >= st.wave or (full and free.size() > 5) or (broke and free.size() > 0)):
-			var most := free.size() if full or broke else ceili(st.wave * float(lvl.wave_most))
+		if now and (free.size() >= st.wave or (free.size() >= 12 and float(lvl.wave_most) > 1.0 and v.time() > float(st.get("wave_at", 0.0)) + 150.0) or (full and free.size() > 5) or (broke and free.size() > 0)):
+			var most := free.size() if full or broke or v.time() > 840.0 and float(lvl.wave_most) > 1.0 else ceili(st.wave * float(lvl.wave_most))
 			alive = free.slice(0, most).map(func(u: Ent) -> int: return u.id)
 			st.wave += int(lvl.wave_grow)
 			st.wave_at = v.time() + float(lvl.wave_gap)
-			st.target = _aim()
+			st.target = _aim(true)
 			_send(alive, true)
+			_troops()
 		elif int(cfg.raid) > 0 and free.size() >= int(cfg.raid) and v.time() > st.raid_at:
 			# partisans: a small fast group bites the workers and buildings between the big waves
 			free.sort_custom(func(a: Ent, b: Ent) -> bool: return a.def.speed > b.def.speed)
@@ -393,6 +460,11 @@ func _war() -> void:
 		else:
 			_gather(free)
 	else:
+		if free.size() >= maxi(int(st.wave), 8) and float(lvl.wave_most) > 1.0:   # a second wave after the first
+			var more := free.map(func(u: Ent) -> int: return u.id)
+			_send(more, true)
+			alive = alive + more
+			free = []
 		_gather(free)
 		var us: Array[Ent] = []
 		var mid := Vector2.ZERO
@@ -422,11 +494,44 @@ func _war() -> void:
 					v.command({"c": "amove", "ids": idle, "x": st.target.x, "y": st.target.y})
 	st.wave_ids = alive
 
+## Miners hide mines before the base, soldiers sit in the bunkers.
+func _specials() -> void:
+	for u in army:
+		if u.def.has("mines") and u.ord == Ent.IDLE and v.me().iron > 200 and v.time() > float(st.get("mine_at", 0.0)):
+			var p := home() + _to_centre().rotated(rng.randf_range(-0.7, 0.7)) * rng.randf_range(13.0, 24.0)
+			v.command({"c": "lay", "ids": [u.id], "x": p.x, "y": p.y})
+			st.mine_at = v.time() + 12.0
+	for e in own:
+		if e.is_unit or not e.ready() or not e.def.has("cargo") or e.load.size() >= int(e.def.cargo):
+			continue
+		var in_ := army.filter(func(u: Ent) -> bool: return u.infantry() and u.fighter() and u.ord == Ent.IDLE and u.pos.distance_to(e.pos) < 20.0).slice(0, int(e.def.cargo) - e.load.size())
+		if in_.size() > 0 and army.size() > 6:
+			v.command({"c": "board", "ids": in_.map(func(u: Ent) -> int: return u.id), "t": e.id})
+
+## With the big wave: troops from the orbit into the rear of the enemy.
+func _troops() -> void:
+	for e in own:
+		if not e.is_unit and e.def.get("beacon", false) and e.ready() and v.can_orbital() == "":
+			var p: Vector2 = st.target + (st.target - home()).normalized() * 6.0
+			if v.command({"c": "orbital", "b": e.id, "x": p.x, "y": p.y}) != "":
+				v.command({"c": "orbital", "b": e.id, "x": st.target.x, "y": st.target.y})
+			return
+
 ## The nearest enemy building it remembers, else a start it has not looked at, else a random corner.
-func _aim() -> Vector2:
+## A new wave (fresh) goes more often to the one who is ahead, judged only by what this bot has seen itself.
+func _aim(fresh := false) -> Vector2:
 	var best := Vector2.INF
+	var only := -1
+	if fresh:
+		var power := {}
+		for m: Dictionary in v.memory().values(): power[m.owner] = int(power.get(m.owner, 0)) + 2
+		for f in foes:
+			if f.is_unit: power[f.owner] = int(power.get(f.owner, 0)) + 1
+		if power.size() > 1 and rng.randf() < 0.7:
+			for o: int in power:
+				if only < 0 or power[o] > power[only]: only = o
 	for m: Dictionary in v.memory().values():
-		if m.pos.distance_to(home()) < best.distance_to(home()):
+		if (only < 0 or m.owner == only) and m.pos.distance_to(home()) < best.distance_to(home()):
 			best = m.pos
 	for f in foes:
 		if best == Vector2.INF:
@@ -437,11 +542,16 @@ func _aim() -> Vector2:
 		var p := Vector2(s[0], s[1])
 		if not v.explored(p):
 			return p
-	for i in 60:
-		var p := _centre() + Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * v.size() * 0.45
-		if not v.sees(p):
-			return p
-	return _centre()
+	# Nothing known: hidden buildings are seen only from close by, so first the homes of the others, then the ore, then in turns
+	var places: Array[Vector2] = []
+	for s: Array in v.starts():
+		if Vector2(s[0], s[1]).distance_to(home()) > 12.0: places.append(Vector2(s[0], s[1]))
+	for f in v.fields():
+		if f.pos.distance_to(home()) > 16.0 and not places.any(func(q: Vector2) -> bool: return q.distance_to(f.pos) < 7.0): places.append(f.pos)
+	for i in 12:
+		places.append(_centre() + Vector2.from_angle(i * 2.4) * sqrt((i + 0.5) / 12.0) * v.size() * 0.42)
+	st.look = int(st.get("look", -1)) + 1
+	return places[int(st.look) % places.size()]
 
 func _send(ids: Array, use_tunnel: bool) -> void:
 	if use_tunnel:

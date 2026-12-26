@@ -14,9 +14,12 @@ func _init() -> void:
 	var i := r.randi() % 3
 	var j := (i + 1 + r.randi() % 2) % 3
 	var slots := [{"faction": ""}, {"faction": ""}, {"faction": ""}]
-	slots[i] = {"faction": "corp", "bot": l0}
-	slots[j] = {"faction": "col", "bot": l1}
-	var s := Sim.new().setup("canyons", slots, seed_)
+	var sides := (a[4] if a.size() > 4 else "corp+col").split("+")
+	slots[i] = {"faction": sides[0], "bot": l0}
+	slots[j] = {"faction": sides[1], "bot": l1}
+	if sides.size() > 2:
+		slots[3 - i - j] = {"faction": sides[2], "bot": l0}
+	var s := Sim.new().setup(OS.get_environment("MAP") if OS.get_environment("MAP") != "" else "canyons", slots, seed_)
 	var made := {}
 	var worst := 0
 	var most := 0
@@ -33,7 +36,7 @@ func _init() -> void:
 			most = maxi(most, s.ents.size())
 			if a.has("v"):
 				var line := "%2d min" % int(s.time / 60)
-				for p in [i, j]:
+				for p in ([i, j] if sides.size() < 3 else [i, j, 3 - i - j]):
 					var u := 0
 					var w := 0
 					var b := 0
@@ -46,5 +49,5 @@ func _init() -> void:
 					line += " | %-4s fe %4d ice %4d  en %3d/%3d  work %2d army %2d bld %2d  kills %3d" % [pl.faction, pl.iron, pl.ice, pl.used, pl.cap, w, u, b, pl.killed]
 				print(line)
 	var ms := Time.get_ticks_msec() - t0
-	print("CSV,%d,%s,%.1f,%s,%s,most %d,tick %.2f ms,worst %.0f ms,%s" % [seed_, s.players[s.winner].faction if s.winner >= 0 else "draw", s.time / 60.0, l0, l1, most, float(ms) / s.tick, worst / 1000.0, str(made).replace(",", ";")])
+	print("CSV,%s,%d,%s,%.1f,%s,%s,most %d,tick %.2f ms,worst %.0f ms,%s" % [OS.get_environment("MAP") if OS.get_environment("MAP") != "" else "canyons", seed_, s.players[s.winner].faction if s.winner >= 0 else "draw", s.time / 60.0, l0, l1, most, float(ms) / s.tick, worst / 1000.0, str(made).replace(",", ";")])
 	quit()

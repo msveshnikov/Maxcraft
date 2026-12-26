@@ -19,6 +19,8 @@ uniform float crouch = 0.08;
 uniform vec4 wheels = vec4(0.0);// x: from which side they begin, y radius, z front axle, w rear axle
 uniform float drone = 0.0;
 uniform float drill = 0.0;
+uniform float fly = 0.0;        // leans into the flight
+uniform float pair = 0.0;       // two guns, that far from the middle
 varying float flash;
 varying float dark;
 
@@ -39,6 +41,8 @@ void vertex() {
 	float gun = 0.0;
 	if (gun_r > 0.0) {
 		vec3 ab = gun_b - gun_a;
+		vec3 v0 = v;
+		if (pair > 0.0) v.x -= pair * sign(v.x);
 		float k = clamp(dot(v - gun_a, ab) / dot(ab, ab), 0.0, 1.0);
 		gun = smoothstep(gun_r * 1.7, gun_r * 0.8, distance(v, gun_a + ab * k)) * smoothstep(-0.05, 0.35, k);
 		if (pitch != 0.0) {                                       // the gun rises to the level of the shoulder
@@ -47,6 +51,7 @@ void vertex() {
 			vec3 q = v - gun_a;
 			v = gun_a + q * cos(a) + cross(ax, q) * sin(a) + ax * dot(ax, q) * (1.0 - cos(a));
 		}
+		if (pair > 0.0) v = v0;
 	}
 	if (drill > 0.0) {
 		float g = gun * (work + 0.25 * mv);
@@ -96,6 +101,10 @@ void vertex() {
 		float arm = smoothstep(0.85, 0.3, v.y);
 		v.z += arm * (sin(t * 2.6 + me) * 0.05 + sin(t * 13.0 + me) * 0.12 * work);
 		v.y += arm * abs(sin(t * 6.5 + me)) * -0.12 * work;
+	}
+	if (fly > 0.0) {
+		v.yz = rot(0.17 * mv * fly) * v.yz;
+		v.xy = rot(sin(t * 1.3 + me) * 0.06 * fly) * v.xy;
 	}
 	v.z -= rec * (kick * gun + rock * (0.4 + up));
 	v.y += rec * rock * 0.6 * up;

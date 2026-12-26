@@ -1,17 +1,20 @@
 class_name Menu extends Control
-## First screen: play with a bot, continue, settings, exit.
+## First screen: a match with bots, over the network, three bots to watch, continue, settings, exit.
 
-signal play(faction: String, level: String)
+signal play(faction: String, foes: Dictionary)          # foes: side -> level of the bot; faction "": only watch
 signal go_on
 
+const PICS := {"corp": ["corp_robot", "corp_mech", "corp_drone"], "ally": ["ally_infantry", "ally_tank", "ally_lander"], "col": ["col_sniper", "col_buggy", "col_harvester"]}
+const LINK := "https://maxims.top/maxcraft/?room="
+
 var _page: Control
-var _faction := "corp"
-var _level := "normal"
+var _now := ""                                           # the page that is open
+var _sides := {}                                         # as Net.lobby
+var _code := ""
+var _name: LineEdit
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_faction = App.last.faction
-	_level = App.last.level
 	var bg := TextureRect.new()
 	bg.texture = load("res://assets/ui/menu_bg.jpg")
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -28,9 +31,13 @@ func _ready() -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	add_child(shade)
+	Net.changed.connect(_net_changed)
+	Net.failed.connect(_net_failed)
 	first()
 
-func _new_page() -> VBoxContainer:
+func _new_page(name_ := "", margin := 34) -> VBoxContainer:
+	_now = name_
+	_name = null
 	if _page != null:
 		_page.queue_free()
 	_page = MarginContainer.new()
@@ -38,7 +45,7 @@ func _new_page() -> VBoxContainer:
 	for m in ["left", "right"]:
 		_page.add_theme_constant_override("margin_" + m, 70)
 	for m in ["top", "bottom"]:
-		_page.add_theme_constant_override("margin_" + m, 34)
+		_page.add_theme_constant_override("margin_" + m, margin)
 	add_child(_page)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 14)
@@ -51,21 +58,21 @@ func _title(v: VBoxContainer, size_: int) -> void:
 	v.add_child(Style.label(tr("subtitle"), int(size_ * 0.36), Style.TEXT, Style.head()))
 
 func first() -> void:
-	var v := _new_page()
-	_title(v, 96)
-	var gap := Control.new()
-	gap.custom_minimum_size.y = 18
-	v.add_child(gap)
+	var v := _new_page("first", 20)
+	v.add_theme_constant_override("separation", 10)
 	var saved := App.has_match()
+	_title(v, 78 if saved else 90)
 	if saved:
 		v.add_child(_left(Hud.big("continue", "play", func() -> void: go_on.emit(), true)))
 	v.add_child(_left(Hud.big("play_bot", "army" if saved else "play", choose, not saved)))
+	v.add_child(_left(Hud.big("play_net", "net", online)))
+	v.add_child(_left(Hud.big("play_watch", "eye", func() -> void: play.emit("", {"corp": "normal", "ally": "normal", "col": "normal"}))))
 	v.add_child(_left(Hud.big("settings", "gear", settings)))
 	if not OS.has_feature("web"):
 		v.add_child(_left(Hud.big("exit", "exit", func() -> void: get_tree().quit())))
 	v.add_child(Style.label(tr("version") % ProjectSettings.get_setting("application/config/version"), 17, Style.DIM))
 
-func _left(b: Btn) -> Btn:
+func _left(b: Control) -> Control:
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	return b
 
@@ -83,54 +90,232 @@ func settings() -> void:
 	c.add_child(Style.label(tr("settings"), 38, Style.TEXT, Style.head()))
 	SettingsBox.fill(c, first)
 
-func choose() -> void:
-	var v := _new_page()
-	v.add_child(Style.label(tr("choose_side"), 34, Style.TEXT, Style.head()))
+func _row(v: Container, gap := 12) -> HBoxContainer:
 	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 18)
+	h.add_theme_constant_override("separation", gap)
 	v.add_child(h)
-	for f: String in ["corp", "col"]:
-		h.add_child(_side(f))
-	v.add_child(Style.label(tr("choose_level"), 26, Style.TEXT, Style.head()))
-	var l := HBoxContainer.new()
-	l.add_theme_constant_override("separation", 12)
-	v.add_child(l)
-	for k: String in ["easy", "normal", "hard"]:
-		var b := Btn.make(tr("lvl_" + k), null, Vector2(272, 82), func() -> void: _level = k; choose())
-		b.wide = true
-		b.font_size = 24
-		b.sub = tr("lvl_%s_note" % k)
-		b.on = _level == k
-		l.add_child(b)
-	var r := HBoxContainer.new()
-	r.add_theme_constant_override("separation", 12)
-	v.add_child(r)
-	r.add_child(Hud.big("back", "cross", first, false, 230))
-	r.add_child(Hud.big("start", "play", func() -> void:
-		App.last = {"faction": _faction, "level": _level}
-		App.save_settings()
-		play.emit(_faction, _level), true, 440))
+	return h
 
-func _side(f: String) -> Control:
-	var b := Btn.make("", null, Vector2(520, 270), func() -> void: _faction = f; choose())
-	b.on = _faction == f
-	var pic := HBoxContainer.new()
-	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pic.position = Vector2(12, 8)
-	for t: String in (["corp_hq", "corp_robot", "corp_exo", "corp_worker"] if f == "corp" else ["col_hq", "col_militia", "col_sniper", "col_buggy"]):
-		var i := TextureRect.new()
-		i.texture = load("res://assets/ui/icons/%s.png" % t)
-		i.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		i.custom_minimum_size = Vector2(120, 120)
-		i.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pic.add_child(i)
-	b.add_child(pic)
-	var n := Style.label(tr("fac_" + f), 30, Style.TEXT, Style.head())
-	n.position = Vector2(20, 128)
-	b.add_child(n)
-	var d := Style.label(tr("fac_%s_note" % f), 19, Style.TEXT)
-	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	d.position = Vector2(20, 168)
-	d.size = Vector2(480, 90)
-	b.add_child(d)
+# ---------------------------------------------------------------- with bots
+
+func choose() -> void:
+	if _sides.is_empty():
+		_sides = App.last.get("sides", {}).duplicate(true)
+		if _sides.size() != 3 or not _sides.values().any(func(x: Dictionary) -> bool: return x.kind == "human"):
+			_sides = {"corp": {"kind": "human"}, "ally": {"kind": "none"}, "col": {"kind": "bot", "level": "easy"}}
+	var v := _new_page("choose")
+	v.add_child(Style.label(tr("choose_side"), 32, Style.TEXT, Style.head()))
+	_side_cards(v, _sides, "", func(s: String) -> void:
+		for o: String in _sides:
+			if _sides[o].kind == "human" and o != s:
+				_sides[o] = _sides[s] if _sides[s].kind == "bot" else {"kind": "bot", "level": App.last.get("level", "easy")}
+				_sides[s] = {"kind": "human"}
+				break
+		choose(), func(s: String) -> void:
+			_sides[s] = Net.next_bot(_sides[s])
+			choose())
+	v.add_child(Style.label(tr("choose_note"), 19, Style.TEXT))
+	var r := _row(v)
+	r.add_child(Hud.big("back", "cross", first, false, 230))
+	r.add_child(_map_button(App.map_name(), func() -> void:
+		App.last.map = App.MAPS[(App.MAPS.find(App.map_name()) + 1) % App.MAPS.size()]
+		choose()))
+	var go := Hud.big("start", "play", _start, true, 440)
+	go.weak = not _sides.values().any(func(x: Dictionary) -> bool: return x.kind == "bot")
+	r.add_child(go)
+
+## The map with its picture; a tap takes the next one.
+func _map_button(name_: String, turn: Callable) -> Btn:
+	var b := Btn.make(tr("map_" + name_), load("res://assets/textures/%s_mini.jpg" % name_), Vector2(400, 72), turn)
+	b.wide = true
+	b.font_size = 24
 	return b
+
+func _start() -> void:
+	var foes := {}
+	var me := ""
+	for s: String in _sides:
+		if _sides[s].kind == "bot": foes[s] = _sides[s].level
+		elif _sides[s].kind == "human": me = s
+	if foes.is_empty():
+		Sfx.play("error", 0.6)
+		return
+	App.last = {"faction": me, "level": foes.values()[0], "sides": _sides.duplicate(true), "map": App.map_name()}
+	App.save_settings()
+	play.emit(me, foes)
+
+## Three sides, each with the one who plays there. A tap on a card takes the side, the button below changes the bot.
+func _side_cards(v: Container, sides: Dictionary, my_uid: String, take: Callable, turn: Callable) -> void:
+	var h := _row(v, 15)
+	for s: String in Net.SIDES:
+		var x: Dictionary = sides[s]
+		var mine: bool = x.kind == "human" and (my_uid == "" or x.uid == my_uid)
+		var c := VBoxContainer.new()
+		c.add_theme_constant_override("separation", 8)
+		h.add_child(c)
+		var b := Btn.make("", null, Vector2(370, 262), take.bind(s))
+		b.on = mine
+		var pic := HBoxContainer.new()
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pic.position = Vector2(8, 6)
+		for t: String in PICS[s]:
+			var i := TextureRect.new()
+			i.texture = Hud.pic(t)
+			i.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			i.custom_minimum_size = Vector2(114, 114)
+			i.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			i.modulate.a = 0.4 if x.kind == "none" else 1.0
+			pic.add_child(i)
+		b.add_child(pic)
+		var n := Style.label(tr("fac_" + s), 28, Style.TEXT, Style.head())
+		n.position = Vector2(18, 118)
+		b.add_child(n)
+		var d := Style.label(tr("fac_%s_note" % s), 17, Style.TEXT)
+		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		d.position = Vector2(18, 155)
+		d.size = Vector2(336, 100)
+		b.add_child(d)
+		c.add_child(b)
+		var who := tr("seat_you") if mine else (str(x.get("name", "")) if x.kind == "human" else (tr("seat_none") if x.kind == "none" else tr("seat_" + str(x.level))))
+		var r := Btn.make(who, Style.icon("play" if x.kind == "human" else ("cross" if x.kind == "none" else "gear")), Vector2(370, 68), (func() -> void: pass) if x.kind == "human" else turn.bind(s))
+		r.wide = true
+		r.font_size = 22
+		r.on = mine
+		r.weak = x.kind == "none"
+		c.add_child(r)
+
+# ---------------------------------------------------------------- over the network
+
+func online(why := "") -> void:
+	Net.leave()
+	var v := _new_page("online")
+	v.add_child(Style.label(tr("play_net"), 40, Style.TEXT, Style.head()))
+	var note := Style.label(tr(why) if why != "" else tr("net_note"), 21, Style.RED if why != "" else Style.DIM)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size.x = 700
+	v.add_child(_left(note))
+	var h := _row(v)
+	var l := Style.label(tr("net_name"), 26)
+	l.custom_minimum_size.x = 150
+	h.add_child(l)
+	if OS.has_feature("web") and App.touch:                # the phone browser has its own window for typing
+		var x := Btn.make(Net.my_name if Net.my_name != "" else tr("net_name_ask"), Style.icon("gear"), Vector2(420, 72), func() -> void:
+			var s: Variant = JavaScriptBridge.eval("prompt(%s, %s)" % [JSON.stringify(tr("net_name")), JSON.stringify(Net.my_name)], true)
+			if s is String: _set_name(s)
+			online())
+		x.wide = true
+		x.font_size = 26
+		h.add_child(x)
+	else:
+		_name = LineEdit.new()
+		_name.text = Net.my_name
+		_name.placeholder_text = tr("net_name_ask")
+		_name.max_length = 14
+		_name.custom_minimum_size = Vector2(420, 72)
+		_name.add_theme_font_override("font", Style.body())
+		_name.add_theme_font_size_override("font_size", 28)
+		_name.add_theme_color_override("font_color", Style.TEXT)
+		for st in ["normal", "focus"]:
+			var bx := Style.box(Color(0.10, 0.05, 0.035, 0.95), Color(1.0, 0.7, 0.35) if st == "focus" else Color(0.62, 0.30, 0.14), 2)
+			bx.set_content_margin_all(14)
+			_name.add_theme_stylebox_override(st, bx)
+		_name.text_changed.connect(_set_name)
+		_name.text_submitted.connect(func(_t: String) -> void: _name.release_focus())
+		h.add_child(_name)
+	v.add_child(_left(Hud.big("net_new", "build", func() -> void:
+		_ready_name()
+		_wait()
+		Net.create(), true, 584)))
+	v.add_child(_left(Hud.big("net_join", "exit", func() -> void:
+		_ready_name()
+		_code = ""
+		pad(), false, 584)))
+	v.add_child(_left(Hud.big("back", "cross", first, false, 230)))
+
+func _set_name(s: String) -> void:
+	Net.my_name = s.replace("<", "").replace(">", "").replace("\"", "").strip_edges().left(14)
+	App.player_name = Net.my_name
+	App.save_settings()
+
+func _ready_name() -> void:
+	if Net.my_name == "":
+		_set_name(tr("net_player") + " " + str(randi_range(10, 99)))
+
+func _wait() -> void:
+	var v := _new_page("wait")
+	v.add_child(Style.label(tr("net_wait"), 40, Style.TEXT, Style.head()))
+	v.add_child(_left(Hud.big("btn_cancel", "cross", online, false, 300)))
+
+## The code of the room, with own big digits: the keyboard of a phone would cover half of the screen.
+func pad() -> void:
+	var v := _new_page("pad", 16)
+	v.add_child(Style.label(tr("net_code"), 32, Style.TEXT, Style.head()))
+	var l := Style.label((_code + "____").left(4).replace("", " ").strip_edges(), 64, Style.ORANGE, Style.head())
+	v.add_child(l)
+	var g := GridContainer.new()
+	g.columns = 3
+	g.add_theme_constant_override("h_separation", 10)
+	g.add_theme_constant_override("v_separation", 10)
+	v.add_child(_left(g))
+	for d in ["1", "2", "3", "4", "5", "6", "7", "8", "9", "back", "0", "del"]:
+		var x := Btn.make(d if d.length() == 1 else tr("net_del" if d == "del" else "back"), null, Vector2(168, 88), _digit.bind(d))
+		x.font_size = 38 if d.length() == 1 else 24
+		g.add_child(x)
+
+func _digit(d: String) -> void:
+	if d == "back":
+		online()
+		return
+	_code = _code.left(-1) if d == "del" else _code + d
+	if _code.length() >= 4:
+		enter(_code)
+	else:
+		pad()
+
+func enter(code: String) -> void:
+	_ready_name()
+	_wait()
+	Net.join(code)
+
+func _unhandled_key_input(ev: InputEvent) -> void:
+	if _now == "pad" and ev is InputEventKey and ev.pressed:
+		if ev.unicode >= 48 and ev.unicode <= 57: _digit(char(ev.unicode))
+		elif ev.keycode == KEY_BACKSPACE: _digit("del")
+		elif ev.keycode == KEY_ESCAPE: _digit("back")
+
+func room() -> void:
+	var v := _new_page("room", 18)
+	v.add_theme_constant_override("separation", 10)
+	var h := _row(v, 24)
+	h.add_child(Style.label(tr("net_room") % Net.room, 40, Style.ORANGE, Style.head()))
+	var x := Btn.make(tr("net_link"), Style.icon("net"), Vector2(330, 60), func() -> void:
+		DisplayServer.clipboard_set(LINK + Net.room)
+		x_copied(h))
+	x.wide = true
+	x.font_size = 21
+	h.add_child(x)
+	v.add_child(Style.label(tr("net_room_note" if Net.is_host() else "net_room_guest") + ("" if Net.online else "  " + tr("net_lost")), 19, Style.TEXT))
+	if Net.lobby.size() == 3:
+		_side_cards(v, Net.lobby, Net.uid, Net.tap_side, Net.turn_bot)
+	var r := _row(v)
+	r.add_child(Hud.big("net_leave", "cross", func() -> void:
+		Net.leave()
+		first(), false, 300))
+	r.add_child(_map_button(Net.map, Net.turn_map))
+	if Net.is_host():
+		var go := Hud.big("start", "play", Net.start, true, 400)
+		go.weak = not Net.can_start()
+		r.add_child(go)
+	else:
+		r.add_child(Style.label(tr("net_playing" if Net.playing else "net_wait_start"), 26, Style.TEXT, Style.head()))
+
+func x_copied(h: Container) -> void:
+	if h.get_child_count() < 3:
+		h.add_child(Style.label(tr("net_copied"), 22, Style.GREEN))
+
+func _net_changed() -> void:
+	if Net.room != "" and Net.online and _now in ["wait", "room"]:
+		room()
+
+func _net_failed(why: String) -> void:
+	online(why)

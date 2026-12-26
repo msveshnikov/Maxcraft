@@ -18,10 +18,19 @@ var next_id := 1
 var rng := RandomNumberGenerator.new()
 var ents := {}                                            # id -> Ent
 var players: Array[Dictionary] = []
+const DRY := 2.0                                         # a vein never ends, but the last crumbs are carried by two
 var res: Array[Dictionary] = []                          # {type, pos, amount, n}
 var heat: Array[Dictionary] = []                         # {pos, b}: b is the borehole on it
 var winner := -1                                          # -1 the match goes on
 var bots: Array[Bot] = []
+var storm_at := 0.0                                        # the next dust storm, or the one that blows now
+var storm_end := 0.0
+var drops: Array[Dictionary] = []                        # troops on the way from the orbit: {owner, pos, t}
+var mines: Array[Dictionary] = []                        # {id, pos, owner, by, t}
+var log := []                                             # orders that were carried out since the last tick, for the network
+var logging := false
+var split := 0                                             # orders of people come before it, of bots after it
+var _told := 0                                            # events that the screen has already got
 
 var events: Array[Dictionary] = []                       # of the last tick, for graphics and sound
 var fog: Array[Image] = []                                # visible now, one per player
@@ -46,12 +55,14 @@ func setup(map_name: String, slots: Array, seed_: int) -> Sim:
 	for i in slots.size():
 		var f: String = slots[i].get("faction", "")
 		players.append({"faction": f, "iron": float(Defs.rules.start.iron), "ice": float(Defs.rules.start.ice), "cap": 0, "used": 0,
-			"alive": f != "", "bare": false, "home_at": 0.0, "bot": slots[i].get("bot", ""), "income": 1.0, "start": map.starts[i],
+			"alive": f != "", "bare": false, "ups": {}, "fx": {}, "studied": {}, "drop_at": 0.0, "name": slots[i].get("name", ""), "home_at": 0.0, "bot": slots[i].get("bot", ""), "income": 1.0, "start": map.starts[i],
 			"mined": 0.0, "lost": 0, "killed": 0, "hit_at": -99.0})
 	for r in map.resources:
 		res.append({"type": r.type, "pos": Vector2(r.x, r.y), "amount": float(r.amount), "n": 0})
 	for h in map.thermals:
 		heat.append({"pos": Vector2(h[0], h[1]), "b": 0})
+	storm_at = rng.randf_range(Defs.rules.storm.first[0], Defs.rules.storm.first[1])
+	storm_end = storm_at + rng.randf_range(Defs.rules.storm.long[0], Defs.rules.storm.long[1])
 	_make_fog()
 	for i in players.size():
 		if players[i].faction == "":
@@ -126,7 +137,7 @@ func snapshot() -> Dictionary:
 	var kn := []
 	for k in known:
 		kn.append(k.get_data())
-	return {"v": 1, "map": map.name, "tick": tick, "time": time, "next_id": next_id, "rng": [rng.seed, rng.state], "ents": es,
+	return {"v": 2, "storm": [storm_at, storm_end], "drops": drops.duplicate(true), "mines": mines.duplicate(true), "map": map.name, "tick": tick, "time": time, "next_id": next_id, "rng": [rng.seed, rng.state], "ents": es,
 		"players": players.duplicate(true), "res": res.duplicate(true), "heat": heat.duplicate(true), "winner": winner,
 		"known": kn, "memory": memory.duplicate(true), "paths": _path_queue.duplicate(), "bots": bots.map(func(b: Bot) -> Dictionary: return b.save())}
 
@@ -138,7 +149,7 @@ func restore(d: Dictionary) -> Sim:
 	next_id = d.next_id
 	rng.seed = d.rng[0]
 	rng.state = d.rng[1]
-	winner = d.winner
+	_restore_rest(d)
 	players.assign(d.players.duplicate(true))
 	res.assign(d.res.duplicate(true))
 	heat.assign(d.heat.duplicate(true))
@@ -164,6 +175,65 @@ func restore(d: Dictionary) -> Sim:
 		bots.append(Bot.new().restore(self, b))
 	return self
 
+func _restore_rest(d: Dictionary) -> void:
+	winner = d.winner
+	storm_at = d.storm[0]
+	storm_end = d.storm[1]
+	drops.assign(d.drops.duplicate(true))
+	mines.assign(d.mines.duplicate(true))
+
+## Puts the state of the host over the own one, without building the map anew. The picture goes on from where it was.
+func sync(d: Dictionary) -> void:
+	tick = d.tick
+	time = d.time
+	next_id = d.next_id
+	rng.seed = d.rng[0]
+	rng.state = d.rng[1]
+	_restore_rest(d)
+	players.assign(d.players.duplicate(true))
+	res.assign(d.res.duplicate(true))
+	heat.assign(d.heat.duplicate(true))
+	memory.assign(d.memory.duplicate(true))
+	_path_queue.assign(d.paths)
+	var was := ents
+	ents = {}
+	for x: Dictionary in d.ents:
+		var e := Ent.load_from(x)
+		ents[e.id] = e
+	for e: Ent in was.values():
+		if not e.is_unit and e.state >= Ent.DEPLOY and not (ents.has(e.id) and ents[e.id].state >= Ent.DEPLOY):
+			_set_solid(e, false)
+	for e: Ent in ents.values():
+		if not e.is_unit and e.state >= Ent.DEPLOY and not (was.has(e.id) and was[e.id].state >= Ent.DEPLOY):
+			_set_solid(e, true)
+	if d.has("known"):
+		for i in players.size():
+			known[i] = Image.create_from_data(N, N, false, Image.FORMAT_L8, d.known[i])
+	_rehash()
+	for i in players.size():
+		_look(i)
+
+## A few sums that show whether two copies of the match have parted.
+func sums() -> PackedFloat64Array:
+	var s := PackedFloat64Array([next_id, ents.size(), 0, 0, 0])
+	for e: Ent in ents.values():
+		var k := 1.0 + e.id % 7
+		s[2] += e.pos.x * k
+		s[3] += e.pos.y * k
+		s[4] += e.hp
+	for p in players:
+		s.append(p.iron)
+		s.append(p.ice)
+	return s
+
+static func parted(a: PackedFloat64Array, b: PackedFloat64Array) -> bool:
+	if a.size() != b.size() or a[0] != b[0] or a[1] != b[1]:
+		return true
+	for i in range(2, a.size()):
+		if absf(a[i] - b[i]) > 0.5:
+			return true
+	return false
+
 ## A short fingerprint of the match, to compare two runs.
 func digest() -> int:
 	var s := snapshot()
@@ -172,18 +242,29 @@ func digest() -> int:
 
 # ---------------------------------------------------------------- tick
 
-func step() -> void:
-	events.clear()
+## before and during: orders that came from the host, of people before the tick and of bots inside it.
+func step(before := [], during := []) -> void:
+	events = events.slice(_told)                            # what orders between the ticks have caused stays
+	_told = 0
 	if winner >= 0:
 		return
+	for o: Array in before:
+		command(o[0], o[1])
+	split = log.size()
 	tick += 1
 	time = tick * DT
 	_path_cache.clear()
+	for o: Array in during:
+		command(o[0], o[1])
 	for b in bots:
 		if players[b.pid].alive:
 			b.step()
+	_weather()
 	_energy()
 	_rehash()
+	if tick % 10 == 0:
+		_cold()
+	_drops()
 	var all := ents.values()
 	for e: Ent in all:
 		if not e.is_unit:
@@ -193,10 +274,13 @@ func step() -> void:
 			_unit(e)
 	_paths()
 	_push_apart()
+	if tick % 2 == 0 and not mines.is_empty():
+		_mines()
 	for i in players.size():
 		if tick % 3 == i:
 			_see(i)
 	_bury()
+	_told = events.size()
 
 func ent(id: int) -> Ent:
 	return ents.get(id)
@@ -211,7 +295,116 @@ func _emit(kind: String, d := {}) -> void:
 	d.e = kind
 	events.append(d)
 
+func storm() -> bool:
+	return time >= storm_at and time < storm_end
+
+func _weather() -> void:
+	var r: Dictionary = Defs.rules.storm
+	if tick == int(ceil((storm_at - float(r.warn)) * 10.0)):
+		_emit("storm_soon")
+	elif tick == int(ceil(storm_at * 10.0)):
+		_emit("storm")
+	elif time >= storm_end:
+		_emit("storm_over")
+		storm_at = time + rng.randf_range(r.gap[0], r.gap[1])
+		storm_end = storm_at + rng.randf_range(r.long[0], r.long[1])
+
+## What the upgrades of a player add: "dmg", "armor", "range:corp_robot"...
+func fx(pid: int, key: String) -> float:
+	return players[pid].fx.get(key, 0.0)
+
+func range_of(e: Ent) -> float:
+	return e.def.range + players[e.owner].fx.get("range:" + e.type, 0.0)
+
+func speed_of(u: Ent) -> float:
+	var v: float = u.def.speed
+	var f: Dictionary = players[u.owner].fx
+	if not f.is_empty():
+		v *= 1.0 + f.get("speed:infantry" if u.infantry() else "speed:mech", 0.0)
+	if u.cold:
+		v *= lerpf(Defs.rules.cold.slow, 1.0, f.get("warm", 0.0))
+	if storm():
+		if u.type == "col_glider":
+			v *= Defs.rules.storm.glider
+		elif u.def.get("air", false):
+			v *= Defs.rules.storm.air
+		if f.has("storm"):
+			v *= 1.2
+	return v
+
+## Infantry freezes far from powered buildings; the colonists are used to it.
+func _cold() -> void:
+	var warm: Array[Ent] = []
+	for e: Ent in ents.values():
+		if e.is_unit and e.def.has("heat") and not e.inside or not e.is_unit and e.state == Ent.READY and (e.def.has("heat") or e.def.energy != 0):
+			warm.append(e)
+	for u: Ent in ents.values():
+		if not u.infantry() or u.def.faction == "col":
+			continue
+		u.cold = false
+		if u.inside:
+			continue
+		u.cold = true
+		for h in warm:
+			if h.owner == u.owner and h.dist_to(u.pos) < float(h.def.get("heat", Defs.rules.heat.building)) and not (h.def.energy < 0 and not h.is_unit and low_energy(h.owner)):
+				u.cold = false
+				if h.def.has("heals"):
+					u.hp = minf(u.hp + h.def.heals, u.max_hp)
+				else:
+					continue
+				break
+		if u.cold and u.hp > u.max_hp * Defs.rules.cold.least:
+			u.hp = maxf(u.hp - u.max_hp * float(Defs.rules.cold.share_per_second) * (1.0 - fx(u.owner, "warm")), u.max_hp * Defs.rules.cold.least)
+
+func _drops() -> void:
+	for d in drops:
+		if time >= d.t:
+			var i := 0
+			for type: String in Defs.rules.orbital.units:
+				for k in int(Defs.rules.orbital.units[type]):
+					var u := _add_unit(d.owner, type, _free_near(d.pos + Vector2.from_angle(i * 1.05) * 1.7))
+					players[d.owner].made = players[d.owner].get("made", 0) + 1
+					u.ord = Ent.AMOVE
+					u.dest = u.pos
+					u.place = u.pos
+					i += 1
+			_emit("land", {"id": 0, "pos": d.pos, "owner": d.owner, "size": 4, "troops": true})
+	drops = drops.filter(func(d: Dictionary) -> bool: return time < d.t)
+
+func _mines() -> void:
+	var r: Dictionary = Defs.rules.mine
+	var left: Array[Dictionary] = []
+	for m in mines:
+		var hit := false
+		if time > m.t:
+			for e in around(m.pos, r.touch):
+				if e.owner != m.owner and e.is_unit and not e.air():
+					hit = true
+					break
+		if not hit:
+			left.append(m)
+			continue
+		var seen := 1 << int(m.owner)
+		for e in around(m.pos, r.radius):
+			if e.owner != m.owner and not e.air():
+				seen |= 1 << e.owner
+				_hurt(m.owner, e, float(r.damage) * (1.0 + fx(m.owner, "dmg")), null)
+		_emit("boom", {"pos": m.pos, "owner": m.owner, "seen": seen})
+	mines = left
+
+## A mine is seen by its owner and by those who come close.
+func mine_seen(pid: int, m: Dictionary) -> bool:
+	if m.owner == pid:
+		return true
+	if vis[pid][int(m.pos.y) * N + int(m.pos.x)] == 0:
+		return false
+	for o in around(m.pos, 5.0):
+		if o.owner == pid and o.ready() and o.dist_to(m.pos) <= maxf(Defs.rules.mine.seen_within, o.def.get("detect", 0.0)):
+			return true
+	return false
+
 func _energy() -> void:
+	var dust := storm()
 	for p in players:
 		p.cap = 0
 		p.used = 0
@@ -227,13 +420,18 @@ func _energy() -> void:
 		if v < 0:
 			p.used -= v
 		elif e.state == Ent.READY:
+			if e.def.get("solar", false):
+				v += int(p.fx.get("solar", 0.0))
+				if dust:
+					v = int(v * float(Defs.rules.storm.solar))
 			p.cap += v
 		if e.state >= Ent.DEPLOY and e.def.get("depot", false) and e.def.has("makes"):
 			p.home_at = time
 		if e.state >= Ent.DEPLOY and e.def.has("makes"):      # panels and turrets alone cannot bring the base back
 			p.bare = false
 		for u: String in e.queue:
-			p.used += int(Defs.units[u].energy)
+			if Defs.units.has(u):
+				p.used += int(Defs.units[u].energy)
 	for p in players:
 		p.cap = mini(p.cap, int(Defs.rules.energy_max))
 		if time - p.get("home_at", time) > Defs.rules.homeless_seconds:      # lost the main base: no hunt for the last hidden building
@@ -300,6 +498,7 @@ func _add_building(pid: int, type: String, cell: Vector2i, state: int) -> Ent:
 	e.pos = Vector2(cell) + Vector2.ONE * e.radius
 	e.state = state
 	e.seen = 1 << pid
+	e.max_hp *= 1.0 + fx(pid, "hp:" + type)
 	e.hp = e.max_hp if state == Ent.READY else e.max_hp * 0.1
 	e.rally = e.pos
 	ents[e.id] = e
@@ -322,6 +521,8 @@ func _bury() -> void:
 	for e: Ent in ents.values():
 		if e.hp > 0.0:
 			continue
+		if not e.load.is_empty():
+			_let_out(e, 1.0 if not e.is_unit else 0.5)
 		if not e.is_unit:
 			if e.state >= Ent.DEPLOY:
 				_set_solid(e, false)
@@ -358,6 +559,12 @@ func _bury() -> void:
 func command(pid: int, c: Dictionary) -> String:
 	if pid < 0 or pid >= players.size() or not players[pid].alive or winner >= 0:
 		return "err_no"
+	var err := _command(pid, c)
+	if err == "" and logging:
+		log.append([pid, c])
+	return err
+
+func _command(pid: int, c: Dictionary) -> String:
 	match c.c:
 		"move", "amove": return _c_go(pid, c)
 		"stop":
@@ -380,7 +587,27 @@ func command(pid: int, c: Dictionary) -> String:
 			b.rally_rid = c.get("r", -1)
 			return ""
 		"tunnel": return _c_tunnel(pid, c)
+		"board": return _c_board(pid, c)
+		"unload": return _c_unload(pid, c)
+		"lay": return _c_lay(pid, c)
+		"orbital": return _c_orbital(pid, c)
+		"seat":                                                   # a bot plays for the one who has left
+			players[pid].bot = c.bot
+			return ""
 	return "err_no"
+
+## Why an order will be refused, as far as it can be known at once: for a player whose match is counted elsewhere.
+func check(pid: int, c: Dictionary) -> String:
+	match c.c:
+		"build":
+			var why := can_afford(pid, c.type)
+			return why if why != "" else can_place(pid, c.type, Vector2i(c.x, c.y))
+		"train":
+			var b := ent(c.b)
+			return "err_queue" if b != null and b.queue.size() >= Defs.rules.queue_max else can_afford(pid, c.u)
+		"orbital":
+			return can_orbital(pid)
+	return ""
 
 func _mine_units(pid: int, ids: Array) -> Array[Ent]:
 	var out: Array[Ent] = []
@@ -426,8 +653,11 @@ func _c_go(pid: int, c: Dictionary) -> String:
 	var us := _mine_units(pid, c.ids)
 	if us.is_empty():
 		return "err_no"
-	var g := _free_near(Vector2(clampf(c.x, 1, N - 1.01), clampf(c.y, 1, N - 1.01)))
-	var slots := _slots(g, us)
+	var fly := us.all(func(u: Ent) -> bool: return u.air())
+	var g := Vector2(clampf(c.x, 1, N - 1.01), clampf(c.y, 1, N - 1.01))
+	if not fly:
+		g = _free_near(g)
+	var slots := _slots(g, us, fly)
 	for i in us.size():
 		_clear(us[i])
 		us[i].ord = Ent.AMOVE if c.c == "amove" and us[i].armed() else Ent.MOVE
@@ -437,7 +667,7 @@ func _c_go(pid: int, c: Dictionary) -> String:
 	return ""
 
 ## Places around the goal: nearest places go to the units that are already on that side.
-func _slots(g: Vector2, us: Array[Ent]) -> PackedVector2Array:
+func _slots(g: Vector2, us: Array[Ent], fly := false) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	out.resize(us.size())
 	if us.size() == 1:
@@ -455,7 +685,7 @@ func _slots(g: Vector2, us: Array[Ent]) -> PackedVector2Array:
 				if maxi(absi(x), absi(y)) != ring:
 					continue
 				var p := g + Vector2(x + (0.5 if y & 1 else 0.0), y * 0.88) * gap
-				if not blocked_at(p) and (ring == 0 or clear_line(g, p)):
+				if fly or not blocked_at(p) and (ring == 0 or clear_line(g, p)):
 					free.append(p)
 		ring += 1
 	while free.size() < us.size():
@@ -477,15 +707,23 @@ func _c_attack(pid: int, c: Dictionary) -> String:
 	var t := ent(c.t)
 	if t == null or t.owner == pid or not (t.seen & (1 << pid)):
 		return "err_no"
+	var last := "err_air"
 	for u in _mine_units(pid, c.ids):
+		if u.armed() and not _reaches(u, t):                    # a tank cannot shoot at a plane
+			continue
+		last = ""
 		_clear(u)
-		if u.armed():
+		if u.def.has("heal") and t.is_unit and not players[pid].studied.has(t.type):
+			u.ord = Ent.STUDY
+			u.tid = t.id
+			u.mt = 0.0
+		elif u.armed():
 			u.ord = Ent.ATTACK
 			u.tid = t.id
 		else:
 			u.ord = Ent.MOVE
 			_go(u, _free_near(t.pos), _free_near(t.pos))
-	return ""
+	return last
 
 func _c_mine(pid: int, c: Dictionary) -> String:
 	if c.r < 0 or c.r >= res.size() or res[c.r].amount <= 0:
@@ -520,7 +758,7 @@ func _other_field(p: Vector2, type: String, r := 14.0) -> int:
 	var best := -1
 	var bd := r
 	for i in res.size():
-		if res[i].type == type and res[i].amount > 0 and res[i].n < Defs.rules.mining.slots and res[i].pos.distance_to(p) < bd:
+		if res[i].type == type and res[i].amount > DRY and res[i].n < Defs.rules.mining.slots and res[i].pos.distance_to(p) < bd:
 			bd = res[i].pos.distance_to(p)
 			best = i
 	return best
@@ -533,6 +771,9 @@ func near_fields(p: Vector2, r: float) -> Array[int]:
 	return out
 
 ## Why a building cannot stand there: "" when it can.
+func explored_at(pid: int, p: Vector2) -> bool:
+	return exp[pid][int(p.y) * N + int(p.x)] != 0
+
 func can_place(pid: int, type: String, cell: Vector2i) -> String:
 	var d: Dictionary = Defs.buildings[type]
 	var s := int(d.size)
@@ -565,11 +806,15 @@ func can_place(pid: int, type: String, cell: Vector2i) -> String:
 			return "err_place"
 		if e.owner == pid and e.state == Ent.READY and maxf(absf(e.pos.x - c.x), absf(e.pos.y - c.y)) < e.radius + s * 0.5 + reach:
 			near = true
+	if d.get("depot", false):                                     # an outpost lands at any known vein
+		near = near or res.any(func(r: Dictionary) -> bool: return r.amount > DRY and r.pos.distance_to(c) < 9.0 and explored_at(pid, r.pos))
 	if Defs.faction(players[pid].faction).build_mode == "drop" and not near:
 		return "err_near"
 	return ""
 
 func has_ready(pid: int, type: String) -> bool:
+	if Defs.ups.has(type):
+		return players[pid].ups.has(type)
 	for e: Ent in ents.values():
 		if e.owner == pid and e.type == type and e.state == Ent.READY and not e.is_unit:
 			return true
@@ -582,11 +827,17 @@ func can_afford(pid: int, type: String) -> String:
 	for r: String in d.get("requires", []):
 		if not has_ready(pid, r):
 			return "err_tech"
+	if Defs.ups.has(type):
+		if p.ups.has(type):
+			return "err_done"
+		for e: Ent in ents.values():
+			if e.owner == pid and e.queue.has(type):
+				return "err_doing"
 	if p.iron < d.iron:
 		return "err_iron"
 	if p.ice < d.ice:
 		return "err_ice"
-	var need := int(d.energy) if Defs.units.has(type) else -int(d.energy)
+	var need := 0 if Defs.ups.has(type) else (int(d.energy) if Defs.units.has(type) else -int(d.energy))
 	if need > 0 and p.used + need > p.cap:
 		return "err_energy"
 	return ""
@@ -669,7 +920,7 @@ func _c_cancel(pid: int, c: Dictionary) -> String:
 
 func _c_train(pid: int, c: Dictionary) -> String:
 	var b := ent(c.b)
-	if b == null or b.owner != pid or b.state != Ent.READY or not b.def.get("makes", []).has(c.u):
+	if b == null or b.owner != pid or b.state != Ent.READY or not (b.def.get("makes", []).has(c.u) or b.def.get("research", []).has(c.u)):
 		return "err_no"
 	if b.queue.size() >= Defs.rules.queue_max:
 		return "err_queue"
@@ -699,7 +950,7 @@ func _c_tunnel(pid: int, c: Dictionary) -> String:
 	var us := _mine_units(pid, c.ids)
 	for u in us:
 		_clear(u)
-		var way := tunnel_entry(u.pos, b)
+		var way: Ent = tunnel_entry(u.pos, b) if not u.air() and (not u.has_tag("big") or fx(pid, "wide") > 0.0) else null
 		if way == null:
 			u.ord = Ent.MOVE
 			_go(u, _beside(b, u.pos), _beside(b, u.pos))
@@ -722,6 +973,115 @@ func tunnel_entry(p: Vector2, exit: Ent) -> Ent:
 				bd = d
 				best = e
 	return best
+
+## Infantry gets into a carrier or a bunker.
+func _c_board(pid: int, c: Dictionary) -> String:
+	var b := ent(c.t)
+	if b == null or b.owner != pid or not b.def.has("cargo") or not b.ready() or b.inside:
+		return "err_no"
+	var room: int = int(b.def.cargo) - b.load.size()
+	var n := 0
+	for u in _mine_units(pid, c.ids):
+		if not u.infantry() or u.id == b.id:
+			continue
+		if n >= room:
+			break
+		n += 1
+		_clear(u)
+		u.ord = Ent.BOARD
+		u.tid = b.id
+	return "" if n > 0 else ("err_full" if room <= 0 else "err_infantry")
+
+func _c_unload(pid: int, c: Dictionary) -> String:
+	var n := 0
+	for i: int in c.ids:
+		var b := ent(i)
+		if b != null and b.owner == pid and not b.load.is_empty():
+			_let_out(b, 1.0)
+			n += 1
+	return "" if n > 0 else "err_empty"
+
+func _let_out(b: Ent, health: float) -> void:
+	var k := 0
+	for i: int in b.load:
+		var u := ent(i)
+		if u == null:
+			continue
+		u.inside = false
+		u.pos = _free_near(b.pos + Vector2.from_angle(k * 0.9) * (b.radius + 0.8)) if b.is_unit else _beside(b, b.pos + Vector2.from_angle(k * 1.57) * 4.0)
+		u.hp = maxf(u.hp * health, 1.0)
+		_clear(u)
+		k += 1
+	b.load = []
+	if k > 0:
+		_emit("unload", {"pos": b.pos, "owner": b.owner, "seen": b.seen})
+
+## The nearest of the chosen miners goes and hides a mine.
+func _c_lay(pid: int, c: Dictionary) -> String:
+	var p := _free_near(Vector2(clampf(c.x, 1, N - 1.01), clampf(c.y, 1, N - 1.01)))
+	var best: Ent = null
+	var full := false
+	for u in _mine_units(pid, c.ids):
+		if not u.def.has("mines"):
+			continue
+		if mines.filter(func(m: Dictionary) -> bool: return m.by == u.id).size() >= int(u.def.mines):
+			full = true
+			continue
+		if best == null or u.pos.distance_to(p) + (50.0 if u.ord == Ent.LAY else 0.0) < best.pos.distance_to(p) + (50.0 if best.ord == Ent.LAY else 0.0):
+			best = u
+	if best == null:
+		return "err_mines" if full else "err_no"
+	if players[pid].iron < Defs.rules.mine.iron:
+		return "err_iron"
+	_clear(best)
+	best.ord = Ent.LAY
+	_go(best, p, p)
+	return ""
+
+func _laying(u: Ent) -> void:
+	if not _walk(u):
+		return
+	if players[u.owner].iron >= Defs.rules.mine.iron:
+		players[u.owner].iron -= Defs.rules.mine.iron
+		mines.append({"id": next_id, "pos": u.pos, "owner": u.owner, "by": u.id, "t": time + float(Defs.rules.mine.arm)})
+		next_id += 1
+		_emit("mine", {"pos": u.pos, "owner": u.owner, "seen": 1 << u.owner})
+	_clear(u)
+
+## Troops from the orbit to any explored place.
+func can_orbital(pid: int) -> String:
+	var r: Dictionary = Defs.rules.orbital
+	var p := players[pid]
+	if time < p.drop_at:
+		return "err_wait"
+	if p.iron < r.iron:
+		return "err_iron"
+	if p.ice < r.ice:
+		return "err_ice"
+	var need := 0
+	for u: String in r.units:
+		need += int(Defs.units[u].energy) * int(r.units[u])
+	if p.used + need > p.cap:
+		return "err_energy"
+	return ""
+
+func _c_orbital(pid: int, c: Dictionary) -> String:
+	var b := ent(c.b)
+	if b == null or b.owner != pid or not b.def.get("beacon", false) or b.state != Ent.READY:
+		return "err_no"
+	var why := can_orbital(pid)
+	if why != "":
+		return why
+	var at := Vector2(clampf(c.x, 2, N - 2), clampf(c.y, 2, N - 2))
+	if exp[pid][int(at.y) * N + int(at.x)] == 0:
+		return "err_dark"
+	at = _free_near(at)
+	var r: Dictionary = Defs.rules.orbital
+	players[pid].iron -= r.iron
+	players[pid].ice -= r.ice
+	players[pid].drop_at = time + float(r.gap) - fx(pid, "drop")
+	drops.append({"owner": pid, "pos": at, "t": time + float(r.warn)})
+	return ""
 
 # ---------------------------------------------------------------- buildings
 
@@ -755,12 +1115,35 @@ func _building(b: Ent) -> void:
 	if not b.queue.is_empty():
 		var u: String = b.queue[0]
 		b.qt += DT * (float(Defs.rules.low_energy_speed) if low else 1.0)
-		if b.qt >= Defs.units[u].time:
+		if b.qt >= time_of(b.owner, u):
 			b.qt = 0.0
 			b.queue.pop_front()
-			_born(b, u)
-	if b.armed() and not low:
+			if Defs.ups.has(u):
+				_learned(b, u)
+			else:
+				_born(b, u)
+	if b.armed() and (not low or b.def.energy >= 0) and (not b.def.has("cargo") or not b.load.is_empty()):
 		_shoot_from_place(b)
+
+## Seconds to make a unit or to find out something.
+func time_of(pid: int, type: String) -> float:
+	var t: float = Defs.of(type).time
+	if Defs.units.has(type) and Defs.units[type].tags.has("infantry"):
+		t *= 1.0 - fx(pid, "quick:infantry")
+	return t
+
+func _learned(b: Ent, id: String) -> void:
+	var p := players[b.owner]
+	p.ups[id] = true
+	for k: String in Defs.ups[id].fx:
+		var v: float = Defs.ups[id].fx[k]
+		p.fx[k] = p.fx.get(k, 0.0) + v
+		if k.begins_with("hp:"):                              # what stands already gets stronger too
+			for e: Ent in ents.values():
+				if e.owner == b.owner and e.type == k.substr(3):
+					e.hp += e.max_hp * v
+					e.max_hp *= 1.0 + v
+	_emit("learned", {"owner": b.owner, "type": id, "pos": b.pos})
 
 func can_land(b: Ent) -> bool:
 	var s := int(b.def.size)
@@ -789,14 +1172,15 @@ func _born(b: Ent, type: String) -> void:
 		u.ord = Ent.AMOVE if u.fighter() else Ent.MOVE
 		_go(u, _free_near(b.rally), _free_near(b.rally + Vector2(rng.randf_range(-1.6, 1.6), rng.randf_range(-1.6, 1.6))))
 
-## A field for a worker without orders: twice as many hands on iron as on ice.
+## A field for a worker without orders: twice as many hands on iron as on ice, equally many for the thirsty Alliance.
 func auto_field(pid: int, p: Vector2) -> int:
 	var best := -1
 	var bs := INF
+	var ally: bool = players[pid].faction == "ally"
 	for i in near_fields(p, 13.0):
 		if res[i].n >= Defs.rules.mining.slots:
 			continue
-		var s: float = res[i].n * (1.0 if res[i].type == "iron" else 1.4) + res[i].pos.distance_to(p) * 0.05
+		var s: float = res[i].n * ((1.15 if ally else 1.0) if res[i].type == "iron" else (1.0 if ally else 1.4)) + res[i].pos.distance_to(p) * 0.05
 		if s < bs:
 			bs = s
 			best = i
@@ -805,10 +1189,10 @@ func auto_field(pid: int, p: Vector2) -> int:
 func _shoot_from_place(b: Ent) -> void:
 	b.cd -= DT
 	var t := ent(b.foe)
-	if t == null or not _can_hit(b, t) or t.dist_to(b.pos) > b.def.range + b.radius:
+	if t == null or not _can_hit(b, t) or t.dist_to(b.pos) > range_of(b) + b.radius:
 		b.foe = 0
 		if tick % 3 == b.id % 3:
-			t = _pick(b, b.def.range + b.radius)
+			t = _pick(b, range_of(b) + b.radius)
 			b.foe = t.id if t != null else 0
 		else:
 			t = null
@@ -821,6 +1205,14 @@ func _shoot_from_place(b: Ent) -> void:
 
 func _unit(u: Ent) -> void:
 	if u.inside:
+		if u.ord == Ent.CARGO:
+			var c := ent(u.tid)
+			if c == null:
+				u.inside = false
+				_clear(u)
+			else:
+				u.pos = c.pos
+			return
 		_in_tunnel(u)
 		return
 	u.cd -= DT
@@ -838,10 +1230,62 @@ func _unit(u: Ent) -> void:
 		Ent.MINE: _mining(u)
 		Ent.BUILD: _building_work(u)
 		Ent.TUNNEL: _to_tunnel(u)
+		Ent.BOARD: _boarding(u)
+		Ent.STUDY: _studying(u)
+		Ent.LAY: _laying(u)
+	if u.def.has("heal") and tick % 5 == u.id % 5:
+		_heal(u)
 	if u.pos.distance_squared_to(was) > 0.0004:
 		u.still = 0.0
 	else:
 		u.still += DT
+
+func _boarding(u: Ent) -> void:
+	var b := ent(u.tid)
+	if b == null or b.hp <= 0.0 or b.load.size() >= int(b.def.cargo):
+		_clear(u)
+		return
+	if b.dist_to(u.pos) - u.radius <= (1.0 if b.is_unit else 0.8):
+		_clear(u)
+		u.ord = Ent.CARGO
+		u.tid = b.id
+		u.inside = true
+		b.load.append(u.id)
+		_emit("board", {"pos": b.pos, "owner": b.owner, "seen": b.seen})
+		return
+	var to := _free_near(b.pos) if b.is_unit else _beside(b, u.pos)
+	if u.goal.distance_to(to) > 1.0 or (u.path.is_empty() and not u.want_path):
+		_go(u, to, to)
+	_walk(u)
+
+## A scientist treats the most wounded one near by.
+func _heal(u: Ent) -> void:
+	var worst: Ent = null
+	for o in around(u.pos, u.def.range):
+		if o.owner == u.owner and o.infantry() and o.hp < o.max_hp and o != u and (worst == null or o.hp / o.max_hp < worst.hp / worst.max_hp):
+			worst = o
+	if worst != null:
+		worst.hp = minf(worst.hp + float(u.def.heal) * 0.5, worst.max_hp)
+		_emit("heal", {"from": u.pos, "pos": worst.pos, "owner": u.owner, "seen": u.seen})
+
+## Eight seconds near a foreign machine or soldier, and the whole army hits that kind harder.
+func _studying(u: Ent) -> void:
+	var t := ent(u.tid)
+	if t == null or t.hp <= 0.0 or not (t.seen & (1 << u.owner)) or players[u.owner].studied.has(t.type):
+		_clear(u)
+		return
+	var r: Dictionary = Defs.rules.study
+	if u.pos.distance_to(t.pos) > float(r.range) + t.radius:
+		u.mt = maxf(u.mt - DT, 0.0)
+		_go_to(u, _free_near(t.pos))
+		return
+	u.path.clear()
+	u.face = (t.pos - u.pos).angle()
+	u.mt += DT
+	if u.mt >= r.seconds:
+		players[u.owner].studied[t.type] = true
+		_emit("studied", {"owner": u.owner, "type": t.type, "pos": t.pos})
+		_clear(u)
 
 func _idle(u: Ent) -> void:
 	if not u.fighter():
@@ -858,7 +1302,7 @@ func _idle(u: Ent) -> void:
 ## Chooses a target by itself, comes closer and shoots. False when there is nobody to fight.
 func _fight(u: Ent, on_move: bool) -> bool:
 	var t := ent(u.foe)
-	if t != null and (not _can_hit(u, t) or t.pos.distance_to(u.anchor) > Defs.rules.combat.leash + u.def.range + t.radius):
+	if t != null and (not _can_hit(u, t) or t.pos.distance_to(u.anchor) > Defs.rules.combat.leash + range_of(u) + t.radius or t.dist_to(u.pos) < u.def.get("min_range", 0.0)):
 		t = null
 	if t == null or (tick % 10 == u.id % 10 and not t.fighter()):
 		if t == null:
@@ -870,7 +1314,7 @@ func _fight(u: Ent, on_move: bool) -> bool:
 			if on_move:
 				u.anchor = u.pos
 		if tick % 3 == u.id % 3:
-			var better := _pick(u, minf(u.def.sight, u.def.range + 3.0))
+			var better := _pick(u, maxf(minf(u.def.sight, range_of(u) + 3.0), range_of(u)))
 			if better != null and better != t:
 				t = better
 				u.foe = t.id
@@ -893,11 +1337,11 @@ func _attack(u: Ent) -> void:
 
 func _engage(u: Ent, t: Ent) -> void:
 	var gap := t.dist_to(u.pos) - u.radius
-	if gap <= u.def.range:
+	if gap <= range_of(u):
 		u.path.clear()
 		u.want_path = false
 		u.face = rotate_toward(u.face, (t.pos - u.pos).angle(), 1.2)
-		if u.cd <= 0.0:
+		if u.cd <= 0.0 and gap >= u.def.get("min_range", 0.0):
 			_fire(u, t)
 		return
 	# come closer; the way is refreshed when the target has moved
@@ -909,20 +1353,27 @@ func _engage(u: Ent, t: Ent) -> void:
 	_walk(u)
 
 func _can_hit(a: Ent, t: Ent) -> bool:
-	return t.hp > 0.0 and t.owner != a.owner and t.solid() and (t.seen & (1 << a.owner)) != 0
+	return t.hp > 0.0 and t.owner != a.owner and t.solid() and (t.seen & (1 << a.owner)) != 0 and _reaches(a, t)
+
+func _reaches(a: Ent, t: Ent) -> bool:
+	var h: String = a.def.get("hits", "")
+	return h == "" or (h == "air") == t.air()
 
 func _pick(a: Ent, r: float) -> Ent:
 	var best: Ent = null
 	var bs := INF
+	var near: float = a.def.get("min_range", 0.0)
 	for t in around(a.pos, r + (a.radius if a.is_unit else 0.0)):
 		if t.owner == a.owner or not _can_hit(a, t):
 			continue
 		var s := t.dist_to(a.pos)
+		if s < near:
+			continue
 		if t.is_unit:
 			s += 0.0 if t.fighter() else 4.0
 		else:
-			s += 1.0 if t.armed() else 14.0
-		if a.is_unit and t.pos.distance_to(a.anchor) > Defs.rules.combat.leash + a.def.range + t.radius:
+			s += 1.0 if t.armed() else (14.0 if not t.def.get("wall", false) else 22.0)
+		if a.is_unit and t.pos.distance_to(a.anchor) > Defs.rules.combat.leash + range_of(a) + t.radius:
 			continue
 		if s < bs:
 			bs = s
@@ -932,25 +1383,40 @@ func _pick(a: Ent, r: float) -> Ent:
 func _fire(a: Ent, t: Ent) -> void:
 	a.cd = a.def.cooldown
 	a.shot_at = time
-	var dmg: float = a.def.dps * a.def.cooldown
+	var dmg: float = a.def.dps * a.def.cooldown * (1.0 + fx(a.owner, "dmg"))
+	if not a.is_unit and a.def.has("cargo"):
+		dmg *= a.load.size()
+	if players[a.owner].studied.has(t.type):
+		dmg *= 1.0 + float(Defs.rules.study.bonus)
 	var bonus: Dictionary = a.def.get("bonus", {})
 	for tag: String in bonus:
-		if t.has_tag(tag):
+		if t.has_tag(tag) or tag == "building" and not t.is_unit:
 			dmg *= bonus[tag]
-	t.hp -= dmg
+	if a.def.has("splash"):
+		for o in around(t.pos, a.def.splash):
+			if o != t and o.owner != a.owner and o.air() == t.air():
+				_hurt(a.owner, o, dmg * float(Defs.rules.splash_share), a)
 	_emit("shot", {"a": a.id, "type": a.type, "from": a.pos, "to": t.pos, "t": t.id, "seen": a.seen | t.seen, "owner": a.owner})
+	_hurt(a.owner, t, dmg, a)
+
+func _hurt(by: int, t: Ent, dmg: float, a: Ent) -> void:
+	if t.hp <= 0.0:
+		return
+	t.hp -= dmg * (1.0 - fx(t.owner, "armor"))
 	var p := players[t.owner]
 	if time - p.hit_at > 8.0:
 		_emit("alarm", {"owner": t.owner, "pos": t.pos, "base": not t.is_unit or t.worker()})
 	p.hit_at = time
 	if t.hp <= 0.0:
-		players[a.owner].killed += 1
+		players[by].killed += 1
+		return
+	if a == null:
 		return
 	# neighbours that stand idle come to help, if they see the shooter
 	if tick % 3 == t.id % 3 or t.foe == 0:
 		for f in around(t.pos, Defs.rules.combat.help_radius):
 			if f.owner == t.owner and f.is_unit and f.ord == Ent.IDLE and f.foe == 0 and f.fighter() and _can_hit(f, a):
-				if a.pos.distance_to(f.anchor) <= Defs.rules.combat.leash + f.def.range + a.radius:
+				if a.pos.distance_to(f.anchor) <= Defs.rules.combat.leash + range_of(f) + a.radius:
 					f.foe = a.id
 
 # ---- digging
@@ -978,7 +1444,28 @@ func _building_work(u: Ent) -> void:
 	b.hp = minf(b.hp + b.max_hp * 0.9 * DT / b.def.time, b.max_hp)
 	if b.t >= b.def.time:
 		_finish(b)
+		for n in _plans(u):                                      # the next one of a row, a wall for example
+			var job := u.job
+			_dig(u, n)
+			u.job = job
+			return
 		_back_to_job(u)
+
+## The nearest ordered building that nobody goes to.
+func _plans(u: Ent) -> Array[Ent]:
+	var best: Array[Ent] = []
+	for b: Ent in ents.values():
+		if b.is_unit or b.owner != u.owner or b.state != Ent.PLAN or b.hp <= 0.0 or b.pos.distance_to(u.pos) > 16.0:
+			continue
+		if best.is_empty() or b.pos.distance_to(u.pos) < best[0].pos.distance_to(u.pos):
+			var taken := false
+			for w: Ent in ents.values():
+				if w.is_unit and w.ord == Ent.BUILD and w.tid == b.id and w != u:
+					taken = true
+					break
+			if not taken:
+				best = [b]
+	return best
 
 func _back_to_job(u: Ent) -> void:
 	var r := u.job
@@ -1011,18 +1498,11 @@ func _mining(u: Ent) -> void:
 		else:
 			_go_to(u, _beside(d, u.pos))
 		return
-	if f.amount <= 0.0:
+	if f.amount <= DRY and u.mstate == 0:                         # an old vein still gives crumbs, a fresh one near is better
 		var o := _other_field(f.pos, f.type)
-		if o < 0:
-			o = auto_field(u.owner, u.pos)
-		if o < 0:
-			if u.carry > 0:
-				u.mstate = 2
-				return
-			_clear(u)
-		else:
+		if o >= 0:
 			_mine(u, o)
-		return
+			return
 	if u.mstate == 0:
 		var spot: Vector2 = f.pos + Vector2.from_angle(u.id * 2.4) * 1.5
 		if u.pos.distance_to(f.pos) < 2.1:
@@ -1035,11 +1515,12 @@ func _mining(u: Ent) -> void:
 		u.face = (f.pos - u.pos).angle()
 		u.mt += DT
 		if u.mt >= Defs.rules.mining.seconds:
-			u.carry = mini(int(Defs.rules.mining.load), int(f.amount))
+			u.carry = mini(int(Defs.rules.mining.load) + int(fx(u.owner, "load")), int(f.amount))
 			u.ckind = f.type
-			f.amount -= u.carry
+			var had: float = f.amount
+			f.amount = maxf(had - u.carry, DRY)
 			u.mstate = 2
-			if f.amount <= 0.0:
+			if f.amount <= DRY and had > DRY:
 				_emit("empty", {"r": u.rid})
 
 func _go_to(u: Ent, p: Vector2) -> void:
@@ -1070,7 +1551,7 @@ func _to_tunnel(u: Ent) -> void:
 		u.inside = true
 		u.path.clear()
 		u.want_path = false
-		var span := way.pos.distance_to(exit.pos) / float(u.def.speed) * float(Defs.rules.tunnel.time_factor)
+		var span := way.pos.distance_to(exit.pos) / speed_of(u) * float(Defs.rules.tunnel.time_factor)
 		u.out_at = maxf(time + span, exit.gate + float(Defs.rules.tunnel.load_gap))
 		exit.gate = u.out_at
 		_emit("tunnel", {"pos": way.pos, "seen": u.seen})
@@ -1161,7 +1642,7 @@ func _paths() -> void:
 		u.want_path = false
 		u.path_at = tick
 		u.pi = 0
-		if clear_line(u.pos, u.slot):
+		if u.air() or clear_line(u.pos, u.slot):
 			u.path = PackedVector2Array([u.slot])
 			continue
 		# neighbours with the same goal share one way
@@ -1206,7 +1687,7 @@ func _walk(u: Ent) -> bool:
 	var to := u.slot
 	if u.path.is_empty():
 		if u.want_path:
-			if not clear_line(u.pos, u.pos + (u.slot - u.pos).limit_length(2.0)):
+			if not u.air() and not clear_line(u.pos, u.pos + (u.slot - u.pos).limit_length(2.0)):
 				return false                                       # waits a tick or two for the way
 		else:
 			_ask_path(u)
@@ -1220,7 +1701,7 @@ func _walk(u: Ent) -> bool:
 	var last := u.path.is_empty() or u.pi >= u.path.size() - 1
 	if last and l < 0.15:
 		return true
-	var stepl := minf(float(u.def.speed) * DT, l)
+	var stepl := minf(speed_of(u) * DT, l)
 	var gone := u.pos.distance_to(u.last)                   # with what the neighbours have pushed back
 	u.last = u.pos
 	u.moving = true
@@ -1242,7 +1723,9 @@ func _walk(u: Ent) -> bool:
 
 func _shift(u: Ent, d: Vector2) -> void:
 	var p := u.pos + d
-	if not blocked_at(p):
+	if u.air():
+		u.pos = p.clamp(Vector2.ONE, Vector2.ONE * (N - 1.01))
+	elif not blocked_at(p):
 		u.pos = p
 	elif blocked_at(u.pos):                                 # a building has landed on it
 		u.pos = u.pos.move_toward(_free_near(u.pos), 0.5)
@@ -1260,15 +1743,15 @@ func _push_apart() -> void:
 			continue
 		walkers.append(u)
 		if u.solid():
-			var k := (int(u.pos.y) >> 1) * 1024 + (int(u.pos.x) >> 1)
+			var k := (int(u.pos.y) >> 1) * 1024 + (int(u.pos.x) >> 1) + (1 << 22 if u.air() else 0)
 			if near.has(k): near[k].append(u)
 			else: near[k] = [u]
 	for u: Ent in walkers:
-		if blocked_at(u.pos):
+		if not u.air() and blocked_at(u.pos):
 			u.pos = u.pos.move_toward(_free_near(u.pos), 0.6)
 			continue
 		var push := Vector2.ZERO
-		var k0 := (int(u.pos.y) >> 1) * 1024 + (int(u.pos.x) >> 1)
+		var k0 := (int(u.pos.y) >> 1) * 1024 + (int(u.pos.x) >> 1) + (1 << 22 if u.air() else 0)
 		var ur := u.radius
 		for ky: int in [-1024, 0, 1024]:
 			for kx: int in [-1, 0, 1]:
@@ -1315,21 +1798,48 @@ static func _stamp(r: int) -> Array:
 		_stamps[r] = [src, mask, Rect2i(0, 0, s, s)]
 	return _stamps[r]
 
+## How far it sees now: dust blinds units, relays go silent in a storm and next to an enemy jammer.
+func sight_of(e: Ent) -> int:
+	if not e.ready():
+		return 3
+	var r: float = e.def.sight
+	if e.is_unit:
+		if storm():
+			if e.def.faction != "col":
+				r *= Defs.rules.storm.sight
+			elif fx(e.owner, "storm") == 0.0:
+				r *= Defs.rules.storm.sight_col
+	elif e.def.get("relay", false) and (storm() or low_energy(e.owner) or jammed(e)):
+		r = Defs.rules.storm.relay_sight
+	return int(r)
+
+func jammed(e: Ent) -> bool:
+	for j: Ent in ents.values():
+		if not j.is_unit and j.owner != e.owner and j.def.has("jam") and j.state == Ent.READY and not low_energy(j.owner) and j.pos.distance_to(e.pos) < j.def.jam:
+			return true
+	return false
+
 func _see(pid: int) -> void:
 	if players[pid].faction == "":
 		return
+	_look(pid)
+	_spot(pid)
+
+func _look(pid: int) -> void:
 	var f := fog[pid]
 	f.fill(Color.BLACK)
 	for e: Ent in ents.values():
 		if e.owner != pid or not e.solid():
 			continue
-		var r := int(e.def.sight) if e.ready() else 3
+		var r := sight_of(e)
 		var s := _stamp(r)
 		var at := Vector2i(int(e.pos.x) - r, int(e.pos.y) - r)
 		f.blit_rect_mask(s[0], s[1], s[2], at)
 		known[pid].blit_rect_mask(s[0], s[1], s[2], at)
 	vis[pid] = f.get_data()
 	exp[pid] = known[pid].get_data()
+
+func _spot(pid: int) -> void:
 	var bit := 1 << pid
 	var mem := memory[pid]
 	for e: Ent in ents.values():

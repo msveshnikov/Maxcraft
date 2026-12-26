@@ -1,8 +1,8 @@
 keys,ru,en
 subtitle,Красная пыль,Red Dust
-version,Прототип %s,Prototype %s
+version,Версия %s,Version %s
 continue,Продолжить,Continue
-play_bot,Игра с ботом,Play against a bot
+play_bot,Играть с ботами,Play with bots
 settings,Настройки,Settings
 exit,Выход,Exit
 back,Назад,Back
@@ -16,9 +16,9 @@ help,Управление,Controls
 choose_side,За кого играем?,Choose your side
 choose_level,Сложность бота,Bot difficulty
 fac_corp,Корпорация,Corporation
-fac_corp_note,"Здания падают с орбиты готовыми, но только рядом с базой. Дроны, роботы и бойцы в экзоскелетах.","Buildings drop from orbit ready to unfold, but only near the base. Drones, robots and exo troopers."
+fac_corp_note,"Здания падают с орбиты готовыми. Роботы, боевые дроны и шагающий мех. Десант с орбиты куда угодно.","Buildings drop from orbit. Robots, combat drones and a walking mech. Troops from orbit anywhere."
 fac_col,Колонисты,Colonists
-fac_col_note,"Прячутся под землёй: базу видно только вблизи. Тоннели, снайперы и быстрые багги.","They hide underground: the base is seen only from close by. Tunnels, snipers and fast buggies."
+fac_col_note,"Прячутся под землёй. Тоннели, мины, снайперы, быстрые багги и планеры.","They hide underground. Tunnels, mines, snipers, fast buggies and gliders."
 lvl_easy,Лёгкая,Easy
 lvl_easy_note,нападёт не раньше 8 минут,no attack before 8 min
 lvl_normal,Нормальная,Normal
@@ -132,8 +132,8 @@ help_mouse_7_a,Ctrl+1…9 и 1…9,Ctrl+1…9 and 1…9
 help_mouse_7_b,записать и выбрать группу,save and select a group
 help_mouse_8_a,"T, Q, E, B, X, пробел","T, Q, E, B, X, space"
 help_mouse_8_b,"бойцы, армия, рабочий, стройка, стоп, место атаки","fighters, army, worker, build, stop, place of attack"
-help_goal_corp,"Цель: уничтожить всё у колонистов. Чтобы делать бойцов: «Строить», сборочный модуль, потом кнопка «Бойцы». Панели дают энергию. Подсказка слева говорит, что делать дальше.","Goal: destroy everything the colonists have. To make fighters: “Build”, the Assembly Module, then the “Fighters” button. Panels give energy. The hint on the left tells what to do next."
-help_goal_col,"Цель: уничтожить всё у Корпорации. Чтобы делать бойцов: «Строить», логово, потом кнопка «Бойцы». Скважина на тёплой точке даёт энергию. Подсказка слева говорит, что делать дальше.","Goal: destroy everything the Corporation has. To make fighters: “Build”, the Den, then the “Fighters” button. A borehole on a warm spot gives energy. The hint on the left tells what to do next."
+help_goal_corp,"Цель: уничтожить всех врагов. Чтобы делать бойцов: «Строить», сборочный модуль, потом кнопка «Бойцы». Панели дают энергию. Подсказка слева говорит, что делать дальше.","Goal: destroy all enemies. To make fighters: “Build”, the Assembly Module, then the “Fighters” button. Panels give energy. The hint on the left tells what to do next."
+help_goal_col,"Цель: уничтожить всех врагов. Чтобы делать бойцов: «Строить», логово, потом кнопка «Бойцы». Скважина на тёплой точке даёт энергию. Подсказка слева говорит, что делать дальше.","Goal: destroy all enemies. To make fighters: “Build”, the Den, then the “Fighters” button. A borehole on a warm spot gives energy. The hint on the left tells what to do next."
 btn_train,Бойцы,Fighters
 set_coach,Подсказки,Hints
 on,Включены,On
@@ -159,28 +159,213 @@ coach_energy,Постройте: %s,Build: %s
 coach_energy_why_corp,Каждому бойцу нужна энергия. Панель её даёт.,Every fighter needs energy. A panel gives it.
 coach_energy_why_col,Каждому бойцу нужна энергия. Скважину ставят на тёплую точку.,Every fighter needs energy. A borehole stands on a warm spot.
 coach_place,Выберите место,Choose a place
-coach_place_why,"Зелёный: можно ставить. Подвиньте пальцем и нажмите «Ставить».","Green means it fits. Drag it, then press “Place”."
-coach_place_why_heat,"Ставится на светящуюся трещину. Зелёный: нажмите «Ставить».","It stands on a glowing crack. If it is green, press “Place”."
-coach_save,"Копим железо: %d из %d. Рабочие уже несут.","Saving iron: %d of %d. The workers are on it."
-coach_save_ice,"Копим лёд: %d из %d. Рабочие уже несут.","Saving ice: %d of %d. The workers are on it."
+coach_place_why,Зелёный: можно ставить. Подвиньте пальцем и нажмите «Ставить».,"Green means it fits. Drag it, then press “Place”."
+coach_place_why_heat,Ставится на светящуюся трещину. Зелёный: нажмите «Ставить».,"It stands on a glowing crack. If it is green, press “Place”."
+coach_save,Копим железо: %d из %d. Рабочие уже несут.,Saving iron: %d of %d. The workers are on it.
+coach_save_ice,Копим лёд: %d из %d. Рабочие уже несут.,Saving ice: %d of %d. The workers are on it.
 coach_wait,%s: %d%%,%s: %d%%
-coach_wait_why,"Строится. Когда закончится, закажем бойцов.","Being built. Then we order fighters."
+coach_wait_why,"Строится. Когда закончится, закажем бойцов.",Being built. Then we order fighters.
 coach_more_energy,Не хватает энергии,Not enough energy
 coach_more_energy_why,Занято %d из %d. Постройте: %s.,%d of %d is used. Build: %s.
 coach_train,Закажите бойцов: %d из %d,Order fighters: %d of %d
-coach_train_why,"Нажмите «Бойцы» или тапните здание «%s».","Press “Fighters” or tap the %s."
-coach_card,"Нажмите картинку «%s» внизу. Можно несколько раз.","Press the picture “%s” below. Several times if you like."
+coach_train_why,Нажмите «Бойцы» или тапните здание «%s».,Press “Fighters” or tap the %s.
+coach_card,Нажмите картинку «%s» внизу. Можно несколько раз.,Press the picture “%s” below. Several times if you like.
 coach_born,Отряд: %d из %d,Squad: %d of %d
 coach_born_why,Бойцы делаются. Пока можно заказать ещё или построить второй завод.,Fighters are on the way. Order more or build a second factory meanwhile.
 coach_go,"Отряд готов, в атаку!","The squad is ready, attack!"
-coach_go_1,"Нажмите «Вся армия». Или тапните сюда: отряд пойдёт сам.","Press “All army”. Or tap here and the squad goes by itself."
-coach_go_2,"Теперь «С боем»: отряд будет стрелять по пути.","Now “Attack”: the squad fights on the way."
+coach_go_1,Нажмите «Вся армия». Или тапните сюда: отряд пойдёт сам.,Press “All army”. Or tap here and the squad goes by itself.
+coach_go_2,Теперь «С боем»: отряд будет стрелять по пути.,Now “Attack”: the squad fights on the way.
 coach_go_3,"Тапните мигающее место на карте слева, потом землю там.","Tap the blinking place on the map, then the ground there."
 coach_hire,Нужны рабочие: %d из %d,Workers: %d of %d
 coach_hire_card,"Нажмите картинку «%s» внизу: больше рабочих, больше железа.","Press the picture “%s” below: more workers, more iron."
-coach_hire_base,"Тапните главное здание «%s» или эту подсказку.","Tap the main building (%s) or this hint."
+coach_hire_base,Тапните главное здание «%s» или эту подсказку.,Tap the main building (%s) or this hint.
 coach_on,Здесь врага нет,No enemy here
 coach_on_why,Тапните сюда: отряд пойдёт искать дальше.,Tap here and the squad searches on.
 coach_second,Железа много. Ещё: %s,Plenty of iron. One more: %s
 coach_second_why,Два здания делают бойцов вдвое быстрее.,Two buildings make fighters twice as fast.
-coach_other,"Другое здание (%s) стоит без дела. Нажмите «Бойцы».","Another %s has nothing to do. Press “Fighters”."
+coach_other,Другое здание (%s) стоит без дела. Нажмите «Бойцы».,Another %s has nothing to do. Press “Fighters”.
+play_net,Играть по сети,Play online
+play_watch,Наблюдатель,Watch the bots
+choose_note,"Тап по карточке: ваша сторона. Тап под карточкой: лёгкий, обычный, сильный бот или никого.","Tap a card to take that side. Tap below it: easy, normal or hard bot, or nobody."
+seat_you,Вы,You
+seat_none,Никого,Nobody
+seat_bot,Бот: %s,Bot: %s
+fac_ally,Альянс,Alliance
+fac_ally_note,"Дешёвая пехота, танки и крепость: стены, бункеры и купола, где бойцы лечатся.","Cheap infantry, tanks and a fortress: walls, bunkers and domes that heal the troops."
+net_note,"Вместе играют до трёх человек, пустые места займут боты. Один создаёт комнату и говорит остальным код.","Up to three people play together, bots take the empty seats. One makes a room and tells the others the code."
+net_name,Имя,Name
+net_name_ask,Как вас зовут?,Your name?
+net_player,Игрок,Player
+net_new,Создать комнату,Make a room
+net_join,Войти по коду,Join with a code
+net_code,Код комнаты,Room code
+net_del,Стереть,Erase
+net_wait,Соединяюсь…,Connecting…
+net_room,Комната %s,Room %s
+net_link,Скопировать ссылку,Copy the link
+net_copied,Скопировано,Copied
+net_room_note,"Скажите код другим. Под карточкой меняется бот. Когда все на месте, жмите «Начать».",Tell the others the code. Tap below a card to change the bot. Press “Start” when all are here.
+net_room_guest,Тап по свободной карточке: ваша сторона.,Tap a free card to take that side.
+net_leave,Выйти,Leave
+net_wait_start,"Ждём, когда начнут",Waiting for the start
+net_playing,"Идёт бой, сейчас войдёте","A match is on, joining"
+net_lost,"Связь пропала, соединяюсь…","Connection lost, reconnecting…"
+net_alone,Связь не вернулась. Дальше против ботов.,No connection. You go on against bots.
+net_paused,Пауза: %s,Paused by %s
+net_to_room,В комнату,Back to the room
+net_err_off,Нет связи с сервером. Проверьте интернет.,No connection to the server. Check the internet.
+net_err_none,Такой комнаты нет. Проверьте код.,No such room. Check the code.
+net_err_full,В комнате уже трое.,The room already has three people.
+net_err_version,У вас и у друзей разные версии игры. Обновите.,You and your friends have different versions. Please update.
+net_err_lost,Связь пропала.,Connection lost.
+watch_line,"%s: бойцы %d, здания %d, уничтожено %d","%s: fighters %d, buildings %d, destroyed %d"
+watch_out,%s: разбиты,%s: beaten
+watch_on,Смотреть дальше,Keep watching
+winner_is,Победа: %s,Winner: %s
+msg_out,%s: разбиты!,%s: beaten!
+msg_learned,Изучено: %s,Learned: %s
+msg_studied,Враг изучен: %s. Урон по ним +15%%,Studied: %s. Damage to them +15%%
+msg_storm_soon,Идёт песчаная буря,A dust storm is coming
+msg_storm,"Буря! Видно вдвое хуже, панели почти не работают","Storm! Sight is halved, panels hardly work"
+storm_soon,Буря через %d с,Storm in %d s
+storm_now,Песчаная буря: ещё %d с,Dust storm: %d s left
+btn_lay,Мина,Mine
+btn_unload,Высадить,Unload
+btn_orbital,Десант,Troops
+aim_lay,Куда поставить мину?,Where to put the mine?
+aim_lay_note,"Тапните землю. 15 железа, до 8 мин на сапёра.","Tap the ground. 15 iron, up to 8 mines each."
+aim_orbital,Куда сбросить десант?,Where to drop the troops?
+aim_orbital_note,"Тапните любое разведанное место: 4 робота и 2 экзобойца. 400 железа, 150 льда.","Tap any explored place: 4 robots and 2 exo troopers. 400 iron, 150 ice."
+err_air,Это оружие не бьёт по воздуху,This weapon cannot hit the air
+err_done,Уже изучено,Already learned
+err_doing,Уже изучается,Being studied already
+err_full,Мест нет,No room inside
+err_infantry,Внутрь идёт только пехота,Only infantry goes inside
+err_empty,Внутри никого нет,Nobody inside
+err_mines,Больше мин этот сапёр не поставит,This miner has no mines left
+err_wait,Десант ещё не готов,The troops are not ready yet
+info_cargo,Внутри %d из %d. Пехоту: выделить и тапнуть сюда,"Inside %d of %d. Select infantry, tap here"
+info_scientist,Лечит. Тап по врагу: изучить,Heals. Tap an enemy to study it
+info_miner,Ставит мины: видны только вам,Lays mines only you can see
+info_scout,Видит далеко и находит мины,"Sees far, finds mines"
+info_harvester,Крушит здания вдвое сильнее,Double damage to buildings
+info_cold,Мёрзнет: к зданиям или к БТР,Freezing: go to buildings or an APC
+info_beacon,Десант готов,The troops are ready
+info_beacon_wait,Десант через %d с,Troops in %d s
+info_ally_dome,Пехота внутри лечится,Heals infantry inside
+info_ally_bureau,Открывает танки,Unlocks tanks
+info_ally_relay,"Видит далеко, находит мины","Sees far, finds mines"
+info_corp_dish,"Видит далеко, находит мины","Sees far, finds mines"
+info_col_jammer,"Прячет базу, мешает врагу видеть","Hides the base, blinds the enemy"
+info_col_bigdrill,Добывает железо сам,Digs iron by itself
+help_goal_ally,"Цель: уничтожить всех. Чтобы делать бойцов: «Строить», казарма, потом кнопка «Бойцы». Реактор даёт энергию. Вдали от базы пехота мёрзнет: берите БТР. Подсказка слева говорит, что делать дальше.","Goal: destroy everybody. To make fighters: “Build”, the Barracks, then the “Fighters” button. A reactor gives energy. Far from the base infantry freezes: take an APC. The hint on the left tells what to do next."
+msg_no_maker_ally_barracks,Сначала постройте казарму,Build Barracks first
+coach_energy_why_ally,Каждому бойцу нужна энергия. Реактор её даёт.,Every fighter needs energy. A reactor gives it.
+corp_reactor,Реактор,Reactor
+corp_hangar,Ангар дронов,Drone Hangar
+corp_server,Серверная,Server Room
+corp_mechyard,Верфь мехов,Mech Yard
+corp_dish,Радар,Radar
+corp_beacon,Орбитальный маяк,Orbital Beacon
+corp_scout,Разведчик,Scout Drone
+corp_drone,Боевой дрон,Combat Drone
+corp_mech,Мех,Mech
+ally_hq,Штаб,Headquarters
+ally_reactor,Реактор,Reactor
+ally_depot,Склад,Depot
+ally_barracks,Казарма,Barracks
+ally_factory,Танковый завод,Tank Factory
+ally_lab,Лаборатория,Laboratory
+ally_spaceport,Космодром,Spaceport
+ally_bureau,Бюро,Design Bureau
+ally_wall,Стена,Wall
+ally_bunker,Бункер,Bunker
+ally_turret,Турель,Turret
+ally_dome,Купол,Dome
+ally_relay,Ретранслятор,Relay Mast
+ally_worker,Инженер,Engineer
+ally_infantry,Пехотинец,Infantryman
+ally_scientist,Учёный,Scientist
+ally_apc,БТР,APC
+ally_artillery,Артиллерия,Artillery
+ally_tank,Тяжёлый танк,Heavy Tank
+ally_lander,Десантный корабль,Lander
+ally_interceptor,Перехватчик,Interceptor
+col_mine,Рудник,Ore Pit
+col_gliderpad,Площадка планеров,Glider Pad
+col_hall,Зал старейшин,Elders' Hall
+col_bigdrill,Большой бур,Big Drill
+col_turret,Пулемёт,Gun Nest
+col_jammer,Глушилка,Jammer
+col_miner,Сапёр,Miner
+col_harvester,Комбайн,Harvester
+col_glider,Планер,Glider
+note_corp_reactor,много энергии,much energy
+note_corp_hangar,делает дронов,makes drones
+note_corp_server,улучшения,upgrades
+note_corp_mechyard,делает мехов,makes mechs
+note_corp_dish,видит далеко,sees far
+note_corp_beacon,десант с орбиты,orbital troops
+note_ally_hq,вторая база,second base
+note_ally_reactor,даёт энергию,gives energy
+note_ally_depot,сюда носят руду,ore goes here
+note_ally_barracks,делает пехоту,makes infantry
+note_ally_factory,делает технику,makes vehicles
+note_ally_lab,улучшения,upgrades
+note_ally_spaceport,делает авиацию,makes aircraft
+note_ally_bureau,открывает танки,unlocks tanks
+note_ally_wall,закрывает проход,closes a pass
+note_ally_bunker,4 бойца внутри,4 soldiers inside
+note_ally_turret,защищает базу,guards the base
+note_ally_dome,греет и лечит,warms and heals
+note_ally_relay,видит далеко,sees far
+note_col_mine,сюда носят руду,ore goes here
+note_col_gliderpad,делает планеры,makes gliders
+note_col_hall,улучшения,upgrades
+note_col_bigdrill,железо само идёт,iron by itself
+note_col_turret,защищает базу,guards the base
+note_col_jammer,прячет базу,hides the base
+note_dmg,урон +10%,damage +10%
+note_armor,броня +10%,armor +10%
+note_load,несут больше,carry more
+note_range,бьёт дальше,longer range
+note_power,панели +2,panels +2
+note_drop,десант чаще,troops sooner
+note_warm,меньше мёрзнут,less cold
+note_wall,укрепления +30%,forts +30%
+note_quick,пехота быстрее,infantry sooner
+note_speed,скорость,speed
+note_storm,быстрее в бурю,fast in storms
+note_wide,тоннель для машин,tunnels for vehicles
+corp_weapon1,Мощные лазеры,Strong Lasers
+corp_weapon2,Мощные лазеры 2,Strong Lasers 2
+corp_armor1,Композит,Composite
+corp_armor2,Композит 2,Composite 2
+corp_loaders,Погрузчики,Loaders
+corp_optics,Оптика,Optics
+corp_panels,Чистые панели,Clean Panels
+corp_precise,Точный десант,Precise Drop
+ally_weapon1,Калибр,Calibre
+ally_weapon2,Калибр 2,Calibre 2
+ally_armor1,Бронеплиты,Armor Plates
+ally_armor2,Бронеплиты 2,Armor Plates 2
+ally_suits,Тёплые костюмы,Warm Suits
+ally_concrete,Марсобетон,Marscrete
+ally_drill,Муштра,Drill
+ally_engines,Моторы,Engines
+col_weapon1,Свои патроны,Home Ammo
+col_weapon2,Свои патроны 2,Home Ammo 2
+col_armor1,Стальные пластины,Steel Plates
+col_armor2,Стальные пластины 2,Steel Plates 2
+col_storm,Дети бури,Storm Children
+col_wide,Широкие тоннели,Wide Tunnels
+col_scope,Дальний прицел,Far Scope
+col_boots,Лёгкие сапоги,Light Boots
+seat_easy,Лёгкий бот,Easy bot
+seat_normal,Обычный бот,Normal bot
+seat_hard,Сильный бот,Hard bot
+map_canyons,Каньоны,The Canyons
+map_mariner,Долина Маринер,Valles Marineris
+map_sea,Дно моря,The Sea Floor
+coach_ice,Мало льда,Ice is short
+coach_ice_why,Железа хватает. Нажмите сюда: трое рабочих пойдут на лёд.,There is enough iron. Tap here: three workers go to the ice.

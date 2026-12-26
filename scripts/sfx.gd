@@ -9,6 +9,7 @@ var _last := {}
 var _amb: AudioStreamPlayer
 var _streams := {}
 var _voice: AudioStreamPlayer
+var _news: AudioStreamPlayer
 var _music: AudioStreamPlayer
 var _side := 0                                # which of the two takes plays
 var _tune := ""
@@ -27,6 +28,8 @@ func _ready() -> void:
 	add_child(_amb)
 	_voice = AudioStreamPlayer.new()
 	add_child(_voice)
+	_news = AudioStreamPlayer.new()
+	add_child(_news)
 	_music = AudioStreamPlayer.new()
 	add_child(_music)
 	_music.finished.connect(func() -> void: _take(1 - _side))
@@ -36,6 +39,7 @@ func _ready() -> void:
 func _volumes() -> void:
 	_amb.volume_db = linear_to_db(maxf(App.vol_amb * 0.6, 0.0001))
 	_voice.volume_db = linear_to_db(maxf(App.vol_voice, 0.0001))
+	_news.volume_db = _voice.volume_db
 	if _fade == null or not _fade.is_running():
 		_music.volume_db = _music_db()
 
@@ -68,6 +72,31 @@ func say(unit: String, kind: String) -> void:
 	_voice.pitch_scale = randf_range(0.97, 1.04)
 	_voice.play()
 
+const NEWS := ["attack", "storm", "iron", "ice", "energy", "learned", "out", "victory", "defeat", "empty"]
+
+## The announcer: news_0 .. news_9 in the order of NEWS. The same news is not repeated at once, the end of the match cuts in.
+func news(what: String) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	var last_word := what in ["victory", "defeat"]
+	if App.vol_voice < 0.02 or now - float(_last.get("news " + what, -99.0)) < (20.0 if what in ["iron", "ice", "energy", "attack"] else 4.0) or _news.playing and not last_word:
+		return
+	_speak("news", NEWS.find(what), "news " + what, now)
+
+## Soldiers call for help in the words of their side.
+func fire(faction: String) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	if App.vol_voice >= 0.02 and not _news.playing and now - float(_last.get("fire", -99.0)) > 15.0:
+		_speak(faction + "_fire", randi() % 3, "fire", now)
+
+func _speak(who: String, k: int, mark: String, now: float) -> void:
+	var s := _line(who, k)
+	if s == null:
+		return
+	_last[mark] = now
+	said.append("%s_%d" % [who, k])
+	_news.stream = s
+	_news.play()
+
 func _line(unit: String, k: int) -> AudioStream:
 	var path := "res://assets/audio/voice/%s/%s_%d.ogg" % [App.lang, unit, k]
 	if not _streams.has(path):
@@ -80,9 +109,14 @@ func warm(faction: String) -> void:
 		if Defs.units[u].faction == faction:
 			for k in 10:
 				_line(u, k)
+	for k in 10:
+		_line("news", k)
+		if k < 3: _line(faction + "_fire", k)
 
 ## Changes the tune with a short fade. "" is silence.
 func music(n: String) -> void:
+	if n in ["calm", "victory", "defeat"] and not ResourceLoader.exists("res://assets/audio/music/%s.ogg" % n):
+		n = "battle"                                          # no such tune yet
 	if n == _tune:
 		return
 	_tune = n

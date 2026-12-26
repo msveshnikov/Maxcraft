@@ -16,6 +16,8 @@ var seen_help := false
 var coach := true                                 # shows the next step
 var last := {"faction": "corp", "level": "easy"}
 var args := {}
+var player_name := ""
+var uid := ""                                       # of this installation: the room gives the seat back by it
 var touch := false                                # big buttons and finger gestures
 
 func _ready() -> void:
@@ -26,11 +28,21 @@ func _ready() -> void:
 	quality = 1 if touch else 2
 	if not args.has("clean"):
 		_load()
+	if uid == "":
+		randomize()
+		uid = Crypto.new().generate_random_bytes(12).hex_encode()
+		save_settings()
 	if lang == "":
 		lang = "ru" if OS.get_locale_language() in ["ru", "uk", "be", "kk"] else "en"
 	if args.has("lang"):
 		lang = args.lang
 	apply()
+
+const MAPS := ["canyons", "mariner", "sea"]
+
+func map_name() -> String:
+	var m: String = args.get("map", last.get("map", "canyons"))
+	return m if m in MAPS else "canyons"
 
 func _load() -> void:
 	var c := ConfigFile.new()
@@ -45,12 +57,19 @@ func _load() -> void:
 	seen_help = c.get_value("s", "help", false)
 	last = c.get_value("s", "last", last)
 	coach = c.get_value("s", "coach", true)
+	player_name = c.get_value("s", "name", "")
+	uid = c.get_value("s", "uid", "")
+
+## The models of the second stage are made by blender/scripts/make_models.py and are darker than the bought ones.
+func made_here(type: String) -> bool:
+	return type.begins_with("ally_") or type in ["corp_scout", "corp_drone", "corp_mech", "corp_reactor", "corp_hangar", "corp_server", "corp_mechyard", "corp_dish", "corp_beacon",
+		"col_miner", "col_harvester", "col_glider", "col_mine", "col_gliderpad", "col_hall", "col_bigdrill", "col_turret", "col_jammer"]
 
 func save_settings() -> void:
 	if args.has("clean"):
 		return
 	var c := ConfigFile.new()
-	for kv in [["lang", lang], ["sfx", vol_sfx], ["amb", vol_amb], ["voice", vol_voice], ["music", vol_music], ["quality", quality], ["help", seen_help], ["last", last], ["coach", coach]]:
+	for kv in [["lang", lang], ["sfx", vol_sfx], ["amb", vol_amb], ["voice", vol_voice], ["music", vol_music], ["quality", quality], ["help", seen_help], ["last", last], ["coach", coach], ["name", player_name], ["uid", uid]]:
 		c.set_value("s", kv[0], kv[1])
 	c.save(SETTINGS)
 
@@ -78,7 +97,7 @@ func load_match() -> Dictionary:
 		return {}
 	var b := FileAccess.get_file_as_bytes(SAVE).decompress_dynamic(20000000, FileAccess.COMPRESSION_DEFLATE)
 	var v: Variant = bytes_to_var(b) if b.size() > 0 else null
-	return v if v is Dictionary and v.get("v", 0) == 2 else {}
+	return v if v is Dictionary and v.get("v", 0) == 3 else {}
 
 func has_match() -> bool:
 	return FileAccess.file_exists(SAVE)

@@ -13,6 +13,27 @@ const BODY := {
 	"col_militia": {"swing": 0.62, "mid": Vector2(0.0, -0.2), "a": Vector3(-0.02, 1.12, 0.03), "b": Vector3(0.25, 0.85, 0.44), "r": 0.14, "kick": 0.09, "rock": 0.03, "crouch": 0.12},
 	"col_sniper": {"swing": 0.4, "mid": Vector2(-0.1, -0.2), "a": Vector3(-0.02, 1.27, 0.1), "b": Vector3(0.68, 0.8, 0.5), "r": 0.13, "kick": 0.2, "rock": 0.08, "crouch": 0.2},
 	"col_buggy": {"swing": 0.0, "wheels": Vector4(0.57, 0.42, 1.02, -0.97), "a": Vector3(0.0, 1.6, -0.1), "b": Vector3(0.0, 1.62, 0.6), "r": 0.13, "kick": 0.12, "rock": 0.03, "crouch": 0.0},
+	"ally_worker": {"swing": 0.5, "a": Vector3(0.0, 1.1, 0.12), "b": Vector3(0.0, 0.42, 0.74), "r": 0.2, "kick": 0.05, "rock": 0.02, "crouch": 0.0, "drill": 1.0},
+	"ally_infantry": {"swing": 0.55, "a": Vector3(0.1, 1.16, 0.05), "b": Vector3(0.24, 0.86, 0.66), "r": 0.13, "kick": 0.09, "rock": 0.03, "crouch": 0.12},
+	"ally_scientist": {"swing": 0.45, "a": Vector3(0.12, 1.16, 0.1), "b": Vector3(0.2, 1.02, 0.6), "r": 0.14, "kick": 0.03, "rock": 0.01, "crouch": 0.04},
+	"ally_apc": {"swing": 0.0, "wheels": Vector4(0.5, 0.36, 0.68, -0.68), "a": Vector3(0.0, 1.42, 0.1), "b": Vector3(0.0, 1.42, 0.78), "r": 0.12, "kick": 0.1, "rock": 0.02, "crouch": 0.0, "roll": true},
+	"ally_tank": {"swing": 0.0, "a": Vector3(0.0, 1.36, 0.8), "b": Vector3(0.0, 1.36, 2.2), "r": 0.3, "kick": 0.35, "rock": 0.1, "crouch": 0.0, "roll": true, "pair": 0.17},
+	"ally_artillery": {"swing": 0.0, "a": Vector3(0.0, 1.35, 0.0), "b": Vector3(0.0, 2.1, 1.3), "r": 0.24, "kick": 0.45, "rock": 0.12, "crouch": 0.0, "roll": true, "fixed": true},
+	"ally_lander": {"swing": 0.0, "fly": 0.6, "a": Vector3(0.0, 0.2, 1.0), "b": Vector3(0.0, 0.2, 1.67), "r": 0.1, "kick": 0.1, "rock": 0.02, "crouch": 0.0, "roll": true},
+	"ally_interceptor": {"swing": 0.0, "fly": 1.0, "a": Vector3(0.0, 0.38, -0.2), "b": Vector3(0.0, 0.38, 0.4), "r": 0.05, "kick": 0.0, "rock": 0.03, "crouch": 0.0, "roll": true, "pair": 0.68},
+	"corp_scout": {"swing": 0.0, "fly": 1.0, "roll": true},
+	"corp_drone": {"swing": 0.0, "fly": 0.8, "a": Vector3(0.0, 0.3, 0.2), "b": Vector3(0.0, 0.3, 0.87), "r": 0.08, "kick": 0.06, "rock": 0.04, "crouch": 0.0, "roll": true, "pair": 0.26},
+	"corp_mech": {"swing": 0.42, "a": Vector3(0.0, 2.1, 0.2), "b": Vector3(0.0, 2.1, 1.5), "r": 0.3, "kick": 0.2, "rock": 0.05, "crouch": 0.03, "pair": 1.02},
+	"col_miner": {"swing": 0.5},
+	"col_harvester": {"swing": 0.0, "a": Vector3(0.0, 0.85, 0.9), "b": Vector3(0.0, 0.6, 1.9), "r": 0.5, "kick": 0.0, "rock": 0.02, "crouch": 0.0, "roll": true, "drill": 1.0},
+	"col_glider": {"swing": 0.0, "fly": 1.3, "roll": true},
+}
+## Armed buildings: what is above y turns; m: the muzzles; aim: where the barrels of the model look
+const HEAD := {
+	"corp_turret": {"y": 0.92, "aim": TURRET_AIM, "m": [Vector3(-0.75, 1.65, 0.57), Vector3(-0.5, 1.62, 0.85)]},
+	"ally_turret": {"y": 0.93, "aim": 0.0, "m": [Vector3(-0.2, 1.42, 1.3), Vector3(0.2, 1.42, 1.3)]},
+	"col_turret": {"y": 0.72, "aim": 0.0, "m": [Vector3(-0.1, 1.08, 1.12), Vector3(0.1, 1.08, 1.12)]},
+	"ally_bunker": {"y": 99.0, "aim": 0.0, "m": [Vector3(-0.45, 1.15, 1.45), Vector3(0.45, 1.15, 1.45)]},
 }
 ## What flies out: n bolts, gap seconds apart, speed cells a second, spread in cells, w and long: size of a bolt, back: how fast the recoil ends
 const GUN := {
@@ -22,9 +43,22 @@ const GUN := {
 	"corp_robot": {"n": 2, "gap": 0.16, "speed": 19.0, "c": Color(0.25, 0.68, 1.0), "w": 0.32, "long": 1.1, "spread": 0.15, "flash": 1.1, "ball": 0.8, "back": 7.0},
 	"corp_exo": {"n": 3, "gap": 0.08, "speed": 28.0, "c": Color(0.35, 0.95, 1.0), "w": 0.14, "long": 1.2, "spread": 0.15, "flash": 0.7, "back": 14.0},
 	"corp_turret": {"n": 2, "gap": 0.12, "speed": 28.0, "c": Color(0.3, 0.75, 1.0), "w": 0.28, "long": 1.5, "spread": 0.12, "flash": 0.9, "ball": 0.6, "back": 9.0},
+	"ally_infantry": {"n": 3, "gap": 0.08, "speed": 28.0, "c": Color(1.0, 0.86, 0.35), "w": 0.11, "long": 1.3, "spread": 0.2, "flash": 0.65, "shell": true, "back": 15.0},
+	"ally_apc": {"n": 4, "gap": 0.06, "speed": 30.0, "c": Color(1.0, 0.86, 0.35), "w": 0.12, "long": 1.4, "spread": 0.3, "flash": 0.8, "shell": true, "back": 16.0},
+	"ally_tank": {"n": 2, "gap": 0.12, "speed": 34.0, "c": Color(1.0, 0.7, 0.25), "w": 0.3, "long": 1.3, "spread": 0.2, "flash": 1.9, "trail": 0.3, "back": 4.0, "blast": 0.9},
+	"ally_artillery": {"n": 1, "gap": 0.0, "speed": 13.0, "c": Color(1.0, 0.62, 0.2), "w": 0.36, "long": 1.0, "spread": 0.3, "flash": 2.2, "ball": 0.7, "back": 2.5, "arc": 0.32, "blast": 1.8},
+	"ally_lander": {"n": 4, "gap": 0.07, "speed": 30.0, "c": Color(1.0, 0.8, 0.3), "w": 0.13, "long": 1.5, "spread": 0.35, "flash": 0.9, "back": 14.0},
+	"ally_interceptor": {"n": 2, "gap": 0.14, "speed": 15.0, "c": Color(1.0, 0.45, 0.2), "w": 0.2, "long": 0.8, "spread": 0.1, "flash": 0.9, "trail": 0.45, "back": 6.0, "blast": 0.7},
+	"ally_turret": {"n": 2, "gap": 0.12, "speed": 32.0, "c": Color(1.0, 0.75, 0.28), "w": 0.24, "long": 1.4, "spread": 0.15, "flash": 1.1, "shell": true, "back": 8.0},
+	"ally_bunker": {"n": 4, "gap": 0.07, "speed": 28.0, "c": Color(1.0, 0.86, 0.35), "w": 0.11, "long": 1.3, "spread": 0.25, "flash": 0.7, "back": 12.0},
+	"corp_drone": {"n": 2, "gap": 0.1, "speed": 26.0, "c": Color(0.3, 0.85, 1.0), "w": 0.18, "long": 1.2, "spread": 0.15, "flash": 0.8, "back": 12.0},
+	"corp_mech": {"n": 8, "gap": 0.055, "speed": 32.0, "c": Color(0.35, 0.8, 1.0), "w": 0.2, "long": 1.6, "spread": 0.45, "flash": 1.1, "shell": true, "back": 14.0},
+	"col_turret": {"n": 4, "gap": 0.07, "speed": 28.0, "c": Color(1.0, 0.62, 0.22), "w": 0.14, "long": 1.4, "spread": 0.25, "flash": 0.9, "shell": true, "back": 12.0},
+	"col_glider": {"n": 1, "gap": 0.0, "speed": 8.0, "c": Color(0.5, 0.3, 0.2), "w": 0.2, "long": 0.35, "spread": 0.2, "flash": 0.0, "back": 8.0, "blast": 1.3, "drop": true},
 }
 const TINT_OWN := Color(0.35, 1.0, 0.45)
 const TINT_FOE := Color(1.0, 0.27, 0.2)
+const TINT_FOE2 := Color(0.86, 0.42, 1.0)             # the second enemy
 
 class Look extends RefCounted:              # how one thing is drawn, between two ticks
 	var a := Vector2.ZERO
@@ -115,12 +149,12 @@ func setup(v: PlayerView, t: Terrain) -> void:
 		var mat := ShaderMaterial.new()
 		mat.shader = load("res://shaders/unit.gdshader")
 		var d: Dictionary = Defs.units[type]
-		var wheels: bool = type == "col_buggy"
+		var wheels: bool = type == "col_buggy" or BODY[type].has("roll")
 		var hover: bool = d.has("hover")
 		mat.set_shader_parameter("hip", d.model_h * 0.47)
 		mat.set_shader_parameter("bounce", 0.0 if wheels or hover else 0.05)
 		_body(type, mat, d.model_h * 0.47)
-		mat.set_shader_parameter("bright", 1.35 if d.faction == "col" else 1.08)
+		mat.set_shader_parameter("bright", (1.35 if d.faction == "col" else 1.08) if not App.made_here(type) else 0.86)
 		if mesh != null:
 			mat.set_shader_parameter("tex", Terrain.model_tex(mesh))
 		else:
@@ -139,11 +173,14 @@ func setup(v: PlayerView, t: Terrain) -> void:
 
 func _body(type: String, mat: ShaderMaterial, hip: float) -> void:
 	var o: Dictionary = BODY[type]
-	for k: Array in [["swing", "swing"], ["mid", "mid"], ["a", "gun_a"], ["b", "gun_b"], ["r", "gun_r"], ["kick", "kick"], ["rock", "rock"], ["crouch", "crouch"], ["wheels", "wheels"], ["drone", "drone"], ["drill", "drill"]]:
+	for k: Array in [["swing", "swing"], ["mid", "mid"], ["a", "gun_a"], ["b", "gun_b"], ["r", "gun_r"], ["kick", "kick"], ["rock", "rock"], ["crouch", "crouch"], ["wheels", "wheels"], ["drone", "drone"], ["drill", "drill"], ["fly", "fly"], ["pair", "pair"]]:
 		if o.has(k[0]):
 			mat.set_shader_parameter(k[1], o[k[0]])
 	_rate[type] = 1.0 / o.wheels.y if o.has("wheels") else TAU / (4.0 * maxf(o.swing, 0.4) * hip)
 	if not o.has("a") or o.has("drill"):
+		return
+	if o.has("fixed") or absf(o.a.x - o.b.x) + absf(o.a.y - o.b.y) < 0.01:      # the gun of the model looks forward already
+		_muzzle[type] = o.b
 		return
 	# the gun of the model points down and aside: the angles that put it level and forward, and where its end is then
 	var d: Vector3 = o.b - o.a
@@ -174,7 +211,7 @@ func _multi(mesh: Mesh, mat: Material, n: int, shadow: bool) -> MultiMesh:
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	mi.material_override = mat
-	mi.custom_aabb = AABB(Vector3(-10, -10, -10), Vector3(150, 40, 150))
+	mi.custom_aabb = AABB(Vector3(-10, -10, -10), Vector3(220, 60, 220))
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	return mm
@@ -211,7 +248,7 @@ func on_tick(events: Array[Dictionary]) -> void:
 	for i in ground.fields.size():
 		var r := view._s.res[i]
 		var full: float = view._s.map.resources[i].amount
-		var k := 0.45 + 0.55 * clampf(r.amount / full, 0.0, 1.0)
+		var k := 0.45 + 0.55 * clampf(r.amount / full, 0.0, 1.0) if r.amount > Sim.DRY else 0.3
 		ground.fields[i].visible = r.amount > 0
 		ground.fields[i].scale = Vector3.ONE * k
 	for e in events:
@@ -230,9 +267,11 @@ func _event(e: Dictionary) -> void:
 			var up_b: float = t.def.model_h * (0.5 if t.is_unit else 0.35) if t != null else 0.8
 			var dir: Vector2 = (e.to - e.from).normalized()
 			var to: Vector3 = ground.at(e.to - dir * (0.2 if t == null or t.is_unit else t.radius * 0.8), up_b)
+			if t != null and t.def.has("hover"):
+				to.y = _fly_y(t.pos) + up_b
 			var la: Look = looks.get(e.a)
 			if la != null and not Defs.units.has(e.type):
-				la.turn = atan2(dir.x, dir.y) + TURRET_AIM
+				la.turn = atan2(dir.x, dir.y) + float(HEAD.get(e.type, HEAD.ally_turret).aim)
 			if not GUN.has(e.type):                            # a drill in the hands
 				for i in 4:
 					_spark(to, Color(1.0, 0.8, 0.4))
@@ -253,7 +292,7 @@ func _event(e: Dictionary) -> void:
 			if not _sees(e):
 				return
 			var d := Defs.of(e.type)
-			var p: Vector3 = ground.at(e.pos, d.model_h * 0.4)
+			var p: Vector3 = ground.at(e.pos, d.model_h * 0.4 + float(d.get("hover", 0.0)))
 			var big: float = d.get("size", 1.2)
 			var human: bool = d.get("tags", []).has("infantry")
 			if human:                                          # the body falls by itself, only some dust here
@@ -277,10 +316,50 @@ func _event(e: Dictionary) -> void:
 			if _sees(e):
 				var o := Vector2.from_angle(randf() * TAU) * randf_range(0.3, 1.4)
 				puff(ground.at(e.pos + o, 0.3), Vector3(o.x, 1.6, o.y), 0.8, 0.3, 0.9, Color(0.66, 0.33, 0.2, 0.7), false)
+		"boom":
+			if _sees(e): _blast(ground.at(e.pos, 0.3), 2.0, Color(1.0, 0.6, 0.25))
+		"heal":
+			if _sees(e):
+				_trails.append([ground.at(e.from, 1.1), ground.at(e.pos, 1.0), 0.0, 0.5, Color(0.35, 1.0, 0.8), 0.05])
+				for i in 2:
+					puff(ground.at(e.pos + Vector2(randf_range(-0.3, 0.3), randf_range(-0.3, 0.3)), 0.8), Vector3(0, 1.0, 0), 0.7, 0.16, 0.05, Color(0.4, 1.0, 0.7), true, 2.0)
+		"studied":
+			if e.owner == view.pid:
+				ping(e.pos, Color(0.35, 1.0, 0.95), 0)
+				ping(e.pos, Color(0.35, 1.0, 0.95), 3)
+		"board", "unload", "mine":
+			if _sees(e):
+				for i in 5:
+					puff(ground.at(e.pos, 0.3), Vector3(randf_range(-1, 1), 0.6, randf_range(-1, 1)), 0.6, 0.25, 0.8, Color(0.7, 0.4, 0.26, 0.45), false)
+		"learned":
+			if e.owner == view.pid:
+				for i in 14:
+					var v := Vector2.from_angle(TAU * i / 14.0)
+					puff(ground.at(e.pos + v * 1.4, 0.6), Vector3(0, 2.2, 0), 0.9, 0.2, 0.05, Color(0.5, 0.95, 1.0), true, 2.0)
 		"tunnel":
 			if _sees(e):
 				for i in 4:
 					puff(ground.at(e.pos, 0.3), Vector3(randf_range(-1, 1), 0.8, randf_range(-1, 1)), 0.7, 0.3, 1.0, Color(0.66, 0.36, 0.22, 0.6), false)
+
+## An explosion that hurts all around.
+func _blast(p: Vector3, r: float, c: Color) -> void:
+	puff(p, Vector3.ZERO, 0.22, r * 1.5, r * 0.6, Color(1.0, 0.85, 0.5), true)
+	puff(p, Vector3.ZERO, 0.35, r * 0.4, r * 1.7, Color(c, 0.8), false, 3.0)
+	_glows.append([Vector2(p.x, p.z), 0.0, c, r * 2.0])
+	for i in int(5 + r * 4):
+		puff(p, Vector3(randf_range(-1, 1), randf_range(0.6, 1.8), randf_range(-1, 1)) * (1.0 + r), randf_range(0.3, 0.7), 0.22, 0.05, c, true, -1.0, 9.0)
+		if i % 2 == 0:
+			puff(p, Vector3(randf_range(-1, 1), randf_range(0.3, 1.2), randf_range(-1, 1)) * r, randf_range(0.6, 1.1), 0.3 * r, 0.8 * r, Color(0.34, 0.19, 0.14, 0.55), false)
+
+func tint(owner: int) -> Color:
+	if owner == view.pid and not view.all:
+		return TINT_OWN
+	if view.all:
+		return [Color(0.4, 0.8, 1.0), Color(0.5, 1.0, 0.4), Color(1.0, 0.65, 0.25)][["corp", "ally", "col"].find(view._s.players[owner].faction)]
+	return TINT_FOE if (owner - view.pid + 3) % 3 == 1 or view._s.players[3 - owner - view.pid].faction == "" else TINT_FOE2
+
+func _fly_y(p: Vector2) -> float:                            # the ground under a flying thing, without the edges of the rocks
+	return maxf(maxf(ground.h(p + Vector2(1.6, 0)), ground.h(p - Vector2(1.6, 0))), maxf(ground.h(p + Vector2(0, 1.6)), ground.h(p - Vector2(0, 1.6))))
 
 func _visible_now(e: Dictionary) -> bool:
 	return e.owner == view.pid or view.sees(e.pos)
@@ -307,7 +386,7 @@ func _building_node(type: String) -> Array:
 	var mesh := Terrain.model_mesh(type)
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/building.gdshader")
-	mat.set_shader_parameter("bright", 1.12 if d.faction == "col" else 1.08)
+	mat.set_shader_parameter("bright", (1.12 if d.faction == "col" else 1.08) if not App.made_here(type) else 0.86)
 	if mesh != null:
 		mat.set_shader_parameter("tex", Terrain.model_tex(mesh))
 	else:
@@ -317,9 +396,10 @@ func _building_node(type: String) -> Array:
 	var n := MeshInstance3D.new()
 	n.mesh = mesh
 	n.material_override = mat
-	if type == "corp_turret":
-		mat.set_shader_parameter("head_y", 0.92)
-		mat.set_shader_parameter("head", TURRET_AIM)
+	if HEAD.has(type):
+		mat.set_shader_parameter("head_y", HEAD[type].y)
+		mat.set_shader_parameter("head", HEAD[type].aim)
+		mat.set_shader_parameter("aim0", HEAD[type].aim)
 	add_child(n)
 	return [n, mat]
 
@@ -333,8 +413,8 @@ func _make_building(e: Ent, l: Look) -> void:
 		low = minf(low, ground.h(e.pos + c * e.radius * 0.8))
 	l.y = lerpf(low, ground.h(e.pos), 0.5)
 	l.node.position = Vector3(e.pos.x, l.y, e.pos.y)
-	l.turn = TURRET_AIM
-	l.head = TURRET_AIM
+	l.turn = HEAD[e.type].aim if HEAD.has(e.type) else 0.0
+	l.head = l.turn
 
 # ---------------------------------------------------------------- one frame
 
@@ -384,11 +464,17 @@ func frame(k: float, dt: float) -> void:
 			l.p = p
 			l.f = f
 			_acts(e, l, step, dt)
-			if e.type == "corp_robot" and int(was / PI) != int(l.phase / PI) and quality > 0:      # heavy steps
+			if e.type in ["corp_robot", "corp_mech"] and int(was / PI) != int(l.phase / PI) and quality > 0:      # heavy steps
 				puff(ground.at(p + Vector2.from_angle(f + PI / 2) * (0.35 if int(l.phase / PI) % 2 else -0.35), 0.1), Vector3(0, 0.3, 0), 0.5, 0.25, 0.75, Color(0.72, 0.37, 0.24, 0.4), false)
 			var lift: float = e.def.get("hover", 0.0)
 			if lift > 0.0:
 				lift += sin(_time * 2.4 + id) * 0.09
+				if e.air():                                        # slides over the rocks
+					var want := _fly_y(p)
+					l.y = want if l.y == 0.0 else lerpf(l.y, want, minf(dt * 3.5, 1.0))
+					lift += l.y - ground.h(p)
+					if quality > 0 and l.moving > 0.5 and randf() < dt * 6.0 and e.type != "col_glider":
+						puff(ground.at(p - Vector2.from_angle(f) * 0.6, lift + 0.3), Vector3.ZERO, 0.4, 0.25, 0.05, Color(0.5, 0.8, 1.0) if e.def.faction == "corp" else Color(1.0, 0.7, 0.35), true)
 			var mm: MultiMesh = types[e.type]
 			if n[e.type] < mm.instance_count:
 				mm.set_instance_transform(n[e.type], Transform3D(Basis(Vector3.UP, PI / 2 - f), ground.at(p, lift)))
@@ -399,13 +485,16 @@ func frame(k: float, dt: float) -> void:
 				var back := p - Vector2.from_angle(f) * 0.15
 				puffless_mark(nm, back, 0.24, Color(1.0, 0.55, 0.2, 0.95) if e.ckind == "iron" else Color(0.6, 0.85, 1.0, 0.95), 2.0, 0.0, lift + e.def.model_h * 1.05)
 				nm += 1
-			if e.type == "col_buggy" and l.moving > 0.6 and randf() < dt * 9.0:
+			if e.type in ["col_buggy", "ally_apc", "ally_tank", "ally_artillery", "col_harvester"] and l.moving > 0.6 and randf() < dt * 9.0:
 				puff(ground.at(p - Vector2.from_angle(f) * 1.1, 0.15), Vector3(0, 0.5, 0), 0.8, 0.3, 1.1, Color(0.75, 0.38, 0.24, 0.35), false)
 			if sel and nm < 340:
-				puffless_mark(nm, p, e.radius + 0.35, Color(TINT_OWN, 0.95) if own else Color(TINT_FOE, 0.95), 0.0, 0.16, 0.08)
+				puffless_mark(nm, p, e.radius + 0.35, Color(tint(e.owner), 0.95), 0.0, 0.16, 0.08)
 				nm += 1
 			elif not own and nm < 340:
-				puffless_mark(nm, p, e.radius + 0.25, Color(TINT_FOE, 0.5), 0.0, 0.14, 0.07)
+				puffless_mark(nm, p, e.radius + 0.25, Color(tint(e.owner), 0.5), 0.0, 0.14, 0.07)
+				nm += 1
+			if own and e.cold and nm < 340 and int(_time * 2.0 + id) % 3 == 0:      # freezes
+				puffless_mark(nm, p, 0.3, Color(0.6, 0.88, 1.0, 0.8), 3.0, 0.22, lift + e.def.model_h + 0.15)
 				nm += 1
 			if (sel or e.hp < e.max_hp) and nb < 250:
 				_bar(nb, ground.at(p, lift + e.def.model_h + 0.35), e.hp / e.max_hp, 0.9 + e.radius * 0.7, own)
@@ -413,7 +502,7 @@ func frame(k: float, dt: float) -> void:
 		else:
 			_draw_building(e, l, dt)
 			if sel or not own:
-				puffless_mark(nm, p, e.radius + 0.25, Color(TINT_OWN if own else TINT_FOE, 0.95 if sel else 0.5), 1.0, 0.05, 0.1)
+				puffless_mark(nm, p, e.radius + 0.25, Color(tint(e.owner), 0.95 if sel else 0.5), 1.0, 0.05, 0.1)
 				nm += 1
 			var top: float = l.y + e.def.model_h + 0.6
 			if e.state == Ent.READY or e.state == Ent.DEPLOY:
@@ -428,6 +517,21 @@ func frame(k: float, dt: float) -> void:
 			if own and sel and e.rally_on and nm < 340:
 				puffless_mark(nm, e.rally, 0.5, Color(0.4, 1.0, 0.6, 0.9), 3.0, 0.25, 0.1)
 				nm += 1
+	for m in view.mines():
+		if nm < 380:
+			var mc := tint(m.owner)
+			puffless_mark(nm, m.pos, 0.42, Color(0.10, 0.07, 0.06, 0.95), 2.0, 0.0, 0.1)
+			puffless_mark(nm + 1, m.pos, 0.34, Color(mc, 0.55 + 0.45 * sin(_time * 5.0 + m.pos.x)), 0.0, 0.3, 0.12)
+			nm += 2
+	for d in view.drops():                                       # troops from the orbit
+		var left: float = d.t - view.time()
+		if nm < 380:
+			puffless_mark(nm, d.pos, 2.4 + 0.3 * sin(_time * 8.0), Color(0.45, 0.85, 1.0, 0.95), 0.0, 0.1, 0.14)
+			puffless_mark(nm + 1, d.pos, 1.2, Color(0.45, 0.85, 1.0, 0.8), 3.0, 0.14, 0.14)
+			nm += 2
+		if left < 1.4 and randf() < dt * 50.0:
+			var q: Vector2 = d.pos + Vector2(randf_range(-1.6, 1.6), randf_range(-1.6, 1.6))
+			puff(ground.at(q, left * 24.0), Vector3(0, -14, 0), 0.4, 1.0, 0.4, Color(0.5, 0.8, 1.0), true)
 	_draw_fallen(n, dt)
 	for t in types:
 		types[t].visible_instance_count = n[t]
@@ -479,7 +583,7 @@ static func progress(e: Ent) -> float:
 		Ent.DIG, Ent.PLAN: return e.t / float(e.def.time)
 		Ent.READY:
 			if not e.queue.is_empty():
-				return e.qt / float(Defs.units[e.queue[0]].time)
+				return minf(e.qt / float(Defs.of(e.queue[0]).time), 1.0)
 	return -1.0
 
 func _draw_building(e: Ent, l: Look, dt: float) -> void:
@@ -596,9 +700,12 @@ func _barrel(x: Bolt) -> Vector3:
 	if l == null:
 		return Vector3.INF
 	if l.node != null:                                         # the turret fires from its two barrels in turn
-		var m := Vector3(-0.75, 1.65, 0.57) if x.i % 2 == 0 else Vector3(-0.5, 1.62, 0.85)
-		return l.node.position + m.rotated(Vector3.UP, l.head)
-	return ground.at(l.p) + (_muzzle[x.type] as Vector3).rotated(Vector3.UP, PI / 2 - l.f)
+		var hd: Dictionary = HEAD[x.type]
+		return l.node.position + (hd.m[x.i % 2] as Vector3).rotated(Vector3.UP, l.head if hd.y < 9.0 else l.turn)
+	var lift: float = Defs.units[x.type].get("hover", 0.0)
+	var mz: Vector3 = _muzzle.get(x.type, Vector3(0, 0.2, 0))
+	mz.x += float(BODY[x.type].get("pair", 0.0)) * (1.0 if x.i % 2 == 0 else -1.0)
+	return Vector3(l.p.x, (l.y if lift > 1.0 else ground.h(l.p)) + lift, l.p.y) + mz.rotated(Vector3.UP, PI / 2 - l.f)
 
 func _streak(i: int, cam: Camera3D, a: Vector3, b: Vector3, w: float, c: Color, even: float) -> void:
 	var y := b - a
@@ -628,8 +735,11 @@ func _draw_bolts(cam: Camera3D, dt: float) -> int:
 				l.rec = 1.0
 				x.life = maxf(x.a.distance_to(x.b) / float(g.speed), 0.03)
 				var out := (x.b - x.a).normalized()
-				puff(x.a + out * 0.12, Vector3.ZERO, 0.07, g.flash, float(g.flash) * 0.7, c.lightened(0.25), true, 2.0)
-				_glows.append([Vector2(x.a.x, x.a.z), 0.0, c, float(g.flash) * 2.2])
+				if g.has("drop"):
+					x.life = 0.75
+				else:
+					puff(x.a + out * 0.12, Vector3.ZERO, 0.07, g.flash, float(g.flash) * 0.7, c.lightened(0.25), true, 2.0)
+					_glows.append([Vector2(x.a.x, x.a.z), 0.0, c, float(g.flash) * 2.2])
 				if g.has("shell") and quality > 0 and _p.size() < 420:
 					var side := out.cross(Vector3.UP)
 					puff(x.a - out * 0.45, side * randf_range(0.8, 1.6) + Vector3(0, 1.8, 0), 0.45, 0.075, 0.075, Color(1.0, 0.8, 0.35), false, -1.0, 9.0)
@@ -647,7 +757,14 @@ func _draw_bolts(cam: Camera3D, dt: float) -> int:
 			continue
 		if n < tracers.instance_count - 1:
 			var dir := (x.b - x.a).normalized()
-			var head := x.a.lerp(x.b, clampf(x.t / x.life, 0.0, 1.0)) + dir * 0.15
+			var kt := clampf(x.t / x.life, 0.0, 1.0)
+			var head := x.a.lerp(x.b, kt) + dir * 0.15
+			if g.has("arc"):                                       # a shell flies over the hills
+				head.y += sin(kt * PI) * x.a.distance_to(x.b) * float(g.arc)
+				dir = (dir + Vector3(0, cos(kt * PI) * PI * float(g.arc), 0)).normalized()
+			elif g.has("drop"):
+				head.y = lerpf(x.a.y, x.b.y, kt * kt)
+				dir = Vector3.DOWN
 			var tail := head - dir * minf(float(g.long), x.t * float(g.speed) + 0.3)
 			_streak(n, cam, tail, head, g.w, Color(c, 1.0), 0.0)
 			n += 1
@@ -663,6 +780,8 @@ func _impact(x: Bolt, g: Dictionary, c: Color) -> void:
 	if l != null:
 		l.flash = 1.0
 	puff(x.b, Vector3.ZERO, 0.12, float(g.flash) * 0.9, float(g.flash) * 0.4, c.lightened(0.3), true)
+	if g.has("blast"):
+		_blast(x.b, g.blast, c if not g.has("drop") else Color(1.0, 0.6, 0.25))
 	if g.has("ball"):
 		puff(x.b, Vector3.ZERO, 0.22, 0.2, 0.85, Color(c, 0.8), false, 3.0)
 	for i in (3 if _p.size() < 260 else 1) + (3 if g.has("trail") else 0):
@@ -697,12 +816,15 @@ func _draw_fallen(n: Dictionary, dt: float) -> void:
 		var k := clampf(x.t / (0.45 if human else 0.6), 0.0, 1.0)
 		var y := 0.0
 		var turn := Basis.IDENTITY
-		if x.type == "col_buggy":                               # thrown up and onto its side
+		if x.type in ["col_buggy", "ally_apc"]:                               # thrown up and onto its side
 			turn = Basis(Vector3.BACK, x.side * 1.75 * k)
 			y = sin(k * PI) * 1.3 + 0.75 * k
 		elif d.has("hover"):
 			turn = Basis(Vector3.BACK, x.side * 0.6 * k) * Basis(Vector3.UP, k * 3.0)
 			y = float(d.hover) * (1.0 - k * k) - 0.15 * k
+		elif BODY[x.type].has("roll"):                          # heavy: sinks and leans
+			turn = Basis(Vector3.BACK, x.side * 0.16 * k) * Basis(Vector3.RIGHT, 0.1 * k)
+			y = -0.2 * k
 		else:
 			turn = Basis(Vector3.UP, x.side * 0.5 * k) * Basis(Vector3.RIGHT, -1.45 * k * k)
 			y = 0.18 * k * d.model_h * 0.6

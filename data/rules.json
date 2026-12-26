@@ -13,8 +13,19 @@
   "hidden_building_seen_within": 6,
   "homeless_seconds": 20,
   "tunnel": {"max": 6, "time_factor": 0.5, "load_gap": 0.15},
+  "cold": {"share_per_second": 0.004, "least": 0.3, "slow": 0.8},
+  "heat": {"building": 6},
+  "storm": {"first": [270, 330], "gap": [240, 360], "long": [45, 60], "warn": 20, "sight": 0.5, "sight_col": 0.75, "solar": 0.25, "relay_sight": 5, "air": 0.7, "glider": 1.5},
+  "orbital": {"iron": 400, "ice": 150, "gap": 150, "warn": 4, "units": {"corp_robot": 4, "corp_exo": 2}},
+  "study": {"seconds": 8, "range": 4, "bonus": 0.15},
+  "mine": {"iron": 15, "damage": 80, "radius": 2.2, "touch": 1.1, "seen_within": 3, "arm": 2},
+  "splash_share": 0.6,
   "factions": {
-    "corp": {"hq":"corp_hq","worker":"corp_worker","builds":["corp_solar","corp_assembly","corp_depot","corp_turret","corp_hq"],"build_mode":"drop"},
-    "col":  {"hq":"col_hq","worker":"col_worker","builds":["col_borehole","col_den","col_workshop","col_tunnel","col_hq"],"build_mode":"dig"}
+    "corp": {"hq":"corp_hq","worker":"corp_worker","energy":"corp_solar","depot":"corp_depot","build_mode":"drop",
+      "builds":["corp_solar","corp_assembly","corp_depot","corp_turret","corp_dish","corp_reactor","corp_hangar","corp_server","corp_mechyard","corp_beacon","corp_hq"]},
+    "ally": {"hq":"ally_hq","worker":"ally_worker","energy":"ally_reactor","depot":"ally_depot","build_mode":"build",
+      "builds":["ally_reactor","ally_barracks","ally_depot","ally_turret","ally_bunker","ally_wall","ally_relay","ally_dome","ally_factory","ally_lab","ally_spaceport","ally_bureau","ally_hq"]},
+    "col":  {"hq":"col_hq","worker":"col_worker","energy":"col_borehole","depot":"col_mine","build_mode":"dig",
+      "builds":["col_borehole","col_den","col_mine","col_turret","col_tunnel","col_workshop","col_hall","col_gliderpad","col_bigdrill","col_jammer","col_hq"]}
   }
 }

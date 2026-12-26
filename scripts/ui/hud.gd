@@ -32,6 +32,9 @@ var _info: Label
 var coach: Coach
 var _calm: Label
 var _was_calm := false
+var _actions := {}                          # buttons of the chosen thing: board, mine, troops
+var _sides: Label                           # for the one who watches
+var _cols := 7
 
 func setup(battle: Battle) -> void:
 	b = battle
@@ -58,13 +61,16 @@ func setup(battle: Battle) -> void:
 	_calm = Style.label("", int(F * 1.0), Color(0.72, 0.93, 0.75))
 	_calm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(_calm)
+	_sides = Style.label("", int(F * 1.05), Style.TEXT)
+	root.add_child(_sides)
 	coach = Coach.new()
 	root.add_child(coach)
 	coach.setup(b, self)
 	root.resized.connect(_layout)
 	_layout()
 	refresh()
-	if not App.seen_help and not App.args.has("autotest"):
+	if b.watch: _watching()
+	if not App.seen_help and not App.args.has("autotest") and not b.net and not b.watch:
 		help()
 
 func _sizes() -> void:
@@ -130,7 +136,7 @@ func _make_commands() -> void:
 	root.add_child(_grid)
 	for c: Array in [["build", "btn_build", toggle_build], ["train", "btn_train", b.select_maker], ["worker", "btn_idle", b.select_idle], ["army", "btn_army", b.select_army], ["attack", "btn_attack", b.toggle_amove],
 			["deselect", "btn_deselect", func() -> void: b.select([])], ["stop", "btn_stop", b.stop_units], ["help", "help", help]]:
-		var pic := Style.icon(c[0]) if c[0] != "train" else load("res://assets/ui/icons/%s.png" % Coach.PLAN[b.view.me().faction].unit) as Texture2D
+		var pic := Style.icon(c[0]) if c[0] != "train" else pic(Coach.PLAN[b.view.me().faction].unit)
 		var x := Btn.make(tr(c[1]), pic, Vector2(B * 1.12, B), c[2])
 		x.font_size = int(F * 0.78)
 		_cmd[c[0]] = x
@@ -183,12 +189,15 @@ func _layout() -> void:
 	_group_box.position = Vector2(s.x + m, w.y - m * 2 - mm - gs.y)
 	_place_ok.position = Vector2(w.x - s.y - m - _place_ok.size.x, w.y - m - _place_ok.size.y)
 	_place_no.position = _place_ok.position - Vector2(0, _place_no.size.y + m)
-	_msg.size = Vector2(w.x * 0.7, F * 2)
 	_calm.size = Vector2(w.x * 0.5, F * 1.4)
 	_calm.position = Vector2(w.x * 0.25, _top.position.y + _top.size.y + F * 0.2)
-	_msg.position = Vector2(w.x * 0.15, _calm.position.y + F * 1.6)
+	_sides.position = Vector2(s.x + m, m)
 	coach.position = Vector2(s.x + m, m)
 	coach.fit(clampf(_top.position.x - s.x - m * 2, B * 3.6, B * 5.2))
+	var from := coach.position.x + coach.get_combined_minimum_size().x + m
+	_msg.position = Vector2(from, _calm.position.y + F * 1.6)
+	_msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_msg.size = Vector2(_cmd.menu.position.x - m - from, F * 2)
 	_place_panel()
 
 func _place_panel() -> void:
@@ -196,7 +205,7 @@ func _place_panel() -> void:
 	var w := root.size
 	var left := minimap.position.x + minimap.size.x
 	var right := _grid.position.x if b.placing == "" else _place_ok.position.x
-	_panel.position = Vector2((left + right - _panel.size.x) / 2, w.y - B * 0.12 - _panel.size.y)
+	_panel.position = Vector2(maxf((left + right - _panel.size.x) / 2, left + 4), w.y - B * 0.12 - _panel.size.y)
 
 # ---------------------------------------------------------------- the panel at the bottom
 
@@ -204,6 +213,23 @@ func card_of(type: String) -> Btn:
 	for c: Array in _cards:
 		if c[1] == type and is_instance_valid(c[0]): return c[0]
 	return null
+
+## The picture of a unit, a building or an upgrade.
+static func pic(type: String) -> Texture2D:
+	return load("res://assets/ui/up_%s.png" % Defs.ups[type].icon if Defs.ups.has(type) else "res://assets/ui/icons/%s.png" % type)
+
+## A place for many cards: rows of up to n.
+func _cards_box(n: int) -> GridContainer:
+	var g := GridContainer.new()
+	g.columns = n
+	g.add_theme_constant_override("h_separation", int(B * 0.07))
+	g.add_theme_constant_override("v_separation", int(B * 0.07))
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_row.add_child(g)
+	return g
+
+func _room() -> float:                       # between the map and the buttons
+	return _grid.position.x - minimap.position.x - minimap.size.x - B * 0.3
 
 func close_build() -> void:
 	_build_open = false
@@ -223,10 +249,12 @@ func refresh() -> void:
 	_cards = []
 	_queue = null
 	_info = null
+	_actions = {}
 	var placing := b.placing != ""
 	_place_ok.visible = placing
 	_place_no.visible = placing
-	_grid.visible = not placing
+	_grid.visible = not placing and not b.view.all
+	_group_box.visible = not b.view.all
 	_cmd.attack.on = b.amove
 	_cmd.build.on = _build_open
 	for k: String in ["attack", "build"]:
@@ -238,8 +266,18 @@ func refresh() -> void:
 		var v := _texts(tr(b.placing), "")
 		_place_text = v
 	elif _build_open:
-		for type: String in Defs.faction(b.view.me().faction).builds:
-			_card(type, func() -> void: b.begin_place(type))
+		var all: Array = Defs.faction(b.view.me().faction).builds
+		var w := B * 1.28
+		var cols := clampi(int((_room() - B * 0.2) / (w + B * 0.07)), 4, 9)
+		if all.size() > cols: cols = maxi(cols, ceili(all.size() / 2.0))
+		w = minf(w, (_room() - B * 0.2) / cols - B * 0.07)
+		var g := _cards_box(cols)
+		for type: String in all:
+			_card(type, func() -> void: b.begin_place(type), g, w, B * (1.75 if all.size() <= cols else 1.5))
+	elif b.aim != "":
+		_icon("col_miner" if b.aim == "lay" else "corp_beacon")
+		_texts(tr("aim_" + b.aim), tr("aim_%s_note" % b.aim))
+		_row.add_child(_small("btn_cancel", "cross", func() -> void: b.aim = ""))
 	elif es.is_empty():
 		_panel.visible = false
 	elif es.size() == 1:
@@ -249,44 +287,74 @@ func refresh() -> void:
 		for e in es:
 			n[e.type] = n.get(e.type, []) + [e.id]
 		for t: String in n:
-			var x := Btn.make(tr(t), load("res://assets/ui/icons/%s.png" % t), Vector2(B * 1.05, B * 1.25), func() -> void: b.select(n[t]))
+			var x := Btn.make(tr(t), pic(t), Vector2(B * (1.05 if n.size() < 7 else 0.86), B * 1.25), func() -> void: b.select(n[t]))
 			x.badge = str(n[t].size())
 			x.font_size = int(F * 0.75)
 			_row.add_child(x)
+		_acts(es)
 	_state()
 	_place_panel()
 
 func _icon(type: String) -> void:
 	var i := TextureRect.new()
-	i.texture = load("res://assets/ui/icons/%s.png" % type)
+	i.texture = pic(type)
 	i.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	i.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	i.custom_minimum_size = Vector2.ONE * B * 1.2
 	i.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_row.add_child(i)
 
-func _texts(title: String, info: String) -> Label:
+func _small(key: String, icon: String, cb: Callable) -> Btn:
+	var x := Btn.make(tr(key), Style.icon(icon), Vector2(B * 1.05, B * 1.32), cb)
+	x.font_size = int(F * 0.78)
+	return x
+
+func _texts(title: String, info: String, wide := 2.9) -> Label:
 	var v := VBoxContainer.new()
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title = Style.label(title, int(F * 1.15), Style.TEXT, Style.head())
 	v.add_child(_title)
 	var l := Style.label(info, int(F * 0.92), Style.DIM)
-	l.custom_minimum_size.x = B * 2.9
+	l.custom_minimum_size.x = B * wide
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(l)
 	_row.add_child(v)
 	return l
 
-func _one(e: Ent) -> void:
-	_icon(e.type)
-	_info = _texts(tr(e.type), "")
-	if e.owner != b.me:
+## What the chosen units can do besides going and shooting.
+func _acts(es: Array[Ent]) -> void:
+	if b.view.all or es.any(func(e: Ent) -> bool: return e.owner != b.me):
 		return
-	if e.def.has("makes") and e.state == Ent.READY:
-		for u: String in e.def.makes:
+	if es.any(func(e: Ent) -> bool: return e.def.has("mines")):
+		_actions.lay = _small("btn_lay", "mine", b.toggle_aim.bind("lay"))
+	if es.any(func(e: Ent) -> bool: return e.def.has("cargo")):
+		_actions.unload = _small("btn_unload", "unload", b.unload)
+	if es.size() == 1 and es[0].def.get("beacon", false) and es[0].state == Ent.READY:
+		_actions.orbital = _small("btn_orbital", "orbital", b.toggle_aim.bind("orbital"))
+		_actions.orbital.primary = true
+	for k: String in _actions:
+		_row.add_child(_actions[k])
+
+## What can be studied in a laboratory now: the second step appears after the first.
+func _studies(e: Ent) -> Array:
+	var p := b.view.me()
+	return e.def.get("research", []).filter(func(u: String) -> bool: return not p.ups.has(u) and Defs.ups[u].get("requires", []).all(func(r: String) -> bool: return not Defs.ups.has(r) or p.ups.has(r)))
+
+func _one(e: Ent) -> void:
+	var goods: Array = e.def.get("makes", []) + _studies(e) if e.owner == b.me and e.state == Ent.READY and not b.view.all else []
+	var many := goods.size() > 3
+	if not many: _icon(e.type)
+	_info = _texts(tr(e.type), "", 1.75 if many else 2.9)
+	if e.owner != b.me or b.view.all:
+		return
+	if goods.size() > 0:
+		var cols := goods.size() if goods.size() < 5 else ceili(goods.size() / 2.0)
+		var g := _cards_box(cols)
+		var w := minf(B * 1.28, (_room() - B * (3.4 if many else 5.6)) / cols - B * 0.07) if goods.size() > 2 else B * 1.28
+		for u: String in goods:
 			_card(u, func() -> void:
-				if b.order({"c": "train", "b": e.id, "u": u}): _state())
+				if b.order({"c": "train", "b": e.id, "u": u}): _state(), g, w)
 		_queue = Btn.make("", null, Vector2(B * 1.05, B * 1.32), func() -> void:
 			if b.order({"c": "untrain", "b": e.id}): _state())
 		_queue.font_size = int(F * 0.75)
@@ -295,13 +363,16 @@ func _one(e: Ent) -> void:
 		var x := Btn.make(tr("btn_cancel"), Style.icon("cross"), Vector2(B * 1.05, B * 1.2), func() -> void: b.order({"c": "cancel", "b": e.id}))
 		x.font_size = int(F * 0.8)
 		_row.add_child(x)
+	_acts([e] as Array[Ent])
 
-func _card(type: String, cb: Callable) -> void:
-	var x := Btn.make(tr(type), load("res://assets/ui/icons/%s.png" % type), Vector2(B * 1.28, B * (1.75 if Defs.buildings.has(type) else 1.55)), cb)
+func _card(type: String, cb: Callable, to: Container = null, w := 0.0, h := 0.0) -> void:
+	var x := Btn.make(tr(type), pic(type), Vector2(w if w > 0.0 else B * 1.28, h if h > 0.0 else B * (1.75 if Defs.buildings.has(type) else 1.55)), cb)
 	x.font_size = int(F * 0.8)
 	if Defs.buildings.has(type):
 		x.note = tr("note_" + type)
-	_row.add_child(x)
+	elif Defs.ups.has(type):
+		x.note = tr("note_" + str(Defs.ups[type].icon))
+	(to if to != null else _row).add_child(x)
 	_cards.append([x, type])
 
 ## Numbers and colours that change by themselves; called several times a second.
@@ -314,7 +385,7 @@ func _state() -> void:
 		if d.ice > 0:
 			cost.append([Style.icon("ice"), str(int(d.ice)), p.ice >= d.ice])
 		var unit: bool = Defs.units.has(c[1])
-		var en := int(d.energy)
+		var en := int(d.get("energy", 0))
 		if en != 0:
 			cost.append([Style.icon("energy"), (str(en) if unit else ("+%d" % en if en > 0 else str(-en))), en > 0 and not unit or p.used + absi(en) <= p.cap])
 		x.cost = cost
@@ -325,7 +396,13 @@ func _state() -> void:
 		var e := es[0]
 		var t := "%s %d / %d" % [tr("hp"), ceili(e.hp), e.max_hp]
 		if e.is_unit:
-			if e.armed(): t += "\n" + tr("info_fight") % [e.def.dps, e.def.range]
+			if e.armed(): t += "\n" + tr("info_fight") % [roundi(e.def.dps * (1.0 + b.sim.fx(e.owner, "dmg"))), roundi(b.view.range_of(e))]
+			if e.def.has("cargo"): t += "\n" + tr("info_cargo") % [e.load.size(), e.def.cargo]
+			elif e.def.has("heal"): t += "\n" + tr("info_scientist")
+			elif e.def.has("mines"): t += "\n" + tr("info_miner")
+			elif e.type == "corp_scout": t += "\n" + tr("info_scout")
+			elif e.type == "col_harvester": t += "\n" + tr("info_harvester")
+			if e.cold: t += "\n" + tr("info_cold")
 		elif e.state != Ent.READY:
 			t = tr(["st_plan", "st_drop", "st_deploy", "st_dig", ""][e.state])
 			var k := World.progress(e)
@@ -334,9 +411,16 @@ func _state() -> void:
 			t += "\n%s +%d" % [tr("energy"), e.def.energy]
 		elif e.def.get("tunnel", false):
 			t += "\n" + tr("info_tunnel")
+		elif e.def.has("cargo"):
+			t += "\n" + tr("info_cargo") % [e.load.size(), e.def.cargo]
+		elif e.def.get("beacon", false):
+			var left: float = b.view.me().drop_at - b.view.time()
+			t += "\n" + (tr("info_beacon") if left <= 0.0 else tr("info_beacon_wait") % ceili(left))
+		elif tr("info_" + e.type) != "info_" + e.type:
+			t += "\n" + tr("info_" + e.type)
 		_info.text = t
 		if _queue != null:
-			_queue.icon = load("res://assets/ui/icons/%s.png" % e.queue[0]) if e.queue.size() > 0 else null
+			_queue.icon = pic(e.queue[0]) if e.queue.size() > 0 else null
 			_queue.badge = str(e.queue.size()) if e.queue.size() > 0 else ""
 			_queue.text = tr("queue_empty") if e.queue.is_empty() else tr("btn_cancel")
 			_queue.share = World.progress(e)
@@ -368,6 +452,8 @@ func frame(dt: float) -> void:
 	_nums.ice.text = str(int(p.ice))
 	_nums.energy.text = "%d / %d" % [p.used, p.cap]
 	_nums.energy.add_theme_color_override("font_color", Style.RED if p.used >= p.cap else Style.ENERGY)
+	if b.view.all:
+		_watch_text()
 	_nums.time.text = "%d:%02d" % [int(b.sim.time) / 60, int(b.sim.time) % 60]
 	var idle := 0
 	var army := 0
@@ -383,10 +469,17 @@ func frame(dt: float) -> void:
 		if not e.is_unit and e.def.has("makes") and not e.def.get("depot", false): making += e.queue.size()
 	_badge(_cmd.train, making)
 	var calm := b.calm()
-	_calm.text = tr("calm") % [int(calm) / 60, int(calm) % 60] if calm > 0.0 else ""
+	_calm.text = tr("calm") % [int(calm) / 60, int(calm) % 60] if calm > 0.0 and not b.view.all else ""
+	var to_storm := b.view.storm_at() - b.view.time()
+	if b.view.storm():
+		_calm.text = tr("storm_now") % ceili(b.sim.storm_end - b.sim.time)
+	elif to_storm < 20.0 and to_storm > 0.0:
+		_calm.text = tr("storm_soon") % ceili(to_storm)
+	if b.net and not Net.online and not b.view.all:
+		_calm.text = tr("net_lost")
 	if _was_calm and calm <= 0.0: say("msg_calm_over", true)
 	_was_calm = calm > 0.0
-	if not _over_open(): coach.refresh()
+	if not _over_open() and not b.view.all: coach.refresh()
 	for i in 4:
 		var g: Array = b.groups.get(i + 1, []).filter(func(x: int) -> bool: return b.view.ent(x) != null)
 		_badge(_groups[i], g.size())
@@ -400,10 +493,20 @@ func _badge(x: Btn, n: int) -> void:
 		x.badge = t
 		x.queue_redraw()
 
+func tell(text: String) -> void:
+	say(text)
+
+func who(i: int) -> String:
+	var p: Dictionary = b.sim.players[i]
+	return p.name if p.get("name", "") != "" and p.bot == "" else tr("fac_" + str(p.faction))
+
+const NEWS := {"msg_base_attacked": "attack", "msg_storm_soon": "storm", "err_iron": "iron", "err_ice": "ice", "err_energy": "energy", "msg_empty": "empty"}
+
 func say(key: String, bad := false) -> void:
 	_msg.text = tr(key)
 	_msg.add_theme_color_override("font_color", Color(1.0, 0.62, 0.45) if bad else Style.TEXT)
 	_msg_t = 2.6
+	if NEWS.has(key): Sfx.news(NEWS[key])
 
 func hold_mark(p: Vector2) -> void:
 	_hold = [p, Time.get_ticks_msec()]
@@ -457,19 +560,29 @@ static func big(key: String, icon: String, cb: Callable, primary := false, w := 
 func pause(on: bool) -> void:
 	if b.sim.winner >= 0:
 		return
-	b.paused = on
+	if b.net:                                              # stops for everybody
+		Net.pause(on)
+		b.paused = on
+	else:
+		b.paused = on
 	if not on:
 		close()
 		return
 	b.autosave()
-	var v := _window(tr("pause"))
+	_pause_window(tr("pause"))
+
+func net_paused(who_: String) -> void:
+	_pause_window(tr("pause") if who_ == "" else tr("net_paused") % who_)
+
+func _pause_window(title: String) -> void:
+	var v := _window(title)
 	v.add_child(big("continue", "play", pause.bind(false), true))
 	v.add_child(big("help", "help", help))
 	v.add_child(big("settings", "gear", func() -> void: SettingsBox.fill(_window(tr("settings")), pause.bind(true))))
 	v.add_child(big("to_menu", "exit", func() -> void: b.quit.emit()))
 
 func help() -> void:
-	b.paused = true
+	if not b.net: b.paused = true
 	var v := _window(tr("help"))
 	var g := GridContainer.new()
 	g.columns = 2
@@ -487,7 +600,8 @@ func help() -> void:
 	var x := big("got_it", "check", func() -> void:
 		App.seen_help = true
 		App.save_settings()
-		pause(false), true)
+		if b.net and not b.paused: close()
+		else: pause(false), true)
 	x.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(x)
 
@@ -500,7 +614,7 @@ func result(won: bool) -> void:
 		App.save_settings()
 	refresh()
 	await get_tree().create_timer(1.6).timeout
-	var v := _window(tr("victory") if won else tr("defeat"), Style.GREEN if won else Style.RED)
+	var v := _window(tr("winner_is") % who(b.sim.winner) if b.watch or b.out else (tr("victory") if won else tr("defeat")), Style.GREEN if won or b.watch else Style.RED)
 	var p := b.view.me()
 	for r: Array in [["stat_time", "%d:%02d" % [int(b.sim.time) / 60, int(b.sim.time) % 60]], ["stat_mined", str(int(p.mined))], ["stat_made", str(p.get("made", 0))], ["stat_killed", str(p.killed)], ["stat_lost", str(p.lost)]]:
 		var h := HBoxContainer.new()
@@ -509,5 +623,51 @@ func result(won: bool) -> void:
 		h.add_child(a)
 		h.add_child(Style.label(r[1], 25))
 		v.add_child(h)
-	v.add_child(big("again", "play", func() -> void: b.finished.emit(), true))
+	v.add_child(big("net_to_room" if b.net else "again", "play", func() -> void: b.finished.emit(), true))
 	v.add_child(big("to_menu", "exit", func() -> void: b.quit.emit()))
+
+## Lost while the others still fight: may watch or leave.
+func beaten() -> void:
+	coach.off()
+	refresh()
+	await get_tree().create_timer(1.2).timeout
+	if b.sim.winner >= 0:
+		return
+	var v := _window(tr("defeat"), Style.RED)
+	v.add_child(big("watch_on", "army", func() -> void:
+		close()
+		_watching(), true))
+	v.add_child(big("to_menu", "exit", func() -> void: b.quit.emit()))
+
+func _watching() -> void:
+	coach.off()
+	refresh()
+	if b.net:
+		return
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", int(B * 0.08))
+	root.add_child(h)
+	for k in [1, 2, 4, 8]:
+		var x := Btn.make("×%d" % k, null, Vector2(B, B * 0.8), func() -> void:
+			b.speed = k
+			for c: Btn in h.get_children():
+				c.on = c.text == "×%d" % k
+				c.queue_redraw())
+		x.font_size = int(F * 1.2)
+		x.on = k == int(b.speed)
+		h.add_child(x)
+	h.position = Vector2(root.size.x - B * 4.5, root.size.y - B)
+
+func _watch_text() -> void:
+	var t := ""
+	for i in 3:
+		var p: Dictionary = b.sim.players[i]
+		if p.faction == "": continue
+		var army := 0
+		var bld := 0
+		for e: Ent in b.sim.ents.values():
+			if e.owner == i:
+				if not e.is_unit: bld += 1
+				elif not e.worker(): army += 1
+		t += tr("watch_line") % [who(i), army, bld, p.killed] + "\n" if p.alive else tr("watch_out") % who(i) + "\n"
+	_sides.text = t

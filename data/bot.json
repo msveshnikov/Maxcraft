@@ -1,9 +1,16 @@
 {
   "levels": {
-    "easy":   {"think": 5.0, "income": 1.0,  "peace": 480, "wave_first": 4, "wave_grow": 2, "wave_most": 1.0, "wave_gap": 120, "spare": 3,  "workers": 9},
-    "normal": {"think": 2.5, "income": 1.0,  "peace": 330, "wave_first": 6, "wave_grow": 4, "wave_most": 1.34, "wave_gap": 45,  "spare": 99, "workers": 15},
-    "hard":   {"think": 1.0, "income": 1.15, "peace": 150, "wave_first": 9, "wave_grow": 5, "wave_most": 9.0, "wave_gap": 0,   "spare": 99, "workers": 18}
+    "easy":   {"think": 5.0, "income": 1.0,  "peace": 480, "wave_first": 4, "wave_grow": 2, "wave_most": 1.0, "wave_gap": 120, "spare": 3,  "workers": 9,  "tech": 1.7},
+    "normal": {"think": 2.5, "income": 1.0,  "peace": 330, "wave_first": 6, "wave_grow": 4, "wave_most": 1.34, "wave_gap": 45,  "spare": 99, "workers": 15, "tech": 1.0},
+    "hard":   {"think": 1.0, "income": 1.15, "peace": 150, "wave_first": 9, "wave_grow": 5, "wave_most": 9.0, "wave_gap": 0,   "spare": 99, "workers": 18, "tech": 0.8}
   },
-  "corp": {"army": {"corp_robot": 3, "corp_exo": 2}, "producers": {"corp_assembly": 3}, "defence": {"corp_turret": 2}, "ice_share": 0.25, "raid": 0},
-  "col":  {"army": {"col_militia": 4, "col_sniper": 1, "col_buggy": 2}, "producers": {"col_den": 2, "col_workshop": 1}, "defence": {}, "tunnels": 2, "ice_share": 0.35, "raid": 4}
+  "corp": {"army": {"corp_robot": 6, "corp_exo": 4, "corp_drone": 2, "corp_mech": 2}, "most": {"corp_scout": 1}, "producers": {"corp_assembly": 3}, "defence": {"corp_turret": 2},
+    "plan": [["corp_reactor", 3.6, 1], ["corp_dish", 4.0, 1], ["corp_server", 5.5, 1], ["corp_reactor", 6.5, 2], ["corp_hangar", 7.0, 1], ["corp_mechyard", 9.0, 1], ["corp_reactor", 10.0, 3], ["corp_beacon", 11.0, 1]],
+    "ice_share": 0.34, "raid": 0, "wave_k": 1.0},
+  "ally": {"army": {"ally_infantry": 9, "ally_scientist": 1, "ally_apc": 2, "ally_artillery": 2, "ally_tank": 3, "ally_interceptor": 1, "ally_lander": 1}, "most": {"ally_scientist": 2, "ally_interceptor": 3, "ally_lander": 2, "ally_apc": 4}, "producers": {"ally_barracks": 3}, "defence": {"ally_turret": 2, "ally_bunker": 1},
+    "plan": [["ally_factory", 4.0, 1], ["ally_lab", 5.0, 1], ["ally_dome", 7.0, 1], ["ally_bureau", 8.0, 1], ["ally_relay", 6.0, 1], ["ally_spaceport", 10.0, 1], ["ally_factory", 11.0, 2]],
+    "ice_share": 0.52, "raid": 0, "wave_k": 1.4},
+  "col":  {"army": {"col_militia": 8, "col_sniper": 2, "col_buggy": 4, "col_miner": 1, "col_glider": 2, "col_harvester": 1}, "most": {"col_miner": 2, "col_glider": 6}, "producers": {"col_den": 2, "col_workshop": 1}, "defence": {"col_turret": 2}, "tunnels": 2,
+    "plan": [["col_hall", 5.5, 1], ["col_gliderpad", 7.5, 1], ["col_bigdrill", 9.0, 1], ["col_workshop", 10.0, 2], ["col_jammer", 12.0, 1]],
+    "ice_share": 0.35, "raid": 4, "wave_k": 1.0}
 }

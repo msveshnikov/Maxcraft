@@ -85,7 +85,7 @@ func t_menu() -> void:
 	ok("then the other take", Sfx.playing().begins_with("menu") and Sfx._side in [0, 1], Sfx.playing())
 	b = main.battle("col", "normal", 3)
 	await wait(1.2)
-	ok("music of the battle", Sfx.playing().begins_with("battle"), Sfx.playing())
+	ok("music of the match", Sfx.playing().get_slice(".", 0).trim_suffix("2") in ["calm", "battle"], Sfx.playing())
 	b.hud.help()
 	await wait(0.3)
 	await shot("4")
@@ -354,8 +354,12 @@ func t_look() -> void:
 	b.ground.tick(1.0)
 	b.world.frame(0.0, 0.0)
 	var c := Vector2(96, 96)
-	for v: Array in [["centre", c, 46.0], ["near", c + Vector2(-14, -24), 26.0], ["base", Vector2(b.sim.map.starts[1][0], b.sim.map.starts[1][1]), 46.0],
-			["ice", Vector2(154, 62), 40.0], ["basalt", Vector2(96, 164), 40.0], ["sand", Vector2(36, 62), 40.0], ["river", Vector2(116, 66), 34.0], ["rim", Vector2(140, 20), 46.0], ["wall", Vector2(70, 60), 22.0]]:
+	var spots := [["centre", c, 46.0], ["near", c + Vector2(-14, -24), 26.0], ["base", Vector2(b.sim.map.starts[1][0], b.sim.map.starts[1][1]), 46.0],
+			["ice", Vector2(154, 62), 40.0], ["basalt", Vector2(96, 164), 40.0], ["sand", Vector2(36, 62), 40.0], ["river", Vector2(116, 66), 34.0], ["rim", Vector2(140, 20), 46.0], ["wall", Vector2(70, 60), 22.0]]
+	if b.sim.map.name != "canyons":
+		spots = [["centre", c, 46.0], ["near", c + Vector2(0, -26), 34.0], ["base", Vector2(b.sim.map.starts[0][0], b.sim.map.starts[0][1] + 6), 46.0], ["arm", Vector2(152, 62), 46.0], ["field", c + Vector2.from_angle(deg_to_rad(-62)) * 56.0, 34.0], ["rim", c + Vector2.from_angle(deg_to_rad(90)) * 74.0, 46.0]]
+		for v: Array in spots: v[0] = b.sim.map.name + "_" + v[0]
+	for v: Array in spots:
 		b.look = v[1]
 		b._look_to = Vector2.INF
 		b.dist = v[2]
@@ -407,8 +411,9 @@ func t_promo() -> void:
 		await wait(0.5)
 		await shot("choose")
 	App.args.autobot = "normal"
-	b = main.battle("col" if part == "col" else "corp", "normal", 33 if part == "col" else 12)
-	skip(330.0)
+	var side := part if part in ["col", "ally"] else "corp"
+	b = main.battle(side, "normal", 33 if part == "col" else 12, {"corp" if side == "ally" else ("col" if side == "corp" else "corp"): "normal"})
+	skip(420.0 if part == "ally" else 330.0)
 	var me := b.view.me()
 	var home := Vector2(me.start[0], me.start[1])
 	b.sim.bots = b.sim.bots.filter(func(x: Bot) -> bool: return x.pid != b.me)     # from now on nobody moves our army away
@@ -430,8 +435,9 @@ func t_promo() -> void:
 	var fs: Array = b.sim.players[foe].start
 	var there := Vector2(fs[0], fs[1])
 	var dir := (Vector2(96, 96) - there).normalized()
-	var ours := ["corp_robot", "corp_exo", "corp_robot"] if me.faction == "corp" else ["col_militia", "col_buggy", "col_militia", "col_sniper"]
-	var theirs := ["col_militia", "col_buggy", "col_militia", "col_sniper"] if me.faction == "corp" else ["corp_robot", "corp_exo", "corp_robot"]
+	var ours := ["corp_robot", "corp_exo", "corp_robot"] if me.faction == "corp" else ["col_militia", "col_buggy", "col_harvester", "col_sniper"]
+	if me.faction == "ally": ours = ["ally_infantry", "ally_tank", "ally_infantry", "ally_apc", "ally_lander", "ally_infantry"]
+	var theirs := ["col_militia", "col_buggy", "col_militia", "col_sniper"] if me.faction == "corp" else ["corp_robot", "corp_exo", "corp_mech", "corp_robot", "corp_drone"]
 	var ids := []
 	for i in 16:
 		ids.append(b.sim._add_unit(b.me, ours[i % ours.size()], b.sim._free_near(there + dir * 15.0 + dir.orthogonal() * (i % 8 - 3.5) * 1.5 + dir * (i / 8) * 1.8)).id)
@@ -567,7 +573,7 @@ func t_coach() -> void:
 		if is_instance_valid(c._target) and c.visible and c._target.is_visible_in_tree() and not c._target.weak and not last in ["go", "on"]:
 			await press(c._target)
 			pressed += 1
-		elif last in ["go", "on", "base"] and c.visible:
+		elif last in ["go", "on", "base", "ice"] and c.visible:
 			if last == "go" and first == 0.0:
 				first = b.sim.time
 				early = b.calm() > 0.0
@@ -578,3 +584,275 @@ func t_coach() -> void:
 		await get_tree().process_frame
 	ok("%s: the first attack is before the enemy may come" % f, first > 0.0 and early, "%d:%02d, steps %s" % [int(first) / 60, int(first) % 60, seen])
 	ok("%s: blinking buttons beat the easy bot" % f, b.sim.winner == b.me, "%d:%02d, %d presses, winner %d, me %d" % [int(b.sim.time) / 60, int(b.sim.time) % 60, pressed, b.sim.winner, b.me])
+
+## Every unit and building of one side on the screen, and what is done with them through the interface: --part=corp|ally|col
+func t_side() -> void:
+	var f: String = App.args.get("part", "ally")
+	b = main.battle(f, "easy", 3, {("corp" if f != "corp" else "ally"): "easy"})
+	await wait(0.5)
+	var p := b.sim.players[b.me]
+	p.iron = 9000.0
+	p.ice = 9000.0
+	b.sim.bots.clear()
+	var home := Vector2(p.start[0], p.start[1])
+	Defs.buildings[Defs.faction(f).hq].energy = 200.0             # enough for all of it
+	var row := 0
+	for t: String in Defs.faction(f).builds:                    # in rows below the base
+		if Defs.buildings[t].get("thermal", false) or t == Defs.faction(f).hq: continue
+		var c := b._free_place(t, home + Vector2(-9 + (row % 4) * 6, 8 + (row / 4) * 6))
+		var e := b.sim._add_building(b.me, t, b._cell(t, c), Ent.READY)
+		e.hp = e.max_hp
+		row += 1
+	await wait(0.4)
+	b.go_to(home + Vector2(0, 8), false)
+	b.dist = 40.0
+	await wait(0.8)
+	await shot(f + "_base")
+	b.hud.toggle_build()
+	await wait(0.4)
+	var panel := b.hud._panel.get_global_rect()
+	ok("the list of buildings fits between the map and the buttons", panel.position.x >= b.hud.minimap.get_global_rect().end.x and panel.end.x <= b.hud._grid.get_global_rect().position.x, panel)
+	ok("all of them are there", b.hud._cards.size() == Defs.faction(f).builds.size(), b.hud._cards.size())
+	await shot(f + "_list")
+	b.hud.toggle_build()
+	var lab: Ent = b.view.mine().filter(func(e: Ent) -> bool: return e.def.has("research"))[0]
+	b.select([lab.id])
+	await wait(0.4)
+	panel = b.hud._panel.get_global_rect()
+	ok("the laboratory panel fits", panel.position.x >= b.hud.minimap.get_global_rect().end.x and panel.end.x <= b.hud._grid.get_global_rect().position.x, panel)
+	var up: String = lab.def.research[0]
+	await press(b.hud.card_of(up))
+	ok("a tap starts a study", lab.queue == [up] or lab.queue.has(up), lab.queue)
+	await wait(0.3)
+	await shot(f + "_lab")
+	await skip(Defs.ups[up].time + 1)
+	ok("it is learned, the next step has appeared", p.ups.has(up) and b.hud._studies(lab).has(up.left(-1) + "2"), p.ups)
+	# all the units in the open
+	var field := b.sim._free_near(home.lerp(Vector2(96, 96), 0.45))
+	var i := 0
+	var all := {}
+	for t: String in Defs.units:
+		if Defs.units[t].faction == f:
+			for k in (3 if Defs.units[t].tags.has("infantry") else 2):
+				var u := b.sim._add_unit(b.me, t, b.sim._free_near(field + Vector2(-9 + (i % 7) * 3.0, -4 + (i / 7) * 3.2)))
+				u.face = PI / 2
+				all[t] = all.get(t, []) + [u]
+				i += 1
+	b.go_to(field, false)
+	b.dist = 24.0
+	await wait(0.9)
+	await shot(f + "_units")
+	b.select(b._ids(b.view.mine().filter(func(e: Ent) -> bool: return e.is_unit)))
+	await wait(0.3)
+	await shot(f + "_all")
+	match f:
+		"ally":
+			var apc: Ent = all.ally_apc[0]
+			b.select(b._ids(all.ally_infantry))
+			b.dist = 18.0
+			b.go_to(apc.pos, false)
+			await wait(0.4)
+			await tap(b.on_screen(apc))
+			await skip(6)
+			ok("a tap on the carrier: the soldiers are inside", apc.load.size() == 3, apc.load.size())
+			b.select([apc.id])
+			await wait(0.3)
+			await shot(f + "_apc")
+			await press(b.hud._actions.unload)
+			await skip(0.3)
+			ok("the button lets them out", apc.load.is_empty())
+			b.begin_place("ally_wall")
+			await wait(0.2)
+			b.place_at = b._free_place("ally_wall", home + Vector2(8, -8))
+			b.confirm_place()
+			ok("a wall goes on after the first section", b.placing == "ally_wall")
+			b.stop_placing()
+		"corp":
+			var beacon: Ent = mine("corp_beacon")[0]
+			b.select([beacon.id])
+			await wait(0.3)
+			await press(b.hud._actions.orbital)
+			ok("the button of the troops waits for a place", b.aim == "orbital")
+			b.go_to(field + Vector2(0, 4), false)
+			await wait(0.4)
+			await shot(f + "_aim")
+			await tap(get_viewport().get_visible_rect().size * Vector2(0.5, 0.42))
+			ok("a tap calls them", b.sim.drops.size() == 1 and b.aim == "", b.sim.drops.size())
+			await wait(3.4)
+			await shot(f + "_drop")
+			await wait(1.4)
+			ok("they have landed", b.sim.drops.is_empty())
+		"col":
+			var m: Ent = all.col_miner[0]
+			b.select([m.id])
+			b.go_to(m.pos, false)
+			await wait(0.4)
+			await press(b.hud._actions.lay)
+			await tap(b.on_screen(m) + Vector2(60, 60))
+			await skip(4)
+			ok("a mine lies there", b.sim.mines.size() == 1, b.sim.mines.size())
+			await wait(0.3)
+			await shot(f + "_mine")
+	# a fight in a storm
+	var foe := (b.me + 1) % 3 if b.sim.players[(b.me + 1) % 3].faction != "" else (b.me + 2) % 3
+	for k in 6: b.sim._add_unit(foe, "corp_robot" if f != "corp" else "ally_infantry", b.sim._free_near(field + Vector2(-6 + k * 2.2, 9)))
+	b.sim._add_unit(foe, "corp_mech" if f != "corp" else "ally_tank", b.sim._free_near(field + Vector2(0, 11)))
+	b.sim._add_unit(foe, "corp_drone" if f != "corp" else "ally_lander", b.sim._free_near(field + Vector2(4, 10)))
+	b.sim.storm_at = b.sim.time + 1.0
+	b.sim.storm_end = b.sim.time + 40.0
+	b.select(b._ids(b.view.mine().filter(func(e: Ent) -> bool: return e.is_unit and e.fighter())))
+	b.dist = 27.0
+	b.go_to(field + Vector2(0, 5), false)
+	b.order({"c": "amove", "ids": b.sel.duplicate(), "x": field.x, "y": field.y + 8})
+	await wait(1.2)
+	await shot(f + "_fight")
+	await wait(1.6)
+	await shot(f + "_storm")
+
+func t_watch() -> void:
+	App.args.erase("watch")
+	b = main.battle("", "normal", 5, {"corp": "normal", "ally": "normal", "col": "normal"})
+	await wait(0.5)
+	b.speed = 8.0
+	await wait(4.0)
+	ok("time goes eight times faster", b.sim.time > 20.0, b.sim.time)
+	var hid := b.sim.ents.values().filter(func(e: Ent) -> bool: return e.hp > 0 and not e.inside and not b.view.shown().has(e))
+	ok("the whole map is seen", hid.is_empty(), hid.map(func(e: Ent) -> String: return e.type))
+	await shot("1")
+	for e: Ent in b.sim.ents.values():
+		if e.owner != 0: e.hp = 0
+	await wait(3.0)
+	await shot("2")
+
+func t_pages() -> void:
+	var m: Menu = main.menu()
+	await wait(0.3)
+	await shot("first")
+	m.choose()
+	await wait(0.2)
+	await shot("sides")
+	m.online()
+	await wait(0.2)
+	await shot("online")
+	m.pad()
+	m._digit("4")
+	m._digit("7")
+	await wait(0.2)
+	await shot("pad")
+
+## Three people in one room: tools/nettest.sh starts --role=1 (makes the room), 2 and 3.
+var _trace := false
+var _bot_seen := false
+
+## In the network test: what every copy of the match looks like after the same ticks, nettest.sh compares them.
+func _process(_dt: float) -> void:
+	if _trace and is_instance_valid(Net.battle) and not Net.battle.ticked.is_connected(_sums):
+		Net.battle.ticked.connect(_sums)
+
+func _sums() -> void:
+	var s: Sim = Net.battle.sim
+	_bot_seen = _bot_seen or s.players.any(func(p: Dictionary) -> bool: return p.bot != "")
+	if s.tick % 10 == 0:
+		log_("SUMS %d %s" % [s.tick, str(s.sums()).md5_text().left(10)])
+
+func t_net() -> void:
+	var role: String = App.args.role
+	Net.my_name = {"1": "Макс", "2": "Оля", "3": "Гость"}[role] if not App.args.has("back") else "Макс"
+	_trace = true
+	var file := "res://renders/logs/net_code.txt"
+	var m: Menu = main.menu()
+	if role == "1":
+		m._wait()
+		Net.create()
+	else:
+		while not FileAccess.file_exists(file): await wait(0.2)
+		await wait(0.3 * int(role))
+		m.enter(FileAccess.get_file_as_string(file))
+	if not await until(func() -> bool: return Net.online, 8.0):
+		ok("connected", false)
+		return
+	if App.args.has("back"):                                    # the first one returns to the same match
+		ok("the match is given back", await until(func() -> bool: return Net.in_match(), 8.0))
+		b = Net.battle
+		Net.battle.hud.close()
+		var t := b.sim.tick
+		await wait(6.0)
+		ok("it goes on for the one who came back", b.sim.tick > t + 40, b.sim.tick - t)
+		ok("the bot has left the seat", b.sim.players[b.me].bot == "", b.sim.players[b.me].bot)
+		ok("own side, not the host now", b.view.me().faction == App.last.faction and not Net.is_host(), Net.host_id)
+		await shot("back")
+		await wait(8.0)
+		return
+	if role == "1":
+		FileAccess.open(file, FileAccess.WRITE).store_string(Net.room)
+		ok("all three are in the room", await until(func() -> bool: return Net.people.size() == 2 and Net.lobby.values().all(func(x: Dictionary) -> bool: return x.kind == "human"), 20.0), Net.lobby)
+		await wait(0.5)
+		await shot("room")
+		Net.start()
+	else:
+		ok("sees the room of the host", await until(func() -> bool: return Net.lobby.size() == 3 and Net.side_of(Net.uid) != "", 10.0), Net.side_of(Net.uid))
+		await wait(0.4)
+		if role == "2": await shot("guest")
+	ok("the match has begun", await until(func() -> bool: return Net.in_match(), 20.0))
+	b = Net.battle
+	var old := Net.epoch
+	b.hud.close()
+	ok("I play the side I took", b.view.me().faction == Net.side_of(Net.uid), b.view.me().faction)
+	await wait(2.0)
+	var u: Ent = b.view.mine().filter(func(e: Ent) -> bool: return e.worker())[0]
+	var to := u.pos + Vector2(5, 3)
+	b.sel = [u.id] as Array[int]
+	var sent := Time.get_ticks_msec()
+	b.order({"c": "move", "ids": [u.id], "x": to.x, "y": to.y})
+	ok("my order is carried out", await until(func() -> bool: return u.ord == Ent.MOVE or b.view.ent(u.id).ord == Ent.MOVE, 3.0), "%d ms" % (Time.get_ticks_msec() - sent))
+	var hq: Ent = b.view.mine().filter(func(e: Ent) -> bool: return not e.is_unit)[0]
+	b.order({"c": "train", "b": hq.id, "u": hq.def.makes[0]})
+	await wait(1.0)
+	ok("a worker is ordered", b.view.ent(hq.id).queue.size() == 1)
+	if role == "3":                                             # as if another processor had counted
+		for e in b.view.mine():
+			if e.is_unit: e.pos += Vector2(0.4, 0.2)
+		await wait(4.5)
+		ok("a match that has parted is put right", Net.stat.full >= 1 and Net.stat.asked >= 1, Net.stat)
+	else:
+		await wait(4.5)
+	if role == "2":
+		b.hud.pause(true)
+		await wait(1.0)
+		var t := b.sim.tick
+		await wait(1.0)
+		ok("a pause stops the match", b.sim.tick == t)
+		b.hud.pause(false)
+		await wait(0.8)
+		ok("and lets it go on", b.sim.tick > t, b.sim.tick - t)
+	elif role == "3":
+		await wait(1.0)
+		ok("the pause of another player is shown", b.paused and b.hud._over_open())
+		await shot("paused")
+		await wait(2.0)
+	if role == "1":
+		await wait(5.0)
+		log_("STAT %s in %.0f s" % [Net.stat, b.sim.time])
+		log_("RESULT net OK, the first one is off")
+		OS.kill(OS.get_process_id())                            # as if the phone had died
+		return
+	ok("another one counts the match now", await until(func() -> bool: return Net.epoch != old, 10.0), "host %d, I am %d" % [Net.host_id, Net.my_id])
+	var t1 := b.sim.tick
+	await wait(3.0)
+	ok("the match goes on without the first", b.sim.tick > t1 + 15, b.sim.tick - t1)
+	ok("a bot sat in the empty seat", _bot_seen)
+	ok("the first one has come back", await until(func() -> bool: return Net.people.size() == 2, 25.0))
+	await wait(3.0)
+	ok("no bots again", b.sim.players.all(func(p: Dictionary) -> bool: return p.bot == ""))
+	log_("STAT %s in %.0f s" % [Net.stat, b.sim.time])
+	await wait(1.0)
+	if role == "2": await shot("end")
+	await wait(14.0)
+
+func until(f: Callable, sec: float) -> bool:
+	var t := 0.0
+	while t < sec:
+		if f.call(): return true
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	return f.call()

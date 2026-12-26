@@ -1,13 +1,13 @@
 class_name Ent extends RefCounted
 ## A unit or a building. Only plain data: everything listed in FIELDS goes into a snapshot.
 
-enum { IDLE, MOVE, AMOVE, ATTACK, MINE, BUILD, TUNNEL }          # orders of units
+enum { IDLE, MOVE, AMOVE, ATTACK, MINE, BUILD, TUNNEL, BOARD, CARGO, STUDY, LAY }          # orders of units
 enum { PLAN, DROP, DEPLOY, DIG, READY }                          # states of buildings
 
 const FIELDS: Array[StringName] = [&"id", &"owner", &"type", &"pos", &"hp", &"face", &"seen", &"foe", &"cd", &"shot_at",
 	&"ord", &"goal", &"slot", &"dest", &"place", &"last", &"tid", &"rid", &"job", &"path", &"pi", &"want_path", &"path_at", &"anchor", &"carry", &"ckind", &"mstate", &"mt",
 	&"still", &"stuck", &"tries", &"inside", &"out_at", &"moving",
-	&"cell", &"state", &"t", &"queue", &"qt", &"rally", &"rally_on", &"rally_rid", &"gate"]
+	&"cell", &"state", &"t", &"queue", &"qt", &"rally", &"rally_on", &"rally_rid", &"gate", &"max_hp", &"load", &"cold"]
 
 var id := 0
 var owner := 0
@@ -49,6 +49,8 @@ var tries := 0
 var inside := false          # in a tunnel
 var out_at := 0.0
 var moving := false
+var cold := false            # infantry far from any heat
+var load: Array = []         # who rides inside, ids
 
 # buildings
 var cell := Vector2i.ZERO
@@ -85,6 +87,12 @@ static func load_from(d: Dictionary) -> Ent:
 
 func has_tag(t_: String) -> bool:
 	return is_unit and def.tags.has(t_)
+
+func air() -> bool:
+	return is_unit and def.get("air", false)
+
+func infantry() -> bool:
+	return is_unit and def.tags.has("infantry")
 
 func worker() -> bool:
 	return is_unit and def.tags.has("worker")

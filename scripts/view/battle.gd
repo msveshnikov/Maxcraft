@@ -22,6 +22,16 @@ var _look_to := Vector2.INF
 var acc := 0.0
 var speed := 1.0
 var paused := false
+var net := false                      # the match goes over the network, see Net
+var watch := false                    # nobody plays: three bots
+var out := false                      # lost, but the others go on
+var _starved := true
+var aim := "":                        # what the next tap places: "lay" a mine, "orbital" troops
+	set(v):
+		aim = v
+		if hud != null: hud.refresh()
+var _dust: ColorRect
+var _dust_k := 0.0
 
 var sel: Array[int] = []
 var groups := {}
@@ -55,15 +65,44 @@ var _mouse := Vector2.ZERO
 var _mdown := false
 var _mid := false
 
-func start(faction: String, level: String, seed_ := 0) -> void:
+## foes: sides of the bots with their levels, {"col": "easy", "ally": "hard"}; empty: one of the two others.
+func start(faction: String, level: String, seed_ := 0, foes := {}) -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = seed_ if seed_ != 0 else int(Time.get_unix_time_from_system() * 1000.0)
 	me = r.randi() % 3
 	var foe := (me + 1 + r.randi() % 2) % 3
 	var slots := [{"faction": ""}, {"faction": ""}, {"faction": ""}]
 	slots[me] = {"faction": faction, "bot": App.args.get("autobot", "")}
-	slots[foe] = {"faction": "col" if faction == "corp" else "corp", "bot": level}
-	_open(Sim.new().setup("canyons", slots, r.randi()))
+	if foes.is_empty():
+		foes = {("col" if faction == "corp" else "corp"): level}
+	watch = faction == "" or App.args.has("watch")
+	if faction == "":                                      # only bots, the camera begins at the first of them
+		faction = foes.keys()[0]
+		slots[me] = {"faction": faction, "bot": foes[faction]}
+	for f: String in foes:
+		if f == faction: continue
+		slots[foe] = {"faction": f, "bot": foes[f]}
+		foe = 3 - me - foe
+	if App.args.has("watch"):
+		slots[me].bot = level
+	_open(Sim.new().setup(App.map_name(), slots, r.randi()))
+
+const SIDES := ["corp", "ally", "col"]
+
+## A match with other people. snap: the state to go on from, empty at the start.
+func start_net(cfg: Dictionary, snap: Dictionary) -> void:
+	net = true
+	Net.battle = self
+	me = Net.my_slot()
+	var s := Sim.new().setup(cfg.get("map", "canyons"), cfg.slots, cfg.seed) if snap.is_empty() else Sim.new().restore(snap)
+	for i in cfg.slots.size():
+		s.players[i].name = cfg.slots[i].name
+	if Net.is_host():
+		s.logging = true
+	else:
+		s.bots.clear()
+	_open(s)
+	if not view.me().alive: _lost_all()
 
 func resume(d: Dictionary) -> void:
 	me = d.me
@@ -75,6 +114,7 @@ func resume(d: Dictionary) -> void:
 func _open(s: Sim) -> void:
 	sim = s
 	view = PlayerView.new().setup(sim, me)
+	view.all = watch
 	Terrain.model_mesh("corp_hq")
 	_light()
 	ground = Terrain.new()
@@ -96,12 +136,12 @@ func _open(s: Sim) -> void:
 	add_child(hud)
 	hud.setup(self)
 	world.on_tick([])
-	ground.set_fog(sim.fog[me], sim.known[me])
-	ground.set_fog(sim.fog[me], sim.known[me])
+	_fog()
+	_fog()
+	_make_dust()
 	_camera(0.0)
 	Sfx.ambient(true)
-	Sfx.music("battle")
-	Sfx.music("battle")
+	_music("calm")
 	Sfx.warm(view.me().faction)
 
 func _light() -> void:
@@ -125,10 +165,10 @@ func _light() -> void:
 	add_child(we)
 
 func snapshot() -> Dictionary:
-	return {"v": 2, "me": me, "look": look, "groups": groups.duplicate(true), "sim": sim.snapshot()}
+	return {"v": 3, "me": me, "look": look, "groups": groups.duplicate(true), "sim": sim.snapshot()}
 
 func autosave() -> void:
-	if sim.winner < 0 and not App.args.has("clean"):
+	if sim.winner < 0 and not net and not watch and not out and not App.args.has("clean"):
 		App.save_match(snapshot())
 
 func _notification(what: int) -> void:
@@ -144,13 +184,16 @@ func _process(dt: float) -> void:
 	if sim == null:
 		return
 	dt = minf(dt, 0.1)
-	if not paused:
+	if net and not Net.is_host():
+		_follow(dt)
+	elif not paused:
 		acc += dt * speed
 		var n := 0
 		while acc >= Sim.DT and n < 6:
 			acc -= Sim.DT
 			n += 1
 			sim.step()
+			if net: Net.told(sim)
 			_after_tick()
 		if n == 6:
 			acc = 0.0
@@ -159,12 +202,65 @@ func _process(dt: float) -> void:
 	_camera(dt)
 	world.frame(clampf(acc / Sim.DT, 0.0, 1.0), dt)
 	hud.frame(dt)
+	_dust_k = move_toward(_dust_k, 1.0 if view.storm() else 0.0, dt * 0.4)
+	_dust.visible = _dust_k > 0.01
+	(_dust.material as ShaderMaterial).set_shader_parameter("k", _dust_k)
+	(_dust.material as ShaderMaterial).set_shader_parameter("look", look * 0.012)
 
+## The match is counted elsewhere: repeats its ticks a moment later, faster when many have gathered.
+func _follow(dt: float) -> void:
+	var n := Net.backlog()
+	if (_starved or paused) and n < 3:
+		return
+	_starved = false
+	acc += dt * (1.0 if n < 5 else (1.25 if n < 10 else (3.0 if n < 40 else 20.0)))
+	while acc >= Sim.DT:
+		acc -= Sim.DT
+		if not Net.follow(sim):
+			_starved = true
+			acc = 0.0
+			return
+		_after_tick()
+
+func _make_dust() -> void:
+	var l := CanvasLayer.new()
+	l.layer = 2
+	add_child(l)
+	_dust = ColorRect.new()
+	_dust.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_dust.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dust.visible = false
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/storm.gdshader")
+	m.set_shader_parameter("noise", load("res://assets/textures/dust.png"))
+	_dust.material = m
+	l.add_child(_dust)
+
+func _fog() -> void:
+	if not view.all:
+		ground.set_fog(sim.fog[me], sim.known[me])
+		return
+	var i := Image.create(sim.fog[me].get_width(), sim.fog[me].get_height(), false, sim.fog[me].get_format())
+	i.fill(Color.WHITE)
+	ground.set_fog(i, i)
+
+## A match with others goes on without me: I see the whole map now.
+func _lost_all() -> void:
+	out = true
+	view.all = true
+	aim = ""
+	stop_placing()
+	select([], false)
+	_fog()
+
+signal ticked
 func _after_tick() -> void:
+	if sim.time - _fight_at > 30.0: _music("calm")
+	ticked.emit()
 	world.on_tick(sim.events)
 	if sim.tick - _fog_tick >= 3:
 		_fog_tick = sim.tick
-		ground.set_fog(sim.fog[me], sim.known[me])
+		if not view.all: _fog()
 		if placing != "":
 			_check_place()
 	var n := sel.size()
@@ -176,7 +272,7 @@ func _after_tick() -> void:
 	if sim.time - _saved_at > 20.0:
 		_saved_at = sim.time
 		autosave()
-	var low := view.low_energy()
+	var low := view.low_energy() and not view.all
 	if low != _seen_low:
 		_seen_low = low
 		if low:
@@ -185,13 +281,22 @@ func _after_tick() -> void:
 func _near(p: Vector2) -> float:
 	return clampf(1.25 - p.distance_to(look) / (dist * 1.1), 0.0, 1.0)
 
+var _fight_at := -99.0
+
+func _music(n: String) -> void:
+	if sim.winner < 0 or n in ["victory", "defeat"]:
+		Sfx.music(n)
+
 func _hear(e: Dictionary) -> void:
-	var own: bool = e.get("owner", -1) == me
-	var seen: bool = own or e.get("seen", 0) & view.bit
+	var own: bool = e.get("owner", -1) == me and not view.all
+	var seen: bool = own or view.all or e.get("seen", 0) & view.bit
 	match e.e:
 		"shot":
 			if seen:
-				Sfx.play({"col_sniper": "sniper", "col_militia": "rifle", "col_buggy": "rifle", "col_worker": "dig", "corp_exo": "laser2"}.get(e.type, "laser"), _near(e.from) * 0.5, 0.06, 0.1)
+				if sim.time - _fight_at > 3.0 and _near(e.from) > 0.0:
+					if sim.time - _fight_at < 8.0: _music("battle")       # a real fight, not one stray shot
+					_fight_at = sim.time
+				Sfx.play({"col_sniper": "sniper", "col_militia": "rifle", "col_buggy": "rifle", "col_worker": "dig", "corp_exo": "laser2", "corp_drone": "laser2", "ally_infantry": "rifle", "ally_apc": "rifle", "ally_lander": "rifle", "ally_bunker": "rifle", "col_turret": "rifle", "ally_tank": "cannon", "ally_artillery": "cannon", "ally_turret": "sniper", "ally_interceptor": "rocket", "col_glider": "dig", "col_harvester": "dig", "ally_worker": "dig"}.get(e.type, "laser"), _near(e.from) * 0.5, 0.06, 0.1)
 		"die":
 			if seen:
 				Sfx.play("boom" if Defs.buildings.has(e.type) or not Defs.units[e.type].tags.has("infantry") else "hurt", _near(e.pos) * 0.9, 0.08, 0.12)
@@ -209,6 +314,31 @@ func _hear(e: Dictionary) -> void:
 			if own:
 				Sfx.play("born", 0.4 + 0.3 * _near(e.pos))
 				if Defs.units.has(e.get("type", "")): Sfx.say(e.type, "born")
+		"boom":
+			if seen: Sfx.play("boom", _near(e.pos) * 0.9, 0.05, 0.1)
+		"board", "unload", "mine":
+			if seen: Sfx.play("born", _near(e.pos) * 0.5, 0.2)
+		"learned":
+			if own:
+				Sfx.play("built", 0.9)
+				hud.tell(tr("msg_learned") % tr(e.type))
+				Sfx.news("learned")
+		"studied":
+			if own:
+				Sfx.play("built", 0.8)
+				hud.tell(tr("msg_studied") % tr(e.type))
+		"storm_soon":
+			hud.say("msg_storm_soon", true)
+			Sfx.play("storm", 0.5, 1.0, 0.0)
+		"storm":
+			hud.say("msg_storm", true)
+			Sfx.play("storm", 1.0, 1.0, 0.0)
+		"out":
+			hud.tell(tr("msg_out") % hud.who(e.owner))
+			if sim.winner < 0: Sfx.news("defeat" if e.owner == me and not watch else "out")
+			if e.owner == me and sim.winner < 0 and not watch:
+				_lost_all()
+				hud.beaten()
 		"tunnel":
 			if seen: Sfx.play("dig", _near(e.pos) * 0.5, 0.2)
 		"alarm":
@@ -217,6 +347,7 @@ func _hear(e: Dictionary) -> void:
 				alarm_pos = e.pos
 				hud.say("msg_base_attacked" if e.base else "msg_army_attacked", true)
 				hud.minimap.ping(e.pos, Color(1, 0.2, 0.15))
+				if not e.base: Sfx.fire(view.me().faction)
 				Sfx.play("alarm", 0.8, 1.0, 0.0)
 		"empty":
 			if view.sees(sim.res[e.r].pos): hud.say("msg_empty")
@@ -224,7 +355,10 @@ func _hear(e: Dictionary) -> void:
 			App.drop_match()
 			amove = false
 			stop_placing()
-			Sfx.play("win" if e.owner == me else "lose", 1.0, 0.0, 0.0)
+			aim = ""
+			Sfx.play("win" if e.owner == me or watch else "lose", 1.0, 0.0, 0.0)
+			_music("victory" if e.owner == me or watch else "defeat")
+			if not watch: Sfx.news("victory" if e.owner == me else "defeat")
 			hud.result(e.owner == me)
 
 # ---------------------------------------------------------------- camera
@@ -353,11 +487,12 @@ func own_units() -> Array[Ent]:
 
 func select(ids: Array, sound := true) -> void:
 	sel.assign(ids)
+	aim = ""
 	hud.close_build()                                     # or the list would hide the panel of the chosen thing
 	if amove and own_units().is_empty():
 		amove = false
 	_sel_changed()
-	if sound and sel.size() > 0:
+	if sound and sel.size() > 0 and not view.all:
 		Sfx.play("select", 0.5)
 		_reply(own_units(), "sel")
 
@@ -420,7 +555,7 @@ func enemy_guess() -> Array[Vector2]:
 func calm() -> float:
 	var t := 0.0
 	for i in sim.players.size():
-		if i != me and sim.players[i].bot != "":
+		if i != me and sim.players[i].bot != "" and Defs.bot.levels.has(sim.players[i].bot):
 			t = maxf(t, float(Defs.bot.levels[sim.players[i].bot].peace) - sim.time)
 	return t
 
@@ -477,7 +612,14 @@ func _box_select(r: Rect2) -> void:
 # ---------------------------------------------------------------- orders
 
 func order(c: Dictionary, p := Vector2.INF, color := Color(0.4, 1.0, 0.5), kind := 0) -> bool:
-	var err := view.command(c)
+	var err := "err_no"
+	if out or watch:
+		return false
+	if net and not Net.is_host():
+		err = sim.check(me, c)
+		if err == "": Net.command(c)
+	else:
+		err = view.command(c)
 	if err != "":
 		hud.say(err, true)
 		Sfx.play("error", 0.6)
@@ -486,8 +628,42 @@ func order(c: Dictionary, p := Vector2.INF, color := Color(0.4, 1.0, 0.5), kind 
 		world.ping(p, color, kind)
 	Sfx.play("order", 0.45, 0.08)
 	if c.has("ids"):
-		_reply(ents(c.ids), {"attack": "hit", "amove": "hit", "mine": "work", "build": "work", "resume": "work"}.get(c.c, "go"))
+		_reply(ents(c.ids), {"attack": "hit", "amove": "hit", "mine": "work", "build": "work", "resume": "work", "lay": "work"}.get(c.c, "go"))
 	return true
+
+func refused(err: String) -> void:
+	hud.say(err, true)
+	Sfx.play("error", 0.6)
+
+## Somebody stopped the match for everybody, or let it go on.
+func net_pause(on: bool, who: String) -> void:
+	if sim.winner >= 0:
+		return
+	paused = on
+	if on: hud.net_paused(who)
+	else: hud.close()
+
+func unload() -> void:
+	order({"c": "unload", "ids": sel.duplicate()})
+
+func toggle_aim(kind: String) -> void:
+	if kind == "orbital" and aim == "":
+		var why := view.can_orbital()
+		if why != "":
+			refused(why)
+			return
+	aim = "" if aim == kind else kind
+
+## The tap that chooses where the mine or the troops go.
+func _aimed(p: Vector2) -> void:
+	var g := pick(p)
+	var done := false
+	if aim == "lay":
+		done = order({"c": "lay", "ids": _ids(own_units()), "x": g.x, "y": g.y}, g, Color(1.0, 0.6, 0.25), 3)
+	elif sel.size() == 1:
+		done = order({"c": "orbital", "b": sel[0], "x": g.x, "y": g.y}, g, Color(0.45, 0.85, 1.0), 3)
+	if done:
+		aim = ""
 
 ## One voice answers for the whole squad: the most numerous kind of unit in it.
 func _reply(who: Array[Ent], kind: String) -> void:
@@ -519,9 +695,13 @@ func act(s: Vector2, slack: float) -> bool:
 		if e.def.get("tunnel", false) and e.state == Ent.READY:
 			amove = false
 			return order({"c": "tunnel", "ids": ids, "b": e.id}, e.pos)
+		if e.owner == me and e.def.has("cargo") and e.state == Ent.READY and u.any(func(w: Ent) -> bool: return w.infantry()):
+			return order({"c": "board", "ids": _ids(u.filter(func(w: Ent) -> bool: return w.infantry())), "t": e.id}, e.pos, Color(0.5, 0.9, 1.0))
 		if e.state == Ent.PLAN or e.state == Ent.DIG:
 			if u.any(func(w: Ent) -> bool: return w.worker()):
 				return order({"c": "resume", "b": e.id, "ids": ids}, e.pos)
+	if e != null and e.is_unit and e.def.has("cargo") and u.any(func(w: Ent) -> bool: return w.infantry()):
+		return order({"c": "board", "ids": _ids(u.filter(func(w: Ent) -> bool: return w.infantry())), "t": e.id}, e.pos, Color(0.5, 0.9, 1.0))
 	var f := field_at(s)
 	if f >= 0 and not amove and u.any(func(w: Ent) -> bool: return w.worker()):
 		return order({"c": "mine", "ids": ids, "r": f}, sim.res[f].pos, Color(1.0, 0.8, 0.3))
@@ -549,6 +729,7 @@ func toggle_amove() -> void:
 # ---------------------------------------------------------------- placing a building
 
 func begin_place(type: String) -> void:
+	aim = ""
 	var why := view.can_afford(type)
 	if why != "":
 		hud.say(why, true)
@@ -604,7 +785,10 @@ func confirm_place() -> void:
 	var c := _cell(placing, place_at)
 	var ids := _ids(own_units())
 	if order({"c": "build", "type": placing, "x": c.x, "y": c.y, "ids": ids}, world.place_cell, Color(0.4, 1.0, 0.5), 1):
-		if not Input.is_key_pressed(KEY_SHIFT):
+		if Defs.buildings[placing].get("wall", false) and view.can_afford(placing) == "":
+			place_at = _free_place(placing, world.place_cell + Vector2(Defs.buildings[placing].size, 0))      # a wall goes on
+			_check_place()
+		elif not Input.is_key_pressed(KEY_SHIFT):
 			hud.close_build()
 			stop_placing()
 
@@ -717,6 +901,9 @@ func _gestures(_dt: float) -> void:
 		_vel *= 0.9
 
 func tap(p: Vector2) -> void:
+	if aim != "":
+		_aimed(p)
+		return
 	var slack := 26.0
 	var e := thing_at(p, slack)
 	var twice := _now() - _tap_at < DOUBLE and _tap_pos.distance_to(p) < 60.0
@@ -730,7 +917,7 @@ func tap(p: Vector2) -> void:
 			same_on_screen(e)
 			return
 		_tap_id = e.id
-		var special: bool = u.size() > 0 and not e.is_unit and (e.def.get("tunnel", false) and e.state == Ent.READY or (e.state == Ent.PLAN or e.state == Ent.DIG) and u.any(func(w: Ent) -> bool: return w.worker()))
+		var special: bool = u.size() > 0 and e.def.has("cargo") and not u.has(e) and u.any(func(w: Ent) -> bool: return w.infantry()) or u.size() > 0 and not e.is_unit and (e.def.get("tunnel", false) and e.state == Ent.READY or (e.state == Ent.PLAN or e.state == Ent.DIG) and u.any(func(w: Ent) -> bool: return w.worker()))
 		if not special:
 			select([e.id])
 			return
@@ -765,6 +952,8 @@ func _mouse_input(ev: InputEventMouse) -> void:
 			if b.pressed:
 				if placing != "":
 					stop_placing()
+				elif aim != "":
+					aim = ""
 				else:
 					amove = false
 					act(b.position, 4.0)
@@ -773,6 +962,8 @@ func _mouse_input(ev: InputEventMouse) -> void:
 				if placing != "":
 					move_place(pick(b.position))
 					confirm_place()
+				elif aim != "":
+					_aimed(b.position)
 				elif amove:
 					act(b.position, 4.0)
 				else:
@@ -811,6 +1002,7 @@ func _key(ev: InputEventKey) -> void:
 	match k:
 		KEY_ESCAPE:
 			if placing != "": stop_placing()
+			elif aim != "": aim = ""
 			elif amove: toggle_amove()
 			else: hud.pause(true)
 		KEY_F: toggle_amove()
@@ -819,7 +1011,10 @@ func _key(ev: InputEventKey) -> void:
 		KEY_X: stop_units()
 		KEY_F2, KEY_Q: select_army()
 		KEY_F1, KEY_E: select_idle()
-		KEY_B: hud.toggle_build()
+		KEY_B:
+			if not view.all: hud.toggle_build()
+		KEY_U: unload()
+		KEY_G: toggle_aim("lay")
 		KEY_T: select_maker()
 		KEY_SPACE:
 			if alarm_pos != Vector2.INF: go_to(alarm_pos)
