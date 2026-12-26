@@ -9,6 +9,8 @@ const SAVE := "user://match.sav"
 var lang := ""
 var vol_sfx := 0.8
 var vol_amb := 0.5
+var vol_voice := 0.75
+var vol_music := 0.5
 var quality := 2                                  # 0 low, 1 medium, 2 high
 var seen_help := false
 var coach := true                                 # shows the next step
@@ -37,6 +39,8 @@ func _load() -> void:
 	lang = c.get_value("s", "lang", lang)
 	vol_sfx = c.get_value("s", "sfx", vol_sfx)
 	vol_amb = c.get_value("s", "amb", vol_amb)
+	vol_voice = c.get_value("s", "voice", vol_voice)
+	vol_music = c.get_value("s", "music", vol_music)
 	quality = c.get_value("s", "quality", quality)
 	seen_help = c.get_value("s", "help", false)
 	last = c.get_value("s", "last", last)
@@ -46,7 +50,7 @@ func save_settings() -> void:
 	if args.has("clean"):
 		return
 	var c := ConfigFile.new()
-	for kv in [["lang", lang], ["sfx", vol_sfx], ["amb", vol_amb], ["quality", quality], ["help", seen_help], ["last", last], ["coach", coach]]:
+	for kv in [["lang", lang], ["sfx", vol_sfx], ["amb", vol_amb], ["voice", vol_voice], ["music", vol_music], ["quality", quality], ["help", seen_help], ["last", last], ["coach", coach]]:
 		c.set_value("s", kv[0], kv[1])
 	c.save(SETTINGS)
 

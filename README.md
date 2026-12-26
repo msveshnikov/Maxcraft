@@ -13,7 +13,7 @@ A real-time strategy game on Mars for the phone, the browser and the PC: mine, b
 [![Windows](https://img.shields.io/badge/Windows-.exe-0078d4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/msveshnikov/Maxcraft/releases/latest/download/MaxCraft.exe)
 [![Android](https://img.shields.io/badge/Android-.apk-3ddc84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/msveshnikov/Maxcraft/releases/latest/download/MaxCraft.apk)
 
-![Version 0.2.0](https://img.shields.io/badge/version-0.2.0_prototype-c0392b)
+![Version 0.2.1](https://img.shields.io/badge/version-0.2.1_prototype-c0392b)
 ![Godot 4.8](https://img.shields.io/badge/Godot-4.8-478cbf?logo=godotengine&logoColor=white)
 ![Blender 5.2](https://img.shields.io/badge/Blender-5.2-e87d0d?logo=blender&logoColor=white)
 ![Languages](https://img.shields.io/badge/lang-EN_%7C_RU-8e44ad)
@@ -100,6 +100,7 @@ A match against the bot is saved, and **Continue** in the menu brings it back.
 |---|---|---|
 | Concept art | ChatGPT | `concept/` |
 | Units, buildings, iron and ice | Tripo from the concept art, then a Blender script | `assets/models/` |
+| Voices of the units (RU, EN) | ElevenLabs, cut by a script | `voice/`, `assets/audio/voice/` |
 | Map, rocks, icons, sounds | Python scripts | `tools/`, `blender/scripts/` |
 | Game | Godot 4.8, GDScript, interface built in code | `scripts/`, `shaders/` |
 
@@ -115,6 +116,7 @@ blender -b --factory-startup -P blender/scripts/build_models.py
 blender -b --factory-startup -P blender/scripts/make_rock.py
 python tools/make_ui.py
 python tools/make_sounds.py
+python tools/cut_voices.py
 ```
 
 ### Test

@@ -21,6 +21,7 @@ func _swap(n: Node) -> void:
 
 func menu() -> void:
 	Sfx.ambient(true)
+	Sfx.music("menu")
 	var m := Menu.new()
 	m.play.connect(func(f: String, l: String) -> void: battle(f, l))
 	m.go_on.connect(func() -> void:

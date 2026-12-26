@@ -27,6 +27,8 @@ lvl_hard,Трудная,Hard
 lvl_hard_note,"с 2,5 минут, +15% добычи",from 2.5 min; mines +15%
 set_lang,Язык,Language
 set_sfx,Звуки,Sounds
+set_voice,Голоса,Voices
+set_music,Музыка,Music
 set_amb,Ветер,Wind
 set_quality,Графика,Graphics
 set_note,Язык и тени полностью сменятся в новом бою.,Language and shadows change fully in the next battle.

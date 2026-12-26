@@ -100,6 +100,8 @@ func _open(s: Sim) -> void:
 	ground.set_fog(sim.fog[me], sim.known[me])
 	_camera(0.0)
 	Sfx.ambient(true)
+	Sfx.music("battle")
+	Sfx.warm(view.me().faction)
 
 func _light() -> void:
 	var sun := DirectionalLight3D.new()
@@ -203,7 +205,9 @@ func _hear(e: Dictionary) -> void:
 		"built":
 			if own: Sfx.play("built", 0.7)
 		"born":
-			if own: Sfx.play("born", 0.4 + 0.3 * _near(e.pos))
+			if own:
+				Sfx.play("born", 0.4 + 0.3 * _near(e.pos))
+				if Defs.units.has(e.get("type", "")): Sfx.say(e.type, "born")
 		"tunnel":
 			if seen: Sfx.play("dig", _near(e.pos) * 0.5, 0.2)
 		"alarm":
@@ -354,6 +358,7 @@ func select(ids: Array, sound := true) -> void:
 	_sel_changed()
 	if sound and sel.size() > 0:
 		Sfx.play("select", 0.5)
+		_reply(own_units(), "sel")
 
 func _sel_changed() -> void:
 	world.selected = {}
@@ -479,7 +484,20 @@ func order(c: Dictionary, p := Vector2.INF, color := Color(0.4, 1.0, 0.5), kind 
 	if p != Vector2.INF:
 		world.ping(p, color, kind)
 	Sfx.play("order", 0.45, 0.08)
+	if c.has("ids"):
+		_reply(ents(c.ids), {"attack": "hit", "amove": "hit", "mine": "work", "build": "work", "resume": "work"}.get(c.c, "go"))
 	return true
+
+## One voice answers for the whole squad: the most numerous kind of unit in it.
+func _reply(who: Array[Ent], kind: String) -> void:
+	var n := {}
+	for e in who:
+		if e.is_unit and (kind != "work" or e.worker()):
+			n[e.type] = n.get(e.type, 0) + 1
+	if n.is_empty():
+		return
+	var best: String = n.keys().reduce(func(a: String, b: String) -> String: return b if n[b] > n[a] else a)
+	Sfx.say(best, "go" if kind == "hit" and Defs.units[best].tags.has("worker") else kind)
 
 func act(s: Vector2, slack: float) -> bool:
 	## The order that fits the thing under the finger. False: there was nothing to order to.

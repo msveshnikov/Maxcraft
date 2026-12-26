@@ -229,9 +229,18 @@ func t_mouse() -> void:
 	await shot("box")
 	await _mouse(w * Vector2(0.85, 0.7), false)
 	ok("the box of the mouse selects 18", b.own_units().size() == 18, b.own_units().size())
+	ok("the militia answers for the squad", Sfx.said.size() > 0 and Sfx.said[-1] in ["col_militia_0", "col_militia_1", "col_militia_2"], Sfx.said)
+	await wait(1.2)
 	await _mouse(scr(c + Vector2(-3, 1)), true, MOUSE_BUTTON_RIGHT)
 	await _mouse(scr(c + Vector2(-3, 1)), false, MOUSE_BUTTON_RIGHT)
 	ok("the right button sends them", b.own_units().all(func(e: Ent) -> bool: return e.ord == Ent.MOVE))
+	ok("and it says that it goes", Sfx.said[-1] in ["col_militia_3", "col_militia_4", "col_militia_5"], Sfx.said)
+	var lost := []
+	for l in ["ru", "en"]:
+		for u: String in Defs.units:
+			for i in 10:
+				if not ResourceLoader.exists("res://assets/audio/voice/%s/%s_%d.ogg" % [l, u, i]): lost.append([l, u, i])
+	ok("every unit has ten replies in both languages", lost.is_empty(), lost)
 	b.sim.players[b.me].iron = 2000.0
 	b.sim.players[b.me].ice = 900.0
 	b.begin_place("col_borehole")
