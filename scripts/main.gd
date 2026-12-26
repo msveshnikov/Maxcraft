@@ -13,6 +13,10 @@ func _ready() -> void:
 	if App.args.has("play"):                         # --play=corp --level=hard
 		battle(App.args.play if App.args.play != "1" else "corp", App.args.get("level", "normal"), int(App.args.get("seed", "0")))
 		return
+	if Warm.needed():
+		var w := Warm.new()
+		_swap(w)
+		await w.done
 	menu()
 	var code: String = App.args.get("room", "")      # a link to a room
 	if OS.has_feature("web"):

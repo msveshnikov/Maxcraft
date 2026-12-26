@@ -369,3 +369,5 @@ map_mariner,Долина Маринер,Valles Marineris
 map_sea,Дно моря,The Sea Floor
 coach_ice,Мало льда,Ice is short
 coach_ice_why,Железа хватает. Нажмите сюда: трое рабочих пойдут на лёд.,There is enough iron. Tap here: three workers go to the ice.
+warm_title,Готовим графику,Preparing the graphics
+"warm_note","Только при первом запуске, около полуминуты","Only at the first start, about half a minute"
