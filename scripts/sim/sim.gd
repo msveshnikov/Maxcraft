@@ -1,0 +1,1365 @@
+class_name Sim extends RefCounted
+## The whole match without graphics. step() is one tick (10 a second). Orders come only through command(),
+## as plain dictionaries, so the same code will serve a network host. snapshot() / restore() hold everything.
+
+const DT := 0.1
+const HASH := 4                                           # side of a bucket of the neighbour search, cells
+const PATHS_PER_TICK := 8
+
+var map: Dictionary
+var N := 0
+var base_block := PackedByteArray()                      # rock
+var block := PackedByteArray()                           # rock and buildings
+var astar := AStarGrid2D.new()
+
+var tick := 0
+var time := 0.0
+var next_id := 1
+var rng := RandomNumberGenerator.new()
+var ents := {}                                            # id -> Ent
+var players: Array[Dictionary] = []
+var res: Array[Dictionary] = []                          # {type, pos, amount, n}
+var heat: Array[Dictionary] = []                         # {pos, b}: b is the borehole on it
+var winner := -1                                          # -1 the match goes on
+var bots: Array[Bot] = []
+
+var events: Array[Dictionary] = []                       # of the last tick, for graphics and sound
+var fog: Array[Image] = []                                # visible now, one per player
+var known: Array[Image] = []                              # ever seen
+var vis: Array[PackedByteArray] = []
+var exp: Array[PackedByteArray] = []
+var memory: Array[Dictionary] = []                       # per player: id -> {type, pos, owner} of enemy buildings seen before
+
+var _hash: Array = []
+var _hw := 0
+var _path_queue: Array[int] = []
+var _path_cache := {}
+static var _stamps := {}
+
+# ---------------------------------------------------------------- start
+
+## slots: [{faction, bot}] by start position; faction "" leaves the start empty.
+func setup(map_name: String, slots: Array, seed_: int) -> Sim:
+	Defs.load_all()
+	_load_map(map_name)
+	rng.seed = seed_
+	for i in slots.size():
+		var f: String = slots[i].get("faction", "")
+		players.append({"faction": f, "iron": float(Defs.rules.start.iron), "ice": float(Defs.rules.start.ice), "cap": 0, "used": 0,
+			"alive": f != "", "bare": false, "bot": slots[i].get("bot", ""), "income": 1.0, "start": map.starts[i],
+			"mined": 0.0, "lost": 0, "killed": 0, "hit_at": -99.0})
+	for r in map.resources:
+		res.append({"type": r.type, "pos": Vector2(r.x, r.y), "amount": float(r.amount), "n": 0})
+	for h in map.thermals:
+		heat.append({"pos": Vector2(h[0], h[1]), "b": 0})
+	_make_fog()
+	for i in players.size():
+		if players[i].faction == "":
+			continue
+		var f := Defs.faction(players[i].faction)
+		var s := Vector2(map.starts[i][0], map.starts[i][1])
+		var size: int = Defs.buildings[f.hq].size
+		var hq := _add_building(i, f.hq, Vector2i(int(s.x - size * 0.5 + 0.5), int(s.y - size * 0.5 + 0.5)), Ent.READY)
+		var fields := near_fields(s, 13.0)
+		for k in int(Defs.rules.start.workers):
+			var a := TAU * k / float(Defs.rules.start.workers)
+			var w := _add_unit(i, f.worker, _free_near(hq.pos + Vector2.from_angle(a) * (size * 0.5 + 1.0)))
+			if fields.size() > 0:
+				_mine(w, fields[k % fields.size()])
+		if players[i].bot != "":
+			players[i].income = Defs.bot.levels[players[i].bot].income
+			bots.append(Bot.new().setup(self, i))
+	_energy()
+	_rehash()
+	for i in players.size():
+		_see(i)
+	return self
+
+func _load_map(map_name: String) -> void:
+	map = Defs.map(map_name)
+	N = int(map.size)
+	base_block.resize(N * N)
+	for y in N:
+		var row: String = map.blocked[y]
+		for x in N:
+			base_block[y * N + x] = 1 if row.unicode_at(x) == 49 else 0
+	block = base_block.duplicate()
+	_hw = int(ceil(float(N) / HASH))
+	_hash.resize(_hw * _hw)
+	_make_grid()
+
+func _make_grid() -> void:
+	astar.region = Rect2i(0, 0, N, N)
+	astar.cell_size = Vector2.ONE
+	astar.offset = Vector2(0.5, 0.5)
+	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	astar.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	astar.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	astar.update()
+	for y in N:
+		for x in N:
+			if block[y * N + x]:
+				astar.set_point_solid(Vector2i(x, y))
+			elif _touches(x, y):
+				astar.set_point_weight_scale(Vector2i(x, y), 1.6)
+
+func _touches(x: int, y: int) -> bool:
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		if blocked(x + d.x, y + d.y):
+			return true
+	return false
+
+func _make_fog() -> void:
+	for i in players.size():
+		fog.append(Image.create(N, N, false, Image.FORMAT_L8))
+		known.append(Image.create(N, N, false, Image.FORMAT_L8))
+		vis.append(fog[i].get_data())
+		exp.append(known[i].get_data())
+		memory.append({})
+
+# ---------------------------------------------------------------- snapshot
+
+func snapshot() -> Dictionary:
+	var es := []
+	for e: Ent in ents.values():
+		es.append(e.save())
+	var kn := []
+	for k in known:
+		kn.append(k.get_data())
+	return {"v": 1, "map": map.name, "tick": tick, "time": time, "next_id": next_id, "rng": [rng.seed, rng.state], "ents": es,
+		"players": players.duplicate(true), "res": res.duplicate(true), "heat": heat.duplicate(true), "winner": winner,
+		"known": kn, "memory": memory.duplicate(true), "paths": _path_queue.duplicate(), "bots": bots.map(func(b: Bot) -> Dictionary: return b.save())}
+
+func restore(d: Dictionary) -> Sim:
+	Defs.load_all()
+	_load_map(d.map)
+	tick = d.tick
+	time = d.time
+	next_id = d.next_id
+	rng.seed = d.rng[0]
+	rng.state = d.rng[1]
+	winner = d.winner
+	players.assign(d.players.duplicate(true))
+	res.assign(d.res.duplicate(true))
+	heat.assign(d.heat.duplicate(true))
+	_make_fog()
+	memory.assign(d.memory.duplicate(true))
+	_path_queue.assign(d.paths)
+	for x: Dictionary in d.ents:
+		var e := Ent.load_from(x)
+		ents[e.id] = e
+		if not e.is_unit and e.state >= Ent.DEPLOY:
+			_set_solid(e, true)
+	for i in players.size():
+		known[i] = Image.create_from_data(N, N, false, Image.FORMAT_L8, d.known[i])
+	_rehash()
+	for i in players.size():
+		var bits := {}
+		for e: Ent in ents.values():
+			bits[e.id] = e.seen
+		_see(i)
+		for e: Ent in ents.values():
+			e.seen = bits[e.id]                       # exactly what was known at that moment
+	for b: Dictionary in d.bots:
+		bots.append(Bot.new().restore(self, b))
+	return self
+
+## A short fingerprint of the match, to compare two runs.
+func digest() -> int:
+	var s := snapshot()
+	s.erase("known")
+	return hash(var_to_str(s))
+
+# ---------------------------------------------------------------- tick
+
+func step() -> void:
+	events.clear()
+	if winner >= 0:
+		return
+	tick += 1
+	time = tick * DT
+	_path_cache.clear()
+	for b in bots:
+		if players[b.pid].alive:
+			b.step()
+	_energy()
+	_rehash()
+	var all := ents.values()
+	for e: Ent in all:
+		if not e.is_unit:
+			_building(e)
+	for e: Ent in all:
+		if e.is_unit and e.hp > 0.0:
+			_unit(e)
+	_paths()
+	_push_apart()
+	for i in players.size():
+		if tick % 3 == i:
+			_see(i)
+	_bury()
+
+func ent(id: int) -> Ent:
+	return ents.get(id)
+
+func blocked(x: int, y: int) -> bool:
+	return x < 0 or y < 0 or x >= N or y >= N or block[y * N + x] != 0
+
+func blocked_at(p: Vector2) -> bool:
+	return blocked(int(floor(p.x)), int(floor(p.y)))
+
+func _emit(kind: String, d := {}) -> void:
+	d.e = kind
+	events.append(d)
+
+func _energy() -> void:
+	for p in players:
+		p.cap = 0
+		p.used = 0
+		p.bare = true
+	for e: Ent in ents.values():
+		var p := players[e.owner]
+		if e.is_unit:
+			p.used += int(e.def.energy)
+			if e.worker():
+				p.bare = false
+			continue
+		var v := int(e.def.energy)
+		if v < 0:
+			p.used -= v
+		elif e.state == Ent.READY:
+			p.cap += v
+		if e.state >= Ent.DEPLOY and e.def.has("makes"):      # panels and turrets alone cannot bring the base back
+			p.bare = false
+		for u: String in e.queue:
+			p.used += int(Defs.units[u].energy)
+	for p in players:
+		p.cap = mini(p.cap, int(Defs.rules.energy_max))
+
+func low_energy(pid: int) -> bool:
+	return players[pid].used > players[pid].cap
+
+func _rehash() -> void:
+	for i in _hash.size():
+		_hash[i] = null
+	for e: Ent in ents.values():
+		if not e.solid():
+			continue
+		var r := 0 if e.is_unit else int(e.radius / HASH) + 1
+		var cx := int(e.pos.x) / HASH
+		var cy := int(e.pos.y) / HASH
+		for y in range(maxi(cy - r, 0), mini(cy + r, _hw - 1) + 1):
+			for x in range(maxi(cx - r, 0), mini(cx + r, _hw - 1) + 1):
+				if r > 0 and e.dist_to(Vector2(clampf(e.pos.x, x * HASH, (x + 1) * HASH), clampf(e.pos.y, y * HASH, (y + 1) * HASH))) > 0.01:
+					continue
+				var k := y * _hw + x
+				if _hash[k] == null:
+					_hash[k] = []
+				_hash[k].append(e)
+
+## Everything that stands within r of p (measured to the edge).
+func around(p: Vector2, r: float) -> Array[Ent]:
+	var out: Array[Ent] = []
+	var a := r + 1.0
+	for y in range(maxi(int((p.y - a) / HASH), 0), mini(int((p.y + a) / HASH), _hw - 1) + 1):
+		for x in range(maxi(int((p.x - a) / HASH), 0), mini(int((p.x + a) / HASH), _hw - 1) + 1):
+			var b: Variant = _hash[y * _hw + x]
+			if b == null:
+				continue
+			for e: Ent in b:
+				if e.hp > 0.0 and e.dist_to(p) <= r and (e.is_unit or not out.has(e)):
+					out.append(e)
+	return out
+
+# ---------------------------------------------------------------- making and removing
+
+func _add_unit(pid: int, type: String, p: Vector2) -> Ent:
+	var e := Ent.new().setup(type)
+	e.id = next_id
+	next_id += 1
+	e.owner = pid
+	e.pos = p
+	e.hp = e.max_hp
+	e.anchor = p
+	e.goal = p
+	e.slot = p
+	e.face = (Vector2(N, N) * 0.5 - p).angle()
+	e.seen = 1 << pid
+	ents[e.id] = e
+	return e
+
+func _add_building(pid: int, type: String, cell: Vector2i, state: int) -> Ent:
+	var e := Ent.new().setup(type)
+	e.id = next_id
+	next_id += 1
+	e.owner = pid
+	e.cell = cell
+	e.pos = Vector2(cell) + Vector2.ONE * e.radius
+	e.state = state
+	e.seen = 1 << pid
+	e.hp = e.max_hp if state == Ent.READY else e.max_hp * 0.1
+	e.rally = e.pos
+	ents[e.id] = e
+	if state >= Ent.DEPLOY:
+		_set_solid(e, true)
+	if e.def.get("thermal", false):
+		for h in heat:
+			if h.pos.distance_to(e.pos) < 1.5:
+				h.b = e.id
+	return e
+
+func _set_solid(e: Ent, on: bool) -> void:
+	var s := int(e.def.size)
+	for y in range(e.cell.y, e.cell.y + s):
+		for x in range(e.cell.x, e.cell.x + s):
+			block[y * N + x] = 1 if on else base_block[y * N + x]
+			astar.set_point_solid(Vector2i(x, y), block[y * N + x] != 0)
+
+func _bury() -> void:
+	for e: Ent in ents.values():
+		if e.hp > 0.0:
+			continue
+		if not e.is_unit:
+			if e.state >= Ent.DEPLOY:
+				_set_solid(e, false)
+			for h in heat:
+				if h.b == e.id:
+					h.b = 0
+		players[e.owner].lost += 1
+		ents.erase(e.id)
+		_emit("die", {"id": e.id, "type": e.type, "pos": e.pos, "owner": e.owner, "seen": e.seen})
+	var left := 0
+	var last := -1
+	for i in players.size():
+		var p := players[i]
+		if not p.alive:
+			continue
+		var any := false
+		for e: Ent in ents.values():
+			if e.owner == i and (e.is_unit or e.state != Ent.PLAN):
+				any = true
+				break
+		if not any:
+			p.alive = false
+			_emit("out", {"owner": i})
+			continue
+		left += 1
+		last = i
+	if left <= 1:
+		winner = last if last >= 0 else 0
+		_emit("win", {"owner": winner})
+
+# ---------------------------------------------------------------- orders
+
+## Returns "" or the key of the reason why it cannot be done.
+func command(pid: int, c: Dictionary) -> String:
+	if pid < 0 or pid >= players.size() or not players[pid].alive or winner >= 0:
+		return "err_no"
+	match c.c:
+		"move", "amove": return _c_go(pid, c)
+		"stop":
+			for u in _mine_units(pid, c.ids):
+				_clear(u)
+			return ""
+		"attack": return _c_attack(pid, c)
+		"mine": return _c_mine(pid, c)
+		"build": return _c_build(pid, c)
+		"resume": return _c_resume(pid, c)
+		"train": return _c_train(pid, c)
+		"untrain": return _c_untrain(pid, c)
+		"cancel": return _c_cancel(pid, c)
+		"rally":
+			var b := ent(c.b)
+			if b == null or b.owner != pid or not b.def.has("makes"):
+				return "err_no"
+			b.rally = Vector2(c.x, c.y)
+			b.rally_on = true
+			b.rally_rid = c.get("r", -1)
+			return ""
+		"tunnel": return _c_tunnel(pid, c)
+	return "err_no"
+
+func _mine_units(pid: int, ids: Array) -> Array[Ent]:
+	var out: Array[Ent] = []
+	for i: int in ids:
+		var e := ent(i)
+		if e != null and e.is_unit and e.owner == pid and not e.inside:
+			out.append(e)
+	return out
+
+func _clear(u: Ent) -> void:
+	_leave_field(u)
+	u.ord = Ent.IDLE
+	u.tid = 0
+	u.foe = 0
+	u.path.clear()
+	u.want_path = false
+	u.anchor = u.pos
+	u.stuck = 0.0
+	u.tries = 0
+	u.job = -1
+
+func _leave_field(u: Ent) -> void:
+	if u.rid >= 0:
+		res[u.rid].n -= 1
+		u.rid = -1
+	u.mstate = 0
+
+func _go(u: Ent, goal: Vector2, slot: Vector2) -> void:
+	u.goal = goal
+	u.slot = slot
+	u.path.clear()
+	u.pi = 0
+	u.tries = 0
+	u.stuck = 0.0
+	_ask_path(u)
+
+func _ask_path(u: Ent) -> void:
+	if not u.want_path:
+		u.want_path = true
+		_path_queue.append(u.id)
+
+func _c_go(pid: int, c: Dictionary) -> String:
+	var us := _mine_units(pid, c.ids)
+	if us.is_empty():
+		return "err_no"
+	var g := _free_near(Vector2(clampf(c.x, 1, N - 1.01), clampf(c.y, 1, N - 1.01)))
+	var slots := _slots(g, us)
+	for i in us.size():
+		_clear(us[i])
+		us[i].ord = Ent.AMOVE if c.c == "amove" and us[i].armed() else Ent.MOVE
+		us[i].dest = g
+		us[i].place = slots[i]
+		_go(us[i], g, slots[i])
+	return ""
+
+## Places around the goal: nearest places go to the units that are already on that side.
+func _slots(g: Vector2, us: Array[Ent]) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	out.resize(us.size())
+	if us.size() == 1:
+		out[0] = g
+		return out
+	var gap := 0.0
+	for u in us:
+		gap = maxf(gap, u.radius)
+	gap = gap * 2.0 + 0.25
+	var free := PackedVector2Array()
+	var ring := 0
+	while free.size() < us.size() and ring < 14:
+		for y in range(-ring, ring + 1):
+			for x in range(-ring, ring + 1):
+				if maxi(absi(x), absi(y)) != ring:
+					continue
+				var p := g + Vector2(x + (0.5 if y & 1 else 0.0), y * 0.88) * gap
+				if not blocked_at(p) and (ring == 0 or clear_line(g, p)):
+					free.append(p)
+		ring += 1
+	while free.size() < us.size():
+		free.append(g)
+	var from := Vector2.ZERO
+	for u in us:
+		from += u.pos
+	from /= us.size()
+	var dir := (g - from).normalized()
+	var order := range(us.size())
+	order.sort_custom(func(a: int, b: int) -> bool: return (us[a].pos - from).dot(dir) > (us[b].pos - from).dot(dir))
+	var places := range(us.size())
+	places.sort_custom(func(a: int, b: int) -> bool: return (free[a] - g).dot(dir) > (free[b] - g).dot(dir))
+	for i in us.size():
+		out[order[i]] = free[places[i]]
+	return out
+
+func _c_attack(pid: int, c: Dictionary) -> String:
+	var t := ent(c.t)
+	if t == null or t.owner == pid or not (t.seen & (1 << pid)):
+		return "err_no"
+	for u in _mine_units(pid, c.ids):
+		_clear(u)
+		if u.armed():
+			u.ord = Ent.ATTACK
+			u.tid = t.id
+		else:
+			u.ord = Ent.MOVE
+			_go(u, _free_near(t.pos), _free_near(t.pos))
+	return ""
+
+func _c_mine(pid: int, c: Dictionary) -> String:
+	if c.r < 0 or c.r >= res.size() or res[c.r].amount <= 0:
+		return "err_no"
+	var left: Array[Ent] = []
+	for u in _mine_units(pid, c.ids):
+		if u.worker():
+			_clear(u)
+			_mine(u, c.r)
+		else:
+			left.append(u)
+	if left.size() > 0:
+		return _c_go(pid, {"c": "move", "ids": left.map(func(u: Ent) -> int: return u.id), "x": res[c.r].pos.x, "y": res[c.r].pos.y})
+	return ""
+
+func _mine(u: Ent, r: int) -> void:
+	_leave_field(u)
+	# too many hands on one field: take the neighbour of the same kind
+	if res[r].n >= Defs.rules.mining.slots:
+		var o := _other_field(res[r].pos, res[r].type)
+		if o >= 0:
+			r = o
+	u.ord = Ent.MINE
+	u.rid = r
+	res[r].n += 1
+	u.mstate = 2 if u.carry > 0 and u.ckind == res[r].type else 0
+	u.path.clear()
+	u.stuck = 0.0
+	u.tries = 0
+
+func _other_field(p: Vector2, type: String, r := 14.0) -> int:
+	var best := -1
+	var bd := r
+	for i in res.size():
+		if res[i].type == type and res[i].amount > 0 and res[i].n < Defs.rules.mining.slots and res[i].pos.distance_to(p) < bd:
+			bd = res[i].pos.distance_to(p)
+			best = i
+	return best
+
+func near_fields(p: Vector2, r: float) -> Array[int]:
+	var out: Array[int] = []
+	for i in res.size():
+		if res[i].amount > 0 and res[i].pos.distance_to(p) < r:
+			out.append(i)
+	return out
+
+## Why a building cannot stand there: "" when it can.
+func can_place(pid: int, type: String, cell: Vector2i) -> String:
+	var d: Dictionary = Defs.buildings[type]
+	var s := int(d.size)
+	var c := Vector2(cell) + Vector2.ONE * s * 0.5
+	for y in range(cell.y, cell.y + s):
+		for x in range(cell.x, cell.x + s):
+			if blocked(x, y):
+				return "err_place"
+			if exp[pid][y * N + x] == 0:
+				return "err_dark"
+	var hot := false
+	for h in heat:
+		var on: bool = absf(h.pos.x - c.x) < s * 0.5 + 0.5 and absf(h.pos.y - c.y) < s * 0.5 + 0.5
+		if d.get("thermal", false):
+			hot = hot or (h.pos.distance_to(c) < 1.0 and h.b == 0)
+		elif on:
+			return "err_place"
+	if d.get("thermal", false) and not hot:
+		return "err_heat"
+	var gap: float = Defs.rules.build.resource_gap
+	for r in res:
+		if r.amount > 0 and maxf(absf(r.pos.x - c.x), absf(r.pos.y - c.y)) < s * 0.5 + gap:
+			return "err_place"
+	var near := false
+	var reach: float = Defs.rules.drop.near
+	for e: Ent in ents.values():
+		if e.is_unit:
+			continue
+		if e.state < Ent.DEPLOY and e.owner == pid and absf(e.pos.x - c.x) < e.radius + s * 0.5 and absf(e.pos.y - c.y) < e.radius + s * 0.5:
+			return "err_place"
+		if e.owner == pid and e.state == Ent.READY and maxf(absf(e.pos.x - c.x), absf(e.pos.y - c.y)) < e.radius + s * 0.5 + reach:
+			near = true
+	if Defs.faction(players[pid].faction).build_mode == "drop" and not near:
+		return "err_near"
+	return ""
+
+func has_ready(pid: int, type: String) -> bool:
+	for e: Ent in ents.values():
+		if e.owner == pid and e.type == type and e.state == Ent.READY and not e.is_unit:
+			return true
+	return false
+
+## Money, energy and technology; used by the build menu and by command().
+func can_afford(pid: int, type: String) -> String:
+	var d := Defs.of(type)
+	var p := players[pid]
+	for r: String in d.get("requires", []):
+		if not has_ready(pid, r):
+			return "err_tech"
+	if p.iron < d.iron:
+		return "err_iron"
+	if p.ice < d.ice:
+		return "err_ice"
+	var need := int(d.energy) if Defs.units.has(type) else -int(d.energy)
+	if need > 0 and p.used + need > p.cap:
+		return "err_energy"
+	return ""
+
+func _pay(pid: int, type: String, k := -1.0) -> void:
+	var d := Defs.of(type)
+	players[pid].iron += d.iron * k
+	players[pid].ice += d.ice * k
+
+func _c_build(pid: int, c: Dictionary) -> String:
+	var f := Defs.faction(players[pid].faction)
+	if not f.builds.has(c.type):
+		return "err_no"
+	var why := can_afford(pid, c.type)
+	if why == "":
+		why = can_place(pid, c.type, Vector2i(c.x, c.y))
+	if why != "":
+		return why
+	if Defs.buildings[c.type].get("tunnel", false):
+		var n := 0
+		for e: Ent in ents.values():
+			if e.owner == pid and e.type == c.type:
+				n += 1
+		if n >= Defs.rules.tunnel.max:
+			return "err_tunnels"
+	if f.build_mode == "drop":
+		_pay(pid, c.type)
+		var b := _add_building(pid, c.type, Vector2i(c.x, c.y), Ent.DROP)
+		b.t = b.def.time
+		_emit("drop", {"id": b.id, "owner": pid, "pos": b.pos})
+		return ""
+	var u := _builder(pid, c.get("ids", []), Vector2(c.x, c.y))
+	if u == null:
+		return "err_worker"
+	_pay(pid, c.type)
+	var b := _add_building(pid, c.type, Vector2i(c.x, c.y), Ent.PLAN)
+	_dig(u, b)
+	return ""
+
+func _builder(pid: int, ids: Array, p: Vector2) -> Ent:
+	var best: Ent = null
+	var bd := INF
+	for pass_ in 2:
+		for e: Ent in (_mine_units(pid, ids) if pass_ == 0 else ents.values()):
+			if e.owner != pid or not e.worker() or e.inside or (pass_ == 1 and e.ord == Ent.BUILD):
+				continue
+			var d := e.pos.distance_to(p) + (6.0 if e.carry > 0 else 0.0)
+			if d < bd:
+				bd = d
+				best = e
+		if best != null:
+			break
+	return best
+
+func _dig(u: Ent, b: Ent) -> void:
+	var job := u.rid if u.rid >= 0 else u.job
+	_clear(u)
+	u.job = job
+	u.ord = Ent.BUILD
+	u.tid = b.id
+	_go(u, _beside(b, u.pos), _beside(b, u.pos))
+
+func _c_resume(pid: int, c: Dictionary) -> String:
+	var b := ent(c.b)
+	if b == null or b.owner != pid or not (b.state == Ent.PLAN or b.state == Ent.DIG):
+		return "err_no"
+	var u := _builder(pid, c.ids, b.pos)
+	if u == null:
+		return "err_worker"
+	_dig(u, b)
+	return ""
+
+func _c_cancel(pid: int, c: Dictionary) -> String:
+	var b := ent(c.b)
+	if b == null or b.is_unit or b.owner != pid or b.state == Ent.READY or b.state == Ent.DEPLOY:
+		return "err_no"
+	_pay(pid, b.type, 1.0 if b.state == Ent.PLAN else float(Defs.rules.cancel_refund))
+	b.hp = 0.0
+	return ""
+
+func _c_train(pid: int, c: Dictionary) -> String:
+	var b := ent(c.b)
+	if b == null or b.owner != pid or b.state != Ent.READY or not b.def.get("makes", []).has(c.u):
+		return "err_no"
+	if b.queue.size() >= Defs.rules.queue_max:
+		return "err_queue"
+	var why := can_afford(pid, c.u)
+	if why != "":
+		return why
+	_pay(pid, c.u)
+	b.queue.append(c.u)
+	_energy()
+	return ""
+
+func _c_untrain(pid: int, c: Dictionary) -> String:
+	var b := ent(c.b)
+	if b == null or b.owner != pid or b.queue.is_empty():
+		return "err_no"
+	var u: String = b.queue.pop_back()
+	_pay(pid, u, 1.0)
+	if b.queue.is_empty():
+		b.qt = 0.0
+	_energy()
+	return ""
+
+func _c_tunnel(pid: int, c: Dictionary) -> String:
+	var b := ent(c.b)
+	if b == null or b.owner != pid or not b.def.get("tunnel", false) or b.state != Ent.READY:
+		return "err_no"
+	var us := _mine_units(pid, c.ids)
+	for u in us:
+		_clear(u)
+		var way := tunnel_entry(u.pos, b)
+		if way == null:
+			u.ord = Ent.MOVE
+			_go(u, _beside(b, u.pos), _beside(b, u.pos))
+		else:
+			u.ord = Ent.TUNNEL
+			u.tid = b.id
+			u.rid = -1
+			u.job = way.id
+			_go(u, _beside(way, u.pos), _beside(way, u.pos))
+	return ""
+
+## The entrance that brings a unit to this exit sooner than walking, or null.
+func tunnel_entry(p: Vector2, exit: Ent) -> Ent:
+	var best: Ent = null
+	var bd := p.distance_to(exit.pos)
+	for e: Ent in ents.values():
+		if e.owner == exit.owner and e.id != exit.id and e.state == Ent.READY and not e.is_unit and e.def.get("tunnel", false):
+			var d := p.distance_to(e.pos) + e.pos.distance_to(exit.pos) * float(Defs.rules.tunnel.time_factor)
+			if d < bd:
+				bd = d
+				best = e
+	return best
+
+# ---------------------------------------------------------------- buildings
+
+func _building(b: Ent) -> void:
+	if b.hp <= 0.0:
+		return
+	match b.state:
+		Ent.DROP:
+			b.t -= DT
+			if b.t <= 0.0:
+				if can_land(b):
+					b.state = Ent.DEPLOY
+					b.t = Defs.rules.drop.deploy_seconds
+					b.hp = b.max_hp
+					_set_solid(b, true)
+					_emit("land", {"id": b.id, "pos": b.pos, "owner": b.owner, "size": b.def.size})
+				else:                                        # somebody dug in there meanwhile
+					_pay(b.owner, b.type, 1.0)
+					b.hp = 0.0
+			return
+		Ent.DEPLOY:
+			b.t -= DT
+			if b.t <= 0.0:
+				_finish(b)
+			return
+		Ent.READY:
+			pass
+		_:
+			return
+	var low := low_energy(b.owner)
+	if not b.queue.is_empty():
+		var u: String = b.queue[0]
+		b.qt += DT * (float(Defs.rules.low_energy_speed) if low else 1.0)
+		if b.qt >= Defs.units[u].time:
+			b.qt = 0.0
+			b.queue.pop_front()
+			_born(b, u)
+	if b.armed() and not low:
+		_shoot_from_place(b)
+
+func can_land(b: Ent) -> bool:
+	var s := int(b.def.size)
+	for y in range(b.cell.y, b.cell.y + s):
+		for x in range(b.cell.x, b.cell.x + s):
+			if blocked(x, y):
+				return false
+	return true
+
+func _finish(b: Ent) -> void:
+	b.state = Ent.READY
+	b.hp = maxf(b.hp, 1.0)
+	_emit("built", {"id": b.id, "type": b.type, "pos": b.pos, "owner": b.owner})
+
+func _born(b: Ent, type: String) -> void:
+	var to := b.rally if b.rally_on else b.pos + (Vector2(N, N) * 0.5 - b.pos).normalized() * 6.0
+	var u := _add_unit(b.owner, type, _beside(b, to))
+	players[b.owner].made = players[b.owner].get("made", 0) + 1
+	_emit("born", {"id": u.id, "type": type, "pos": u.pos, "owner": u.owner})
+	if u.worker():
+		var r := b.rally_rid if b.rally_on else auto_field(b.owner, b.pos)
+		if r >= 0 and res[r].amount > 0:
+			_mine(u, r)
+			return
+	if b.rally_on:
+		u.ord = Ent.AMOVE if u.fighter() else Ent.MOVE
+		_go(u, _free_near(b.rally), _free_near(b.rally + Vector2(rng.randf_range(-1.6, 1.6), rng.randf_range(-1.6, 1.6))))
+
+## A field for a worker without orders: twice as many hands on iron as on ice.
+func auto_field(pid: int, p: Vector2) -> int:
+	var best := -1
+	var bs := INF
+	for i in near_fields(p, 13.0):
+		if res[i].n >= Defs.rules.mining.slots:
+			continue
+		var s: float = res[i].n * (1.0 if res[i].type == "iron" else 1.4) + res[i].pos.distance_to(p) * 0.05
+		if s < bs:
+			bs = s
+			best = i
+	return best
+
+func _shoot_from_place(b: Ent) -> void:
+	b.cd -= DT
+	var t := ent(b.foe)
+	if t == null or not _can_hit(b, t) or t.dist_to(b.pos) > b.def.range + b.radius:
+		b.foe = 0
+		if tick % 3 == b.id % 3:
+			t = _pick(b, b.def.range + b.radius)
+			b.foe = t.id if t != null else 0
+		else:
+			t = null
+	if t != null:
+		b.face = (t.pos - b.pos).angle()
+		if b.cd <= 0.0:
+			_fire(b, t)
+
+# ---------------------------------------------------------------- units
+
+func _unit(u: Ent) -> void:
+	if u.inside:
+		_in_tunnel(u)
+		return
+	u.cd -= DT
+	var was := u.pos
+	u.moving = false
+	match u.ord:
+		Ent.IDLE: _idle(u)
+		Ent.MOVE:
+			if _walk(u):
+				_clear(u)
+		Ent.AMOVE:
+			if not _fight(u, true) and _walk(u):
+				_clear(u)
+		Ent.ATTACK: _attack(u)
+		Ent.MINE: _mining(u)
+		Ent.BUILD: _building_work(u)
+		Ent.TUNNEL: _to_tunnel(u)
+	if u.pos.distance_squared_to(was) > 0.0004:
+		u.still = 0.0
+	else:
+		u.still += DT
+
+func _idle(u: Ent) -> void:
+	if not u.fighter():
+		return
+	if _fight(u, false):
+		return
+	if u.pos.distance_to(u.anchor) > 1.5:                   # back to the post after a chase
+		if u.path.is_empty() and not u.want_path:
+			_go(u, u.anchor, u.anchor)
+		if _walk(u):
+			u.path.clear()
+			u.anchor = u.pos
+
+## Chooses a target by itself, comes closer and shoots. False when there is nobody to fight.
+func _fight(u: Ent, on_move: bool) -> bool:
+	var t := ent(u.foe)
+	if t != null and (not _can_hit(u, t) or t.pos.distance_to(u.anchor) > Defs.rules.combat.leash + u.def.range + t.radius):
+		t = null
+	if t == null or (tick % 10 == u.id % 10 and not t.fighter()):
+		if t == null:
+			if u.foe != 0:
+				u.foe = 0
+				u.path.clear()
+				if on_move:                                 # and goes on to where it was sent
+					_go(u, u.dest, u.place)
+			if on_move:
+				u.anchor = u.pos
+		if tick % 3 == u.id % 3:
+			var better := _pick(u, minf(u.def.sight, u.def.range + 3.0))
+			if better != null and better != t:
+				t = better
+				u.foe = t.id
+				u.path.clear()
+	if t == null:
+		return false
+	_engage(u, t)
+	return true
+
+func _attack(u: Ent) -> void:
+	var t := ent(u.tid)
+	if t == null or not _can_hit(u, t):
+		var amove := t == null or t.hp <= 0.0
+		var p := u.pos
+		_clear(u)
+		if amove:
+			u.anchor = p
+		return
+	_engage(u, t)
+
+func _engage(u: Ent, t: Ent) -> void:
+	var gap := t.dist_to(u.pos) - u.radius
+	if gap <= u.def.range:
+		u.path.clear()
+		u.want_path = false
+		u.face = rotate_toward(u.face, (t.pos - u.pos).angle(), 1.2)
+		if u.cd <= 0.0:
+			_fire(u, t)
+		return
+	# come closer; the way is refreshed when the target has moved
+	var to := t.pos if t.is_unit else _beside(t, u.pos)
+	if u.path.is_empty() or (tick - u.path_at > 8 and u.goal.distance_to(to) > 1.5):
+		u.goal = to
+		u.slot = to
+		_ask_path(u)
+	_walk(u)
+
+func _can_hit(a: Ent, t: Ent) -> bool:
+	return t.hp > 0.0 and t.owner != a.owner and t.solid() and (t.seen & (1 << a.owner)) != 0
+
+func _pick(a: Ent, r: float) -> Ent:
+	var best: Ent = null
+	var bs := INF
+	for t in around(a.pos, r + (a.radius if a.is_unit else 0.0)):
+		if t.owner == a.owner or not _can_hit(a, t):
+			continue
+		var s := t.dist_to(a.pos)
+		if t.is_unit:
+			s += 0.0 if t.fighter() else 4.0
+		else:
+			s += 1.0 if t.armed() else 14.0
+		if a.is_unit and t.pos.distance_to(a.anchor) > Defs.rules.combat.leash + a.def.range + t.radius:
+			continue
+		if s < bs:
+			bs = s
+			best = t
+	return best
+
+func _fire(a: Ent, t: Ent) -> void:
+	a.cd = a.def.cooldown
+	a.shot_at = time
+	var dmg: float = a.def.dps * a.def.cooldown
+	var bonus: Dictionary = a.def.get("bonus", {})
+	for tag: String in bonus:
+		if t.has_tag(tag):
+			dmg *= bonus[tag]
+	t.hp -= dmg
+	_emit("shot", {"a": a.id, "type": a.type, "from": a.pos, "to": t.pos, "t": t.id, "seen": a.seen | t.seen, "owner": a.owner})
+	var p := players[t.owner]
+	if time - p.hit_at > 8.0:
+		_emit("alarm", {"owner": t.owner, "pos": t.pos, "base": not t.is_unit or t.worker()})
+	p.hit_at = time
+	if t.hp <= 0.0:
+		players[a.owner].killed += 1
+		return
+	# neighbours that stand idle come to help, if they see the shooter
+	if tick % 3 == t.id % 3 or t.foe == 0:
+		for f in around(t.pos, Defs.rules.combat.help_radius):
+			if f.owner == t.owner and f.is_unit and f.ord == Ent.IDLE and f.foe == 0 and f.fighter() and _can_hit(f, a):
+				if a.pos.distance_to(f.anchor) <= Defs.rules.combat.leash + f.def.range + a.radius:
+					f.foe = a.id
+
+# ---- digging
+
+func _building_work(u: Ent) -> void:
+	var b := ent(u.tid)
+	if b == null or b.hp <= 0.0 or b.state == Ent.READY:
+		_back_to_job(u)
+		return
+	if b.dist_to(u.pos) - u.radius > Defs.rules.build.worker_reach:
+		if _walk(u) and b.dist_to(u.pos) - u.radius > Defs.rules.build.worker_reach:
+			_go(u, _beside(b, u.pos), _beside(b, u.pos))
+		return
+	u.path.clear()
+	u.face = (b.pos - u.pos).angle()
+	if b.state == Ent.PLAN:
+		if not can_land(b):
+			_pay(b.owner, b.type, 1.0)
+			b.hp = 0.0
+			return
+		b.state = Ent.DIG
+		_set_solid(b, true)
+		_emit("dig", {"id": b.id, "pos": b.pos, "owner": b.owner, "seen": b.seen})
+	b.t += DT
+	b.hp = minf(b.hp + b.max_hp * 0.9 * DT / b.def.time, b.max_hp)
+	if b.t >= b.def.time:
+		_finish(b)
+		_back_to_job(u)
+
+func _back_to_job(u: Ent) -> void:
+	var r := u.job
+	_clear(u)
+	if r >= 0 and res[r].amount > 0:
+		_mine(u, r)
+	elif u.worker():
+		r = auto_field(u.owner, u.pos)
+		if r >= 0:
+			_mine(u, r)
+
+# ---- mining
+
+func _mining(u: Ent) -> void:
+	if u.rid < 0:
+		_clear(u)
+		return
+	var f := res[u.rid]
+	if u.mstate == 2:
+		var d := _depot(u)
+		if d == null:
+			return
+		if d.dist_to(u.pos) - u.radius <= 0.7:
+			var p := players[u.owner]
+			p[u.ckind] += u.carry * float(p.income)
+			p.mined += u.carry * float(p.income)
+			u.carry = 0
+			u.mstate = 0
+			u.path.clear()
+		else:
+			_go_to(u, _beside(d, u.pos))
+		return
+	if f.amount <= 0.0:
+		var o := _other_field(f.pos, f.type)
+		if o < 0:
+			o = auto_field(u.owner, u.pos)
+		if o < 0:
+			if u.carry > 0:
+				u.mstate = 2
+				return
+			_clear(u)
+		else:
+			_mine(u, o)
+		return
+	if u.mstate == 0:
+		var spot: Vector2 = f.pos + Vector2.from_angle(u.id * 2.4) * 1.5
+		if u.pos.distance_to(f.pos) < 2.1:
+			u.mstate = 1
+			u.mt = 0.0
+			u.path.clear()
+		else:
+			_go_to(u, spot)
+	else:
+		u.face = (f.pos - u.pos).angle()
+		u.mt += DT
+		if u.mt >= Defs.rules.mining.seconds:
+			u.carry = mini(int(Defs.rules.mining.load), int(f.amount))
+			u.ckind = f.type
+			f.amount -= u.carry
+			u.mstate = 2
+			if f.amount <= 0.0:
+				_emit("empty", {"r": u.rid})
+
+func _go_to(u: Ent, p: Vector2) -> void:
+	if u.goal.distance_to(p) > 1.0 or (u.path.is_empty() and not u.want_path):
+		_go(u, p, p)
+	_walk(u)
+
+func _depot(u: Ent) -> Ent:
+	var best: Ent = null
+	var bd := INF
+	for e: Ent in ents.values():
+		if not e.is_unit and e.owner == u.owner and e.state == Ent.READY and e.def.get("depot", false):
+			var d := e.dist_to(u.pos)
+			if d < bd:
+				bd = d
+				best = e
+	return best
+
+# ---- tunnels
+
+func _to_tunnel(u: Ent) -> void:
+	var exit := ent(u.tid)
+	var way := ent(u.job)
+	if exit == null or way == null:
+		_clear(u)
+		return
+	if way.dist_to(u.pos) - u.radius <= 0.8:
+		u.inside = true
+		u.path.clear()
+		u.want_path = false
+		var span := way.pos.distance_to(exit.pos) / float(u.def.speed) * float(Defs.rules.tunnel.time_factor)
+		u.out_at = maxf(time + span, exit.gate + float(Defs.rules.tunnel.load_gap))
+		exit.gate = u.out_at
+		_emit("tunnel", {"pos": way.pos, "seen": u.seen})
+	elif _walk(u):
+		_go(u, _beside(way, u.pos), _beside(way, u.pos))
+
+func _in_tunnel(u: Ent) -> void:
+	if time < u.out_at:
+		return
+	var exit := ent(u.tid)
+	var at := u.pos
+	if exit != null:
+		at = _beside(exit, exit.pos + Vector2.from_angle(u.id * 2.4) * 4.0)
+	else:                                                       # the exit is destroyed: come out of the nearest one left
+		var bd := INF
+		for e: Ent in ents.values():
+			if e.owner == u.owner and not e.is_unit and e.def.get("tunnel", false) and e.state == Ent.READY and e.pos.distance_to(u.pos) < bd:
+				bd = e.pos.distance_to(u.pos)
+				at = _beside(e, e.pos + Vector2.from_angle(u.id * 2.4) * 4.0)
+	u.pos = at
+	u.inside = false
+	_clear(u)
+	_emit("tunnel", {"pos": at, "seen": 1 << u.owner})
+
+# ---------------------------------------------------------------- ways
+
+## The free cell next to a building that is nearest to p.
+func _beside(b: Ent, p: Vector2) -> Vector2:
+	var best := b.pos
+	var bd := INF
+	var s := int(b.def.size)
+	for ring in range(1, 5):
+		for y in range(b.cell.y - ring, b.cell.y + s + ring):
+			for x in range(b.cell.x - ring, b.cell.x + s + ring):
+				if x > b.cell.x - ring and x < b.cell.x + s + ring - 1 and y > b.cell.y - ring and y < b.cell.y + s + ring - 1:
+					continue
+				if blocked(x, y):
+					continue
+				var q := Vector2(x + 0.5, y + 0.5)
+				var d := q.distance_squared_to(p)
+				if d < bd:
+					bd = d
+					best = q
+		if bd < INF:
+			break
+	return best
+
+func _free_near(p: Vector2) -> Vector2:
+	if not blocked_at(p):
+		return p
+	var c := Vector2i(p.floor())
+	for ring in range(1, 30):
+		var best := p
+		var bd := INF
+		for y in range(-ring, ring + 1):
+			for x in range(-ring, ring + 1):
+				if maxi(absi(x), absi(y)) != ring or blocked(c.x + x, c.y + y):
+					continue
+				var q := Vector2(c.x + x + 0.5, c.y + y + 0.5)
+				if q.distance_squared_to(p) < bd:
+					bd = q.distance_squared_to(p)
+					best = q
+		if bd < INF:
+			return best
+	return p
+
+## Nothing solid between two points for a body 0.7 cells wide.
+func clear_line(a: Vector2, b: Vector2) -> bool:
+	var d := b - a
+	var l := d.length()
+	if l < 0.01:
+		return true
+	var n := int(l * 2.0) + 1
+	var st := d / n
+	var side := Vector2(-d.y, d.x) / l * 0.35
+	for i in range(1, n + 1):
+		var p := a + st * i
+		if blocked_at(p + side) or blocked_at(p - side):
+			return false
+	return true
+
+func _paths() -> void:
+	var n := 0
+	while n < PATHS_PER_TICK and not _path_queue.is_empty():
+		var u := ent(_path_queue.pop_front())
+		if u == null or not u.want_path or u.inside:
+			continue
+		u.want_path = false
+		u.path_at = tick
+		u.pi = 0
+		if clear_line(u.pos, u.slot):
+			u.path = PackedVector2Array([u.slot])
+			continue
+		# neighbours with the same goal share one way
+		var key := Vector4i(int(u.pos.x) / 5, int(u.pos.y) / 5, int(u.goal.x), int(u.goal.y))
+		var way: PackedVector2Array = _path_cache.get(key, PackedVector2Array())
+		if way.is_empty() or not clear_line(u.pos, way[0]):
+			way = _find(u.pos, u.goal)
+			_path_cache[key] = way
+			n += 1
+		u.path = way.duplicate()
+		if u.path.is_empty():
+			u.path = PackedVector2Array([u.slot])
+		elif u.slot != u.goal and clear_line(u.path[-1], u.slot):
+			u.path.append(u.slot)
+
+func _find(a: Vector2, b: Vector2) -> PackedVector2Array:
+	var from := Vector2i(_free_near(a).floor())
+	var to := Vector2i(_free_near(b).floor())
+	var raw := astar.get_point_path(from, to, true)
+	var out := PackedVector2Array()
+	if raw.is_empty():
+		return out
+	raw[-1] = b if not blocked_at(b) and raw[-1].distance_to(b) < 1.5 else raw[-1]
+	var at := a
+	var i := 0
+	while i < raw.size() - 1:                                # pull the string tight
+		var j := mini(i + 1, raw.size() - 1)
+		var stride := 8
+		while stride > 0:
+			while j + stride < raw.size() and clear_line(at, raw[j + stride]):
+				j += stride
+			stride /= 2
+		out.append(raw[j])
+		at = raw[j]
+		i = j
+	if out.is_empty():
+		out.append(raw[-1])
+	return out
+
+## One tick of the way. True when it is over.
+func _walk(u: Ent) -> bool:
+	var to := u.slot
+	if u.path.is_empty():
+		if u.want_path:
+			if not clear_line(u.pos, u.pos + (u.slot - u.pos).limit_length(2.0)):
+				return false                                       # waits a tick or two for the way
+		else:
+			_ask_path(u)
+			return false
+	else:
+		if u.pi < u.path.size() - 1 and (u.pos.distance_to(u.path[u.pi]) < 0.6 or (tick + u.id) % 3 == 0 and clear_line(u.pos, u.path[u.pi + 1])):
+			u.pi += 1
+		to = u.path[u.pi]
+	var d := to - u.pos
+	var l := d.length()
+	var last := u.path.is_empty() or u.pi >= u.path.size() - 1
+	if last and l < 0.15:
+		return true
+	var stepl := minf(float(u.def.speed) * DT, l)
+	var gone := u.pos.distance_to(u.last)                   # with what the neighbours have pushed back
+	u.last = u.pos
+	u.moving = true
+	if l > 0.001:
+		_shift(u, d / l * stepl)
+		u.face = rotate_toward(u.face, d.angle(), 0.9)
+	# stands against a crowd or a corner
+	if gone < stepl * 0.35:
+		u.stuck += DT
+	else:
+		u.stuck = maxf(u.stuck - DT * 0.5, 0.0)
+	if u.stuck > 0.6:
+		u.stuck = 0.0
+		u.tries += 1
+		if last and l < 2.5 or u.tries > 6:
+			return true
+		_ask_path(u)
+	return false
+
+func _shift(u: Ent, d: Vector2) -> void:
+	var p := u.pos + d
+	if not blocked_at(p):
+		u.pos = p
+	elif blocked_at(u.pos):                                 # a building has landed on it
+		u.pos = u.pos.move_toward(_free_near(u.pos), 0.5)
+	elif not blocked_at(Vector2(p.x, u.pos.y)):
+		u.pos.x = p.x
+	elif not blocked_at(Vector2(u.pos.x, p.y)):
+		u.pos.y = p.y
+
+func _push_apart() -> void:
+	_rehash()
+	var near := {}                                          # own small cells of 2: only real neighbours are compared
+	var walkers: Array[Ent] = []
+	for u: Ent in ents.values():
+		if not u.is_unit or u.inside or u.hp <= 0.0:
+			continue
+		walkers.append(u)
+		if u.solid():
+			var k := (int(u.pos.y) >> 1) * 1024 + (int(u.pos.x) >> 1)
+			if near.has(k): near[k].append(u)
+			else: near[k] = [u]
+	for u: Ent in walkers:
+		if blocked_at(u.pos):
+			u.pos = u.pos.move_toward(_free_near(u.pos), 0.6)
+			continue
+		var push := Vector2.ZERO
+		var k0 := (int(u.pos.y) >> 1) * 1024 + (int(u.pos.x) >> 1)
+		var ur := u.radius
+		for ky: int in [-1024, 0, 1024]:
+			for kx: int in [-1, 0, 1]:
+				if not near.has(k0 + ky + kx):
+					continue
+				for o: Ent in near[k0 + ky + kx]:
+					if o == u:
+						continue
+					var r := ur + o.radius
+					var d := u.pos - o.pos
+					var l2 := d.length_squared()
+					if l2 >= r * r:
+						continue
+					if u.ord == Ent.MINE and o.ord == Ent.MINE and o.owner == u.owner:
+						continue                                  # miners pass through each other
+					var l := sqrt(l2)
+					if l < 0.01:
+						d = Vector2.from_angle(u.id * 2.4)
+						l = 0.01
+					else:
+						d /= l
+					var w := 0.5
+					if u.moving != o.moving:                    # who stands gives way to who walks, but not in a fight
+						w = 0.25 if u.moving else 0.75
+						if time - u.shot_at < 1.5 and not u.moving:
+							w = 0.2
+					push += d * (r - l) * w
+					if u.moving and not o.moving:
+						push += Vector2(-d.y, d.x) * (r - l) * 0.5  # and flows around
+		if push != Vector2.ZERO:
+			_shift(u, push.limit_length(0.35))
+
+# ---------------------------------------------------------------- fog
+
+static func _stamp(r: int) -> Array:
+	if not _stamps.has(r):
+		var s := r * 2 + 1
+		var src := Image.create(s, s, false, Image.FORMAT_L8)
+		src.fill(Color.WHITE)
+		var mask := Image.create(s, s, false, Image.FORMAT_LA8)
+		for y in s:
+			for x in s:
+				mask.set_pixel(x, y, Color(1, 1, 1, 1.0 if Vector2(x - r, y - r).length() <= r + 0.3 else 0.0))
+		_stamps[r] = [src, mask, Rect2i(0, 0, s, s)]
+	return _stamps[r]
+
+func _see(pid: int) -> void:
+	if players[pid].faction == "":
+		return
+	var f := fog[pid]
+	f.fill(Color.BLACK)
+	for e: Ent in ents.values():
+		if e.owner != pid or not e.solid():
+			continue
+		var r := int(e.def.sight) if e.ready() else 3
+		var s := _stamp(r)
+		var at := Vector2i(int(e.pos.x) - r, int(e.pos.y) - r)
+		f.blit_rect_mask(s[0], s[1], s[2], at)
+		known[pid].blit_rect_mask(s[0], s[1], s[2], at)
+	vis[pid] = f.get_data()
+	exp[pid] = known[pid].get_data()
+	var bit := 1 << pid
+	var mem := memory[pid]
+	for e: Ent in ents.values():
+		if e.owner == pid:
+			continue
+		var ok: bool = e.solid() and _notices(pid, e)
+		e.seen = e.seen | bit if ok else e.seen & ~bit
+		if ok and not e.is_unit:
+			mem[e.id] = {"type": e.type, "pos": e.pos, "owner": e.owner}
+	for id: int in mem.keys():
+		if not ents.has(id) and vis[pid][int(mem[id].pos.y) * N + int(mem[id].pos.x)]:
+			mem.erase(id)
+
+func _notices(pid: int, e: Ent) -> bool:
+	if players[e.owner].bare:                              # no workers and nothing that makes them: seen by all
+		return true
+	if vis[pid][int(e.pos.y) * N + int(e.pos.x)] == 0:
+		return false
+	var need := 0.0
+	if not e.is_unit and e.def.get("hidden", false):
+		need = Defs.rules.hidden_building_seen_within
+	elif hidden(e):
+		need = Defs.rules.stealth.seen_within
+	else:
+		return true
+	if time - e.shot_at < Defs.rules.stealth.reveal_after_shot:
+		return true
+	for o in around(e.pos, maxf(need, 5.0) + e.radius):
+		if o.owner != pid or not o.ready():
+			continue
+		var d := e.dist_to(o.pos)
+		if d <= need or (e.is_unit and d <= o.def.get("detect", 0.0) + o.radius):
+			return true
+	return false
+
+func hidden(e: Ent) -> bool:
+	return e.is_unit and e.def.get("stealth", false) and e.still >= Defs.rules.stealth.still_seconds and time - e.shot_at >= Defs.rules.stealth.reveal_after_shot

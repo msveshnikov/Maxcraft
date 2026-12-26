@@ -1,0 +1,134 @@
+keys,ru,en
+subtitle,Красная пыль,Red Dust
+version,Прототип %s,Prototype %s
+continue,Продолжить,Continue
+play_bot,Игра с ботом,Play against a bot
+settings,Настройки,Settings
+exit,Выход,Exit
+back,Назад,Back
+start,Начать бой,Start the battle
+again,Ещё раз,Play again
+to_menu,В меню,Main menu
+done,Готово,Done
+got_it,Понятно,Got it
+pause,Пауза,Pause
+help,Управление,Controls
+choose_side,За кого играем?,Choose your side
+choose_level,Сложность бота,Bot difficulty
+fac_corp,Корпорация,Corporation
+fac_corp_note,"Здания падают с орбиты готовыми, но только рядом с базой. Дроны, роботы и бойцы в экзоскелетах.","Buildings drop from orbit ready to unfold, but only near the base. Drones, robots and exo troopers."
+fac_col,Колонисты,Colonists
+fac_col_note,"Прячутся под землёй: базу видно только вблизи. Тоннели, снайперы и быстрые багги.","They hide underground: the base is seen only from close by. Tunnels, snipers and fast buggies."
+lvl_easy,Лёгкая,Easy
+lvl_easy_note,думает не спеша,takes its time
+lvl_normal,Нормальная,Normal
+lvl_normal_note,честная игра,a fair game
+lvl_hard,Трудная,Hard
+lvl_hard_note,+15% добычи у бота,the bot mines +15%
+set_lang,Язык,Language
+set_sfx,Звуки,Sounds
+set_amb,Ветер,Wind
+set_quality,Графика,Graphics
+set_note,Язык и тени полностью сменятся в новом бою.,Language and shadows change fully in the next battle.
+q_low,Низкая,Low
+q_mid,Средняя,Medium
+q_high,Высокая,High
+corp_hq,Орбитальный модуль,Orbital Module
+corp_solar,Солнечная панель,Solar Panel
+corp_depot,Склад руды,Ore Depot
+corp_assembly,Сборочный модуль,Assembly Module
+corp_turret,Турель,Turret
+corp_worker,Рабочий дрон,Worker Drone
+corp_robot,Боевой робот,Combat Robot
+corp_exo,Экзопехотинец,Exo Trooper
+col_hq,Убежище,Shelter
+col_borehole,Скважина,Borehole
+col_den,Логово,Den
+col_workshop,Мастерская,Workshop
+col_tunnel,Тоннель,Tunnel
+col_worker,Бурильщик,Driller
+col_militia,Ополченец,Militiaman
+col_sniper,Снайпер,Sniper
+col_buggy,Багги,Buggy
+energy,Энергия,Energy
+hp,Прочность,Health
+info_fight,"Урон %s в секунду, дальность %s","Damage %s per second, range %s"
+info_tunnel,"Выберите бойцов и нажмите на тоннель, откуда им выйти.",Select fighters and tap the tunnel they should come out of.
+queue_empty,Очередь,Queue
+st_plan,Ждёт бурильщика,Waiting for a driller
+st_drop,Летит с орбиты,On the way from orbit
+st_deploy,Разворачивается,Unfolding
+st_dig,Строится,Under construction
+btn_build,Строить,Build
+btn_idle,Рабочий,Worker
+btn_army,Вся армия,All army
+btn_attack,С боем,Attack
+btn_deselect,Снять,Deselect
+btn_stop,Стоп,Stop
+btn_place,Ставить,Place
+btn_cancel,Отмена,Cancel
+place_ok,Сюда можно. Сдвиньте пальцем и подтвердите.,Fits here. Drag it and confirm.
+err_no,Так нельзя,Cannot do that
+err_place,Здесь не поместится,No room here
+err_dark,Место ещё не разведано,This place is not explored yet
+err_heat,Скважину ставят только на тёплую точку,A borehole needs a warm point
+err_near,Слишком далеко от своих зданий,Too far from your buildings
+err_tech,Сначала нужно другое здание,Another building is needed first
+err_iron,Не хватает железа,Not enough iron
+err_ice,Не хватает льда,Not enough ice
+err_energy,Не хватает энергии: стройте источники,Not enough energy: build more sources
+err_queue,Очередь заполнена,The queue is full
+err_worker,Нет свободного рабочего,No worker for this
+err_tunnels,Больше шести тоннелей нельзя,No more than six tunnels
+msg_low_energy,"Энергии мало: стройка замедлилась, турели молчат","Low energy: production is slow, turrets are off"
+msg_lost_building,Здание потеряно,A building is lost
+msg_base_attacked,База под атакой!,Your base is under attack!
+msg_army_attacked,Армию атакуют,Your army is under attack
+msg_empty,Месторождение иссякло,A field has run out
+msg_no_army,Армии пока нет,No army yet
+msg_no_idle,Все рабочие заняты,All workers are busy
+msg_group_empty,Сначала выберите отряд,Select some units first
+msg_group_saved,Группа записана,Group saved
+msg_group_hint,Группа пуста: выберите отряд и удержите кнопку,The group is empty: select units and hold the button
+msg_select_first,Сначала выберите отряд,Select some units first
+victory,Победа!,Victory!
+defeat,Поражение,Defeat
+stat_time,Время,Time
+stat_mined,Добыто,Mined
+stat_made,Создано бойцов и рабочих,Units made
+stat_killed,Уничтожено,Destroyed
+stat_lost,Потеряно,Lost
+help_touch_1_a,Один палец,One finger
+help_touch_1_b,двигать карту,move the map
+help_touch_2_a,Два пальца,Two fingers
+help_touch_2_b,двигать и масштабировать,move and zoom
+help_touch_3_a,Тап,Tap
+help_touch_3_b,"выбрать своего; с отрядом: идти, атаковать, добывать","select; with a squad: go, attack, mine"
+help_touch_4_a,Двойной тап,Double tap
+help_touch_4_b,выбрать всех таких на экране,select all of this kind on the screen
+help_touch_5_a,Удержать и провести,Hold and drag
+help_touch_5_b,рамка выделения,selection box
+help_touch_6_a,«С боем»,“Attack”
+help_touch_6_b,следующий тап: идти и стрелять по пути,next tap: go and fight on the way
+help_touch_7_a,Кнопки 1–4,Buttons 1–4
+help_touch_7_b,"удержать: записать отряд, тап: выбрать","hold: save the squad, tap: select it"
+help_touch_8_a,"Завод выбран, тап по земле","Factory selected, tap the ground"
+help_touch_8_b,точка сбора новых бойцов,rally point for new units
+help_mouse_1_a,Левая кнопка,Left button
+help_mouse_1_b,"выбрать, тянуть рамку","select, drag a box"
+help_mouse_2_a,Правая кнопка,Right button
+help_mouse_2_b,"идти, атаковать, добывать","go, attack, mine"
+help_mouse_3_a,Колесо,Wheel
+help_mouse_3_b,масштаб; нажать и тянуть: двигать карту,zoom; press and drag: move the map
+help_mouse_4_a,"Края экрана, WASD, стрелки","Screen edges, WASD, arrows"
+help_mouse_4_b,двигать карту,move the map
+help_mouse_5_a,Двойной щелчок,Double click
+help_mouse_5_b,выбрать всех таких на экране,select all of this kind on the screen
+help_mouse_6_a,"A или F, затем щелчок","A or F, then click"
+help_mouse_6_b,"идти с боем (A, когда выбран отряд)",attack-move (A when a squad is selected)
+help_mouse_7_a,Ctrl+1…9 и 1…9,Ctrl+1…9 and 1…9
+help_mouse_7_b,записать и выбрать группу,save and select a group
+help_mouse_8_a,"Q, E, B, X, пробел","Q, E, B, X, space"
+help_mouse_8_b,"армия, рабочий, стройка, стоп, место атаки","army, worker, build, stop, place of attack"
+help_goal_corp,"Цель: уничтожить всё у колонистов. Рабочие уже копают. Ставьте панели для энергии, затем сборочный модуль и роботов. Базу врага видно только с 6 клеток.","Goal: destroy everything the colonists have. Workers are already mining. Drop panels for energy, then an assembly module and robots. The enemy base is seen only from 6 cells."
+help_goal_col,"Цель: уничтожить всё у Корпорации. Рабочие уже копают. Поставьте скважину на тёплую точку, затем логово. Два тоннеля перебросят отряд через карту.","Goal: destroy everything the Corporation has. Workers are already mining. Put a borehole on a warm point, then a den. Two tunnels carry a squad across the map."

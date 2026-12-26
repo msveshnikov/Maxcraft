@@ -1,0 +1,23 @@
+shader_type spatial;
+render_mode specular_disabled;
+#include "res://shaders/fog.gdshaderinc"
+uniform sampler2D tex : source_color, filter_linear_mipmap;
+uniform float bright = 1.5;
+uniform vec4 tint : source_color = vec4(1.0, 1.0, 1.0, 0.0);     // a: how much of the tint
+uniform float dark = 1.0;                          // remembered buildings are dark
+uniform float flash = 0.0;
+uniform bool use_fog = false;                      // things of the map: hidden by the fog of war
+uniform float glow = 0.1;
+varying vec2 cell;
+void vertex() { cell = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xz; }
+void fragment() {
+	vec3 c = pow(texture(tex, UV).rgb, vec3(0.82)) * bright;
+	c = mix(c, tint.rgb * (0.35 + dot(c, vec3(0.4))), tint.a);
+	float l = dark;
+	if (use_fog) {
+		l *= fog_light(cell, 0.04, 0.46);
+	}
+	ALBEDO = c * l;
+	EMISSION = c * glow * l + vec3(1.0, 0.8, 0.6) * flash * 0.5;
+	ROUGHNESS = 0.8;
+}

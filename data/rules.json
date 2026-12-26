@@ -1,0 +1,19 @@
+{
+  "ticks_per_second": 10,
+  "start": {"iron": 400, "ice": 200, "workers": 6},
+  "energy_max": 150,
+  "low_energy_speed": 0.5,
+  "cancel_refund": 0.75,
+  "queue_max": 5,
+  "mining": {"load": 8, "seconds": 6.5, "slots": 6},
+  "drop": {"near": 9, "deploy_seconds": 5},
+  "build": {"resource_gap": 2, "worker_reach": 1.6},
+  "combat": {"leash": 8, "help_radius": 7},
+  "stealth": {"seen_within": 3, "reveal_after_shot": 1.5, "still_seconds": 1.0},
+  "hidden_building_seen_within": 6,
+  "tunnel": {"max": 6, "time_factor": 0.5, "load_gap": 0.15},
+  "factions": {
+    "corp": {"hq":"corp_hq","worker":"corp_worker","builds":["corp_solar","corp_assembly","corp_depot","corp_turret","corp_hq"],"build_mode":"drop"},
+    "col":  {"hq":"col_hq","worker":"col_worker","builds":["col_borehole","col_den","col_workshop","col_tunnel","col_hq"],"build_mode":"dig"}
+  }
+}

@@ -1,0 +1,361 @@
+extends Node
+## Plays through the interface by itself and takes pictures: -- --autotest=<name> [--touch] [--lang=en] --clean
+## Fingers and the mouse are real input events, so gestures are tested too. Log: autotest.log, pictures: renders/game/
+
+var main: Node
+var b: Battle
+var bad := 0
+var out := []
+var tag := ""
+
+func _ready() -> void:
+	main = get_parent()
+	tag = App.args.autotest
+	DirAccess.make_dir_recursive_absolute("res://renders/game")
+	await get_tree().process_frame
+	await call("t_" + tag)
+	log_("RESULT %s %s" % [tag, "OK" if bad == 0 else "%d FAILED" % bad])
+	get_tree().quit(bad)
+
+func log_(s: String) -> void:
+	print(s)
+
+func ok(what: String, cond: bool, info: Variant = "") -> void:
+	log_(("  ok   " if cond else "  FAIL ") + what + "  " + str(info))
+	if not cond: bad += 1
+
+func shot(n: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_jpg("res://renders/game/%s_%s.jpg" % [tag, n], 0.9)
+
+func wait(s: float) -> void:
+	await get_tree().create_timer(s).timeout
+
+func skip(sec: float) -> void:                       # the match goes on without drawing
+	for i in int(sec * 10):
+		b.sim.step()
+		b._after_tick()
+
+func finger(i: int, p: Vector2, down: bool) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = i
+	e.position = p
+	e.pressed = down
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
+func slide(i: int, a: Vector2, c: Vector2, n := 8) -> void:
+	for k in n:
+		var e := InputEventScreenDrag.new()
+		e.index = i
+		e.position = a.lerp(c, (k + 1.0) / n)
+		e.relative = (c - a) / n
+		Input.parse_input_event(e)
+		Input.flush_buffered_events()
+		await get_tree().process_frame
+
+func tap(p: Vector2) -> void:
+	finger(0, p, true)
+	await get_tree().process_frame
+	finger(0, p, false)
+	await get_tree().process_frame
+
+func press(x: Btn) -> void:
+	await tap(x.get_global_rect().get_center())
+
+func scr(p: Vector2, up := 0.3) -> Vector2:
+	return b.cam.unproject_position(b.ground.at(p, up))
+
+func mine(type: String) -> Array[Ent]:
+	return b.view.mine().filter(func(e: Ent) -> bool: return e.type == type)
+
+func t_menu() -> void:
+	main.menu()
+	await wait(0.4)
+	await shot("1")
+	main._now.choose()
+	await wait(0.2)
+	await shot("2")
+	main._now.settings()
+	await wait(0.2)
+	await shot("3")
+	b = main.battle("col", "normal", 3)
+	b.hud.help()
+	await wait(0.3)
+	await shot("4")
+	b.hud.pause(true)
+	await wait(0.2)
+	await shot("5")
+
+func _army(type: String, n: int, at: Vector2) -> Array:
+	var ids := []
+	for i in n:
+		ids.append(b.sim._add_unit(b.me, type, b.sim._free_near(at + Vector2(i % 5, i / 5) * 1.3)).id)
+	return ids
+
+func t_touch() -> void:
+	b = main.battle("corp", "easy", 3)
+	await wait(0.6)
+	await shot("start")
+	var w := get_viewport().get_visible_rect().size
+	# pan
+	var l := b.look
+	finger(0, w * 0.5, true)
+	await get_tree().process_frame
+	await slide(0, w * 0.5, w * 0.5 + Vector2(150, 0))
+	finger(0, w * 0.5 + Vector2(150, 0), false)
+	ok("one finger moves the map", b.look.x < l.x - 2.0, l - b.look)
+	await wait(0.6)
+	# pinch
+	var d := b.dist
+	finger(0, w * 0.5 - Vector2(60, 0), true)
+	finger(1, w * 0.5 + Vector2(60, 0), true)
+	await get_tree().process_frame
+	await slide(1, w * 0.5 + Vector2(60, 0), w * 0.5 + Vector2(180, 0))
+	finger(1, w * 0.5 + Vector2(180, 0), false)
+	finger(0, w * 0.5 - Vector2(60, 0), false)
+	ok("two fingers zoom", b.dist < d * 0.75, [d, b.dist])
+	b.dist = d
+	b.go_to(Vector2(b.view.me().start[0], b.view.me().start[1]) + Vector2(0, 3), false)
+	await get_tree().process_frame
+	# select a worker and send it to the ice
+	var wk: Ent = mine("corp_worker")[0]
+	b.sim.command(b.me, {"c": "stop", "ids": [wk.id]})
+	b.go_to(wk.pos, false)
+	await wait(0.2)
+	await tap(b.on_screen(wk))
+	ok("tap selects a worker", b.sel.size() == 1 and mine("corp_worker").any(func(e: Ent) -> bool: return e.id == b.sel[0]), b.sel)
+	var ice: Array = b.view.fields().filter(func(f: Dictionary) -> bool: return f.type == "ice")
+	b.go_to(ice[0].pos, false)
+	await wait(0.5)
+	await tap(scr(ice[0].pos, 0.6))
+	var s := b.view.ent(b.sel[0])
+	ok("tap on ice sends it to mine", s.ord == Ent.MINE and b.sim.res[s.rid].type == "ice", [s.ord, s.rid])
+	# double tap
+	await wait(0.5)
+	b.go_to(Vector2(b.view.me().start[0], b.view.me().start[1]), false)
+	await wait(0.2)
+	wk = mine("corp_worker")[1]
+	await tap(b.on_screen(wk))
+	await tap(b.on_screen(b.view.ent(b.sel[0])))
+	ok("double tap selects all of the kind", b.sel.size() >= 4, b.sel.size())
+	# the building panel
+	var hq: Ent = mine("corp_hq")[0]
+	b.hud._build_open = false
+	b.go_to(hq.pos, false)
+	b.select([hq.id])
+	await wait(0.3)
+	await press(b.hud._cards[0][0])
+	ok("a worker is ordered with the button", hq.queue.size() == 1, hq.queue)
+	await wait(0.3)
+	await shot("hq")
+	b.select([], false)
+	# an army of 20: box, order, attack-move
+	var c := Vector2(b.view.me().start[0], b.view.me().start[1])
+	c += (Vector2(60, 60) - c).normalized() * 12.0
+	_army("corp_robot", 12, c)
+	_army("corp_exo", 8, c + Vector2(0, 4))
+	b.go_to(c + Vector2(2, 3), false)
+	await wait(0.5)
+	finger(0, w * Vector2(0.24, 0.16), true)
+	await wait(0.4)
+	await slide(0, w * Vector2(0.24, 0.16), w * Vector2(0.8, 0.62))
+	await get_tree().process_frame
+	await shot("box")
+	finger(0, w * Vector2(0.8, 0.62), false)
+	await get_tree().process_frame
+	ok("hold and drag selects the army of 20", b.own_units().size() == 20, b.own_units().size())
+	await shot("army")
+	await press(b.hud._cmd.attack)
+	ok("the attack button is on", b.amove)
+	await tap(scr(c + Vector2(4, 2)))
+	ok("tap sends all of them with a fight", b.own_units().all(func(e: Ent) -> bool: return e.ord == Ent.AMOVE) and not b.amove)
+	# group: hold to save
+	var g: Btn = b.hud._groups[0]
+	finger(0, g.get_global_rect().get_center(), true)
+	await wait(0.75)
+	finger(0, g.get_global_rect().get_center(), false)
+	await press(b.hud._cmd.deselect)
+	ok("deselect", b.sel.is_empty())
+	await press(g)
+	ok("the group is saved by holding and taken by a tap", b.sel.size() == 20, b.sel.size())
+	# build
+	await press(b.hud._cmd.build)
+	await wait(0.2)
+	await shot("build")
+	b.sim.players[b.me].iron = 900.0
+	b.go_to(Vector2(b.view.me().start[0], b.view.me().start[1]) + Vector2(4, 4), false)
+	await wait(0.2)
+	await press(b.hud._cards[0][0])
+	ok("the shadow of a panel is shown", b.placing == "corp_solar" and b.world.place_ok, b.placing)
+	var at := b.place_at
+	finger(0, w * 0.5, true)
+	await get_tree().process_frame
+	await slide(0, w * 0.5, w * 0.5 + Vector2(90, 40))
+	finger(0, w * 0.5 + Vector2(90, 40), false)
+	ok("a finger drags the shadow", b.place_at.distance_to(at) > 2.0, b.place_at - at)
+	await wait(0.2)
+	await shot("place")
+	b.move_place(at)
+	await press(b.hud._place_ok)
+	ok("the panel is ordered", mine("corp_solar").size() == 1 and b.placing == "")
+	skip(12.0)
+	b.go_to(mine("corp_solar")[0].pos, false)
+	await wait(0.3)
+	await shot("drop")
+	# minimap
+	await tap(b.hud.minimap.get_global_rect().position + b.hud.minimap.size * 0.5)
+	ok("tap on the minimap moves the camera", b.look.distance_to(Vector2(60, 60)) < 3.0, b.look)
+	# the smallest button
+	var small := 999.0
+	for x: Btn in b.hud.root.find_children("*", "Btn", true, false):
+		if x.is_visible_in_tree(): small = minf(small, minf(x.size.x, x.size.y))
+	ok("buttons are not smaller than 48 dp on a 6.8 inch phone (78 points)", small >= 70.0, small)
+
+func t_mouse() -> void:
+	b = main.battle("col", "easy", 4)
+	await wait(0.6)
+	await shot("start")
+	var st := Vector2(b.view.me().start[0], b.view.me().start[1])
+	var c := st + (Vector2(60, 60) - st).normalized() * 12.0
+	_army("col_militia", 10, c)
+	_army("col_sniper", 4, c + Vector2(0, 3))
+	_army("col_buggy", 4, c + Vector2(0, 6))
+	b.go_to(c + Vector2(2, 3), false)
+	await wait(0.4)
+	var w := get_viewport().get_visible_rect().size
+	await _mouse(w * Vector2(0.2, 0.12), true)
+	await _mmove(w * Vector2(0.2, 0.12), w * Vector2(0.85, 0.7))
+	await shot("box")
+	await _mouse(w * Vector2(0.85, 0.7), false)
+	ok("the box of the mouse selects 18", b.own_units().size() == 18, b.own_units().size())
+	await _mouse(scr(c + Vector2(-3, 1)), true, MOUSE_BUTTON_RIGHT)
+	await _mouse(scr(c + Vector2(-3, 1)), false, MOUSE_BUTTON_RIGHT)
+	ok("the right button sends them", b.own_units().all(func(e: Ent) -> bool: return e.ord == Ent.MOVE))
+	b.sim.players[b.me].iron = 2000.0
+	b.sim.players[b.me].ice = 900.0
+	b.begin_place("col_borehole")
+	await wait(0.5)
+	await shot("borehole")
+	ok("the borehole sticks to a warm point", b.world.place_ok)
+	b.confirm_place()
+	b._free_place("col_tunnel", st)
+	skip(36.0)
+	ok("the borehole is dug", b.view.has_ready("col_borehole"))
+	b.sim._add_building(b.me, "col_den", b._cell("col_den", b._free_place("col_den", st + Vector2(7, 4))), Ent.READY)
+	b.sim._add_building(b.me, "col_workshop", b._cell("col_workshop", b._free_place("col_workshop", st + Vector2(-7, 5))), Ent.READY)
+	b.sim._add_building(b.me, "col_tunnel", b._cell("col_tunnel", b._free_place("col_tunnel", st + Vector2(1, 8))), Ent.READY)
+	b.go_to(st + Vector2(0, 3), false)
+	await wait(0.6)
+	await shot("base")
+
+func _mouse(p: Vector2, down: bool, bt := MOUSE_BUTTON_LEFT) -> void:
+	var e := InputEventMouseButton.new()
+	e.position = p
+	e.global_position = p
+	e.button_index = bt
+	e.pressed = down
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+	await get_tree().process_frame
+
+func _mmove(a: Vector2, c: Vector2) -> void:
+	for k in 8:
+		var e := InputEventMouseMotion.new()
+		e.position = a.lerp(c, (k + 1) / 8.0)
+		e.relative = (c - a) / 8.0
+		e.button_mask = MOUSE_BUTTON_MASK_LEFT
+		Input.parse_input_event(e)
+		Input.flush_buffered_events()
+		await get_tree().process_frame
+
+## Bot against bot on the screen, the camera follows the fights; at the end a save in the middle is loaded and compared.
+func t_match() -> void:
+	App.args.autobot = "normal"
+	b = main.battle("corp", "normal", int(App.args.get("seed", "11")))
+	var worst := 0.0
+	for m in 14:
+		skip(55.0)
+		if b.sim.winner >= 0: break
+		var f := b.view.foes().filter(func(e: Ent) -> bool: return e.is_unit)
+		var u := b.view.mine().filter(func(e: Ent) -> bool: return e.is_unit and not e.worker())
+		var p := Vector2(b.view.me().start[0], b.view.me().start[1]) + Vector2(0, 2)
+		if f.size() > 0: p = f[0].pos
+		elif u.size() > 0 and m % 2: p = u[0].pos
+		b.go_to(p, false)
+		await wait(0.7)
+		var t0 := Time.get_ticks_usec()
+		for i in 20: await get_tree().process_frame
+		worst = maxf(worst, (Time.get_ticks_usec() - t0) / 20000.0)
+		await shot("%02d" % m)
+		if m == 3:
+			var d := b.snapshot()
+			var s := Sim.new().restore(bytes_to_var(var_to_bytes(d.sim)))
+			ok("the save equals the match", s.digest() == b.sim.digest())
+	for i in 9000:
+		if b.sim.winner >= 0: break
+		b.sim.step()
+		b._after_tick()
+	ok("the match has ended", b.sim.winner >= 0, "%.1f min, winner %s" % [b.sim.time / 60, b.sim.winner])
+	await wait(2.2)
+	await shot("end")
+	log_("       worst frame time %.1f ms" % worst)
+
+## 150 units on one screen.
+func t_load() -> void:
+	b = main.battle("corp", "easy", 3)
+	var c := Vector2(60, 60)
+	for i in 75:
+		b.sim._add_unit(b.me, ["corp_robot", "corp_exo"][i % 2], b.sim._free_near(c + Vector2(-9 + i % 10, -4 + i / 10)))
+		b.sim._add_unit((b.me + 1) % 3 if b.sim.players[(b.me + 1) % 3].faction != "" else (b.me + 2) % 3, ["col_militia", "col_buggy", "col_sniper"][i % 3], b.sim._free_near(c + Vector2(4 + i % 10, -4 + i / 10)))
+	b.go_to(c, false)
+	b.dist = 42.0
+	await wait(1.0)
+	var t0 := Time.get_ticks_usec()
+	var n := 0
+	while Time.get_ticks_usec() - t0 < 3000000:
+		await get_tree().process_frame
+		n += 1
+		if n == 30: await shot("fight")
+	log_("       150 units: %.1f ms a frame, draw calls %d, triangles %d" % [(Time.get_ticks_usec() - t0) / 1000.0 / n, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
+	var k := 0
+	var t1 := Time.get_ticks_usec()
+	for i in 50: b.sim.step()
+	log_("       tick of the simulation %.2f ms" % ((Time.get_ticks_usec() - t1) / 50000.0))
+	t1 = Time.get_ticks_usec()
+	for i in 50: b.world.frame(0.5, 0.0)
+	log_("       world.frame %.2f ms" % ((Time.get_ticks_usec() - t1) / 50000.0))
+
+## Save to the disk, continue, play again, back to the menu.
+func t_resume() -> void:
+	b = main.battle("col", "hard", 5)
+	skip(150.0)
+	b.go_to(Vector2(60, 60), false)
+	b.groups[2] = [b.view.mine()[1].id]
+	var was := b.sim.digest()
+	var had := App.has_match()
+	if had:
+		log_("       a real saved match is on this computer, the disk is left alone")
+	else:
+		App.save_match(b.snapshot())
+		ok("the match is on the disk", App.has_match())
+	var d: Dictionary = b.snapshot() if had else App.load_match()
+	main.menu()
+	await wait(0.4)
+	await shot("menu")
+	b = main._wire(Battle.new())
+	b.resume(d)
+	b.paused = true
+	ok("the continued match equals the saved one", b.sim.digest() == was)
+	ok("camera and groups are back", b.look.distance_to(Vector2(60, 60)) < 1.0 and b.groups.has(2), [b.look, b.groups])
+	b.paused = false
+	await wait(1.0)
+	ok("and it goes on", b.sim.time > 150.0, b.sim.time)
+	await shot("on")
+	if not had: App.drop_match()
+	b.finished.emit()
+	await wait(0.4)
+	ok("play again starts a new match", main._now is Battle and main._now != b and main._now.sim.time < 2.0)
+	main._now.quit.emit()
+	await wait(0.4)
+	ok("back to the menu", main._now is Menu)

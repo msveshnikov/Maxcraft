@@ -1,0 +1,12 @@
+{
+  "corp_hq":       {"faction":"corp","iron":400,"ice":0,"energy":15,"time":60,"hp":1500,"size":5,"sight":11,"depot":true,"makes":["corp_worker"],"requires":[],"model_h":5.0},
+  "corp_solar":    {"faction":"corp","iron":75,"ice":0,"energy":8,"time":12,"hp":200,"size":2,"sight":6,"requires":[],"model_h":2.6},
+  "corp_depot":    {"faction":"corp","iron":125,"ice":0,"energy":-1,"time":15,"hp":500,"size":3,"sight":7,"depot":true,"requires":[],"model_h":3.2},
+  "corp_assembly": {"faction":"corp","iron":175,"ice":0,"energy":-2,"time":25,"hp":800,"size":4,"sight":7,"makes":["corp_robot","corp_exo"],"requires":["corp_hq"],"model_h":4.0},
+  "corp_turret":   {"faction":"corp","iron":125,"ice":0,"energy":-2,"time":15,"hp":350,"size":2,"sight":9,"dps":20,"range":7,"cooldown":0.5,"detect":5,"requires":["corp_assembly"],"model_h":2.6},
+  "col_hq":        {"faction":"col","iron":325,"ice":50,"energy":15,"time":65,"hp":1400,"size":5,"sight":11,"depot":true,"makes":["col_worker"],"requires":[],"hidden":true,"model_h":3.4},
+  "col_borehole":  {"faction":"col","iron":125,"ice":25,"energy":20,"time":30,"hp":600,"size":3,"sight":7,"thermal":true,"requires":[],"hidden":true,"model_h":4.0},
+  "col_den":       {"faction":"col","iron":125,"ice":25,"energy":-1,"time":25,"hp":700,"size":3,"sight":7,"makes":["col_militia","col_sniper"],"requires":["col_hq"],"hidden":true,"model_h":2.4},
+  "col_workshop":  {"faction":"col","iron":175,"ice":50,"energy":-2,"time":32,"hp":800,"size":4,"sight":7,"makes":["col_buggy"],"requires":["col_den"],"hidden":true,"model_h":3.4},
+  "col_tunnel":    {"faction":"col","iron":75,"ice":25,"energy":0,"time":15,"hp":350,"size":2,"sight":7,"tunnel":true,"requires":["col_den"],"hidden":true,"model_h":2.2}
+}

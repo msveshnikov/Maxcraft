@@ -1,0 +1,9 @@
+{
+  "corp_worker":  {"faction":"corp","from":"corp_hq","iron":60,"ice":0,"energy":1,"time":12,"hp":40,"dps":0,"range":0,"speed":4.5,"cooldown":1.0,"sight":7,"radius":0.4,"tags":["mech","worker"],"model_h":1.5,"hover":0.5},
+  "corp_robot":   {"faction":"corp","from":"corp_assembly","iron":100,"ice":0,"energy":2,"time":18,"hp":140,"dps":12,"range":5,"speed":3.0,"cooldown":0.8,"sight":9,"radius":0.55,"tags":["mech"],"model_h":2.3},
+  "corp_exo":     {"faction":"corp","from":"corp_assembly","iron":110,"ice":40,"energy":3,"time":24,"hp":165,"dps":16,"range":4,"speed":3.2,"cooldown":0.5,"sight":9,"radius":0.45,"tags":["infantry"],"bonus":{"mech":1.5},"model_h":2.0},
+  "col_worker":   {"faction":"col","from":"col_hq","iron":50,"ice":10,"energy":1,"time":13,"hp":60,"dps":4,"range":1,"speed":3.0,"cooldown":1.0,"sight":7,"radius":0.4,"tags":["infantry","worker"],"model_h":1.7},
+  "col_militia":  {"faction":"col","from":"col_den","iron":50,"ice":20,"energy":1,"time":15,"hp":75,"dps":9,"range":4,"speed":3.3,"cooldown":0.6,"sight":9,"radius":0.4,"tags":["infantry"],"model_h":1.8},
+  "col_sniper":   {"faction":"col","from":"col_den","iron":75,"ice":60,"energy":2,"time":26,"hp":55,"dps":15,"range":9,"speed":3.0,"cooldown":2.0,"sight":11,"radius":0.4,"tags":["infantry"],"bonus":{"infantry":1.5},"stealth":true,"model_h":1.8},
+  "col_buggy":    {"faction":"col","from":"col_workshop","iron":90,"ice":20,"energy":2,"time":18,"hp":130,"dps":11,"range":5,"speed":6.0,"cooldown":0.4,"sight":11,"radius":0.8,"tags":["mech"],"model_h":1.7}
+}

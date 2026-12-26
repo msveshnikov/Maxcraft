@@ -1,0 +1,9 @@
+.godot/
+build/
+*.blend1
+*.tmp
+__pycache__/
+renders/game/
+autotest.log
+/android/
+renders/logs/

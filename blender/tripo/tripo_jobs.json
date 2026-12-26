@@ -1,0 +1,25 @@
+{
+ "note": "Tripo model ids, for export or changes",
+ "models": {
+  "corp_robot": "01a2b332-e625-7380-9917-80bf0fcbdeda",
+  "col_workshop": "01a2b332-9fa8-7627-8f1e-5b6c275bad4e",
+  "corp_hq": "01a2b33b-52fc-7045-b57f-1be17d3af767",
+  "col_worker": "01a2b33a-b225-732c-a46d-30c98e2b283f",
+  "col_buggy": "01a2b33a-a713-743d-8821-34cf79cb8551",
+  "corp_exo": "01a2b33a-a33f-771c-8143-30f50e4130a9",
+  "col_militia": "01a2b33a-9df5-772c-9df4-5dafcde6e902",
+  "col_sniper": "01a2b33a-91e2-73f1-9144-4c4403aa530f",
+  "corp_worker": "01a2b33a-8a66-7054-bcd3-909d22a01d4b",
+  "col_hq": "01a2b33f-2851-72a2-ba9f-713e0f73ab46",
+  "col_borehole": "01a2b33f-0bf4-785e-8f97-0fcdd74e55a0",
+  "corp_turret": "01a2b33f-0613-78ac-99bb-2538b0eccdfe",
+  "col_den": "01a2b33e-f9b2-797b-8b98-a763e7d7c6d6",
+  "col_tunnel": "01a2b33e-db60-7c24-b045-230cfb57383a",
+  "corp_assembly": "01a2b33e-d7d2-700c-a5a1-92cb09c44993",
+  "corp_solar": "01a2b33e-c478-7db1-bab5-8b4b3930808c",
+  "corp_depot": "01a2b33f-770b-7297-8b34-4be3f39972d6",
+  "map_iron": "01a2b342-0b58-7255-9e25-ce037bd573f9",
+  "map_ice": "01a2b341-f506-7e6f-bd9b-87ed75f586c5",
+  "map_rock": "01a2b341-ed5c-76fc-a935-4cc9f1c90d71"
+ }
+}

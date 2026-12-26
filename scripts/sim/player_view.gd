@@ -1,0 +1,74 @@
+class_name PlayerView extends RefCounted
+## What one player is allowed to know. The screen and the bot both read the match only through this filter.
+
+var _s: Sim
+var pid := 0
+var bit := 0
+
+func setup(sim: Sim, p: int) -> PlayerView:
+	_s = sim
+	pid = p
+	bit = 1 << p
+	return self
+
+func time() -> float: return _s.time
+func me() -> Dictionary: return _s.players[pid]
+func size() -> int: return _s.N
+func starts() -> Array: return _s.map.starts
+func winner() -> int: return _s.winner
+
+func sees(p: Vector2) -> bool:
+	return _s.vis[pid][int(p.y) * _s.N + int(p.x)] != 0
+
+func explored(p: Vector2) -> bool:
+	return _s.exp[pid][int(p.y) * _s.N + int(p.x)] != 0
+
+func ent(id: int) -> Ent:
+	var e := _s.ent(id)
+	return e if e != null and (e.owner == pid or e.seen & bit) else null
+
+func mine() -> Array[Ent]:
+	var out: Array[Ent] = []
+	for e: Ent in _s.ents.values():
+		if e.owner == pid:
+			out.append(e)
+	return out
+
+func foes() -> Array[Ent]:
+	var out: Array[Ent] = []
+	for e: Ent in _s.ents.values():
+		if e.owner != pid and e.seen & bit:
+			out.append(e)
+	return out
+
+## Own things and enemies in sight: what the screen draws.
+func shown() -> Array[Ent]:
+	var out: Array[Ent] = []
+	for e: Ent in _s.ents.values():
+		if e.owner == pid or e.seen & bit:
+			out.append(e)
+	return out
+
+func memory() -> Dictionary: return _s.memory[pid]
+
+## Fields that were ever seen: [{i, type, pos, amount, n}]. The amount is known only in sight.
+func fields() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i in _s.res.size():
+		var r := _s.res[i]
+		if r.amount > 0 and explored(r.pos):
+			out.append({"i": i, "type": r.type, "pos": r.pos, "amount": r.amount, "n": r.n})
+	return out
+
+func heat() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for h in _s.heat:
+		if explored(h.pos):
+			out.append({"pos": h.pos, "free": h.b == 0 or not (_s.ents.has(h.b) and (_s.ents[h.b].owner == pid or _s.ents[h.b].seen & bit))})
+	return out
+
+func can_afford(type: String) -> String: return _s.can_afford(pid, type)
+func can_place(type: String, cell: Vector2i) -> String: return _s.can_place(pid, type, cell)
+func has_ready(type: String) -> bool: return _s.has_ready(pid, type)
+func low_energy() -> bool: return _s.low_energy(pid)
+func command(c: Dictionary) -> String: return _s.command(pid, c)

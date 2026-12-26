@@ -1,0 +1,9 @@
+{
+  "levels": {
+    "easy":   {"think": 5.0, "income": 1.0,  "wave_first": 6,  "wave_grow": 3, "workers": 11},
+    "normal": {"think": 2.5, "income": 1.0,  "wave_first": 8, "wave_grow": 4, "workers": 15},
+    "hard":   {"think": 1.0, "income": 1.15, "wave_first": 9, "wave_grow": 5, "workers": 18}
+  },
+  "corp": {"army": {"corp_robot": 3, "corp_exo": 2}, "producers": {"corp_assembly": 3}, "defence": {"corp_turret": 2}, "ice_share": 0.25, "raid": 0},
+  "col":  {"army": {"col_militia": 4, "col_sniper": 1, "col_buggy": 2}, "producers": {"col_den": 2, "col_workshop": 1}, "defence": {}, "tunnels": 2, "ice_share": 0.35, "raid": 4}
+}
