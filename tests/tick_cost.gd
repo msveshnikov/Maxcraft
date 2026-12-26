@@ -1,7 +1,7 @@
 extends SceneTree
 ## Cost of the parts of a tick with 150 units in one fight.  godot --headless --path . -s tests/tick_cost.gd
 func _init() -> void:
-	var s := Sim.new().setup("craters", [{"faction": "corp"}, {"faction": "col"}, {"faction": ""}], 3)
+	var s := Sim.new().setup("canyons", [{"faction": "corp"}, {"faction": "col"}, {"faction": ""}], 3)
 	for i in 75:
 		s._add_unit(0, ["corp_robot", "corp_exo"][i % 2], s._free_near(Vector2(51 + i % 10, 56 + i / 10)))
 		s._add_unit(1, ["col_militia", "col_buggy", "col_sniper"][i % 3], s._free_near(Vector2(64 + i % 10, 56 + i / 10)))

@@ -3,7 +3,7 @@ and to the other starts must not differ by more than 5% (GDD, 10). Also checks t
 import json, sys, os, heapq
 import numpy as np
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-m = json.load(open(f"assets/levels/{sys.argv[1] if len(sys.argv) > 1 else 'craters'}.json")); N = m["size"]
+m = json.load(open(f"assets/levels/{sys.argv[1] if len(sys.argv) > 1 else 'canyons'}.json")); N = m["size"]
 B = np.array([[c == "1" for c in r] for r in m["blocked"]])
 STEPS = [(dy, dx, float(np.hypot(dy, dx))) for dy in range(-3, 4) for dx in range(-3, 4) if np.gcd(dy, dx) == 1]   # 32 directions: under 1% error
 def clear(y, x, dy, dx):
@@ -25,7 +25,7 @@ rows = []
 for s in m["starts"]:
     D = walk(s); at = lambda x, y: float(D[int(y), int(x)])
     def near(kind, n): return sorted(at(r["x"], r["y"]) for r in m["resources"] if r["type"] == kind)[:n]
-    rows.append(near("iron", 5) + near("ice", 4) + sorted(at(*t) for t in m["thermals"])[:4] + [at(N / 2, N / 2)] + sorted(at(*t) for t in m["starts"])[1:])
+    rows.append(near("iron", 5) + near("ice", 4) + sorted(at(*t) for t in m["thermals"])[:4] + [min(float(D[int(N / 2 + 6 * np.sin(t)), int(N / 2 + 6 * np.cos(t))]) for t in np.linspace(0, 2 * np.pi, 48))]   + sorted(at(*t) for t in m["starts"])[1:])
 R = np.array(rows); spread = (R.max(0) - R.min(0)) / R.mean(0)
 names = [f"iron{i}" for i in range(5)] + [f"ice{i}" for i in range(4)] + [f"heat{i}" for i in range(4)] + ["centre", "enemy1", "enemy2"]
 for i, n in enumerate(names): print(f"{n:8s}", *[f"{v:6.1f}" for v in R[:, i]], f"  {spread[i]*100:4.1f}%")

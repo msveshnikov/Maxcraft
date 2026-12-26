@@ -20,6 +20,8 @@
   "corp_depot": "01a2b33f-770b-7297-8b34-4be3f39972d6",
   "map_iron": "01a2b342-0b58-7255-9e25-ce037bd573f9",
   "map_ice": "01a2b341-f506-7e6f-bd9b-87ed75f586c5",
-  "map_rock": "01a2b341-ed5c-76fc-a935-4cc9f1c90d71"
+  "map_rock": "01a2b341-ed5c-76fc-a935-4cc9f1c90d71",
+  "map_arch": "01a2b39b-d2d7-73e8-a347-693a111b0e11",
+  "map_basalt": "01a2b39d-7548-7790-a7d1-b4fbf334f451"
  }
 }

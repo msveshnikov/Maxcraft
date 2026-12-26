@@ -1,1 +1,1 @@
-{"map_iron": {"model_h": 1.25, "tris": 1500}, "map_ice": {"model_h": 1.95, "tris": 1500}, "corp_solar": {"fill": 1.15}, "col_borehole": {"fill": 1.05}, "corp_turret": {"fill": 1.05}}
+{"map_iron": {"model_h": 1.25, "tris": 1500}, "map_ice": {"model_h": 1.95, "tris": 1500}, "corp_solar": {"fill": 1.15}, "col_borehole": {"fill": 1.05}, "corp_turret": {"fill": 1.05}, "map_arch": {"model_h": 3.6, "tris": 2500}, "map_basalt": {"model_h": 2.8, "tris": 2000}}

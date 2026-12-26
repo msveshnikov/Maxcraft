@@ -152,7 +152,7 @@ func t_touch() -> void:
 	b.select([], false)
 	# an army of 20: box, order, attack-move
 	var c := Vector2(b.view.me().start[0], b.view.me().start[1])
-	c += (Vector2(60, 60) - c).normalized() * 12.0
+	c += (Vector2(96, 96) - c).normalized() * 12.0
 	_army("corp_robot", 12, c)
 	_army("corp_exo", 8, c + Vector2(0, 4))
 	b.go_to(c + Vector2(2, 3), false)
@@ -205,7 +205,7 @@ func t_touch() -> void:
 	await shot("drop")
 	# minimap
 	await tap(b.hud.minimap.get_global_rect().position + b.hud.minimap.size * 0.5)
-	ok("tap on the minimap moves the camera", b.look.distance_to(Vector2(60, 60)) < 3.0, b.look)
+	ok("tap on the minimap moves the camera", b.look.distance_to(Vector2(96, 96)) < 3.0, b.look)
 	# the smallest button
 	var small := 999.0
 	for x: Btn in b.hud.root.find_children("*", "Btn", true, false):
@@ -217,7 +217,7 @@ func t_mouse() -> void:
 	await wait(0.6)
 	await shot("start")
 	var st := Vector2(b.view.me().start[0], b.view.me().start[1])
-	var c := st + (Vector2(60, 60) - st).normalized() * 12.0
+	var c := st + (Vector2(96, 96) - st).normalized() * 12.0
 	_army("col_militia", 10, c)
 	_army("col_sniper", 4, c + Vector2(0, 3))
 	_army("col_buggy", 4, c + Vector2(0, 6))
@@ -313,7 +313,7 @@ func t_match() -> void:
 ## 150 units on one screen.
 func t_load() -> void:
 	b = main.battle("corp", "easy", 3)
-	var c := Vector2(60, 60)
+	var c := Vector2(96, 96)
 	for i in 75:
 		b.sim._add_unit(b.me, ["corp_robot", "corp_exo"][i % 2], b.sim._free_near(c + Vector2(-9 + i % 10, -4 + i / 10)))
 		b.sim._add_unit((b.me + 1) % 3 if b.sim.players[(b.me + 1) % 3].faction != "" else (b.me + 2) % 3, ["col_militia", "col_buggy", "col_sniper"][i % 3], b.sim._free_near(c + Vector2(4 + i % 10, -4 + i / 10)))
@@ -335,11 +335,32 @@ func t_load() -> void:
 	for i in 50: b.world.frame(0.5, 0.0)
 	log_("       world.frame %.2f ms" % ((Time.get_ticks_usec() - t1) / 50000.0))
 
+## The land without the fog, for looking at it: --autotest=look
+func t_look() -> void:
+	b = main.battle("corp", "easy", 3)
+	b.paused = true
+	b.hud.visible = false
+	b._fog_tick = 1 << 30
+	var all := Image.create(b.sim.N, b.sim.N, false, Image.FORMAT_L8)
+	all.fill(Color.WHITE)
+	b.ground.set_fog(all, all)
+	b.ground.set_fog(all, all)
+	b.ground.tick(1.0)
+	b.world.frame(0.0, 0.0)
+	var c := Vector2(96, 96)
+	for v: Array in [["centre", c, 46.0], ["near", c + Vector2(-14, -24), 26.0], ["base", Vector2(b.sim.map.starts[1][0], b.sim.map.starts[1][1]), 46.0],
+			["ice", Vector2(154, 62), 40.0], ["basalt", Vector2(96, 164), 40.0], ["sand", Vector2(36, 62), 40.0], ["river", Vector2(116, 66), 34.0], ["rim", Vector2(140, 20), 46.0], ["wall", Vector2(70, 60), 22.0]]:
+		b.look = v[1]
+		b._look_to = Vector2.INF
+		b.dist = v[2]
+		await wait(0.25)
+		await shot(v[0])
+
 ## Save to the disk, continue, play again, back to the menu.
 func t_resume() -> void:
 	b = main.battle("col", "hard", 5)
 	skip(150.0)
-	b.go_to(Vector2(60, 60), false)
+	b.go_to(Vector2(96, 96), false)
 	b.groups[2] = [b.view.mine()[1].id]
 	var was := b.sim.digest()
 	var had := App.has_match()
@@ -356,7 +377,7 @@ func t_resume() -> void:
 	b.resume(d)
 	b.paused = true
 	ok("the continued match equals the saved one", b.sim.digest() == was)
-	ok("camera and groups are back", b.look.distance_to(Vector2(60, 60)) < 1.0 and b.groups.has(2), [b.look, b.groups])
+	ok("camera and groups are back", b.look.distance_to(Vector2(96, 96)) < 1.0 and b.groups.has(2), [b.look, b.groups])
 	b.paused = false
 	await wait(1.0)
 	ok("and it goes on", b.sim.time > 150.0, b.sim.time)
@@ -402,7 +423,7 @@ func t_promo() -> void:
 		if i != b.me and b.sim.players[i].faction != "": foe = i
 	var fs: Array = b.sim.players[foe].start
 	var there := Vector2(fs[0], fs[1])
-	var dir := (Vector2(60, 60) - there).normalized()
+	var dir := (Vector2(96, 96) - there).normalized()
 	var ours := ["corp_robot", "corp_exo", "corp_robot"] if me.faction == "corp" else ["col_militia", "col_buggy", "col_militia", "col_sniper"]
 	var theirs := ["col_militia", "col_buggy", "col_militia", "col_sniper"] if me.faction == "corp" else ["corp_robot", "corp_exo", "corp_robot"]
 	var ids := []
@@ -469,7 +490,7 @@ func t_anim() -> void:
 	b.hud.visible = false
 	b.sim.bots.clear()
 	var c := Vector2(b.view.me().start[0], b.view.me().start[1])
-	c += (Vector2(60, 60) - c).normalized() * 9.0
+	c += (Vector2(96, 96) - c).normalized() * 9.0
 	var foe := (b.me + 1) % 3
 	for i in 3:
 		if i != b.me and b.sim.players[i].faction != "": foe = i

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d2ew0rh7g4ij6"
-path="res://.godot/imported/ground_detail.png-34c52cfb3196ff2dc8980ee437298af1.ctex"
+uid="uid://bin2fvtntijgq"
+path="res://.godot/imported/canyons_splat.png-c97f7d54bfb33a14ba743010e519daca.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/ground_detail.png"
-dest_files=["res://.godot/imported/ground_detail.png-34c52cfb3196ff2dc8980ee437298af1.ctex"]
+source_file="res://assets/textures/canyons_splat.png"
+dest_files=["res://.godot/imported/canyons_splat.png-c97f7d54bfb33a14ba743010e519daca.ctex"]
 
 [params]
 

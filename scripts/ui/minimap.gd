@@ -11,7 +11,7 @@ func setup(battle: Battle) -> void:
 	b = battle
 	clip_contents = true
 	_map = TextureRect.new()
-	_map.texture = load("res://assets/textures/%s_ground.jpg" % b.sim.map.name)
+	_map.texture = load("res://assets/textures/%s_mini.jpg" % b.sim.map.name)
 	_map.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_map.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_map.offset_left = 3

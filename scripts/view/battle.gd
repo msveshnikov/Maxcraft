@@ -16,7 +16,7 @@ var world: World
 var hud: Hud
 var cam: Camera3D
 
-var look := Vector2(60, 60)          # the point of the map in the middle of the screen
+var look := Vector2(96, 96)          # the point of the map in the middle of the screen
 var dist := 34.0
 var _look_to := Vector2.INF
 var acc := 0.0
@@ -63,7 +63,7 @@ func start(faction: String, level: String, seed_ := 0) -> void:
 	var slots := [{"faction": ""}, {"faction": ""}, {"faction": ""}]
 	slots[me] = {"faction": faction, "bot": App.args.get("autobot", "")}
 	slots[foe] = {"faction": "col" if faction == "corp" else "corp", "bot": level}
-	_open(Sim.new().setup("craters", slots, r.randi()))
+	_open(Sim.new().setup("canyons", slots, r.randi()))
 
 func resume(d: Dictionary) -> void:
 	me = d.me
@@ -124,7 +124,7 @@ func _light() -> void:
 	add_child(we)
 
 func snapshot() -> Dictionary:
-	return {"v": 1, "me": me, "look": look, "groups": groups.duplicate(true), "sim": sim.snapshot()}
+	return {"v": 2, "me": me, "look": look, "groups": groups.duplicate(true), "sim": sim.snapshot()}
 
 func autosave() -> void:
 	if sim.winner < 0 and not App.args.has("clean"):

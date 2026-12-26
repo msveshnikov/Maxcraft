@@ -37,7 +37,7 @@ func setup(map: Dictionary, sim: Sim) -> void:
 	fog_b = ImageTexture.create_from_image(_now)
 	fog_known = ImageTexture.create_from_image(_now)
 	_ground(map)
-	_rocks(map)
+	_props(map)
 	_fields(sim)
 	_vents(map)
 
@@ -65,8 +65,10 @@ func fog_mat(m: ShaderMaterial) -> ShaderMaterial:
 func _ground(map: Dictionary) -> void:
 	var mat := fog_mat(ShaderMaterial.new())
 	mat.shader = load("res://shaders/ground.gdshader")
-	mat.set_shader_parameter("ground", load("res://assets/textures/%s_ground.jpg" % map.name))
-	mat.set_shader_parameter("detail", load("res://assets/textures/ground_detail.png"))
+	mat.set_shader_parameter("splat", load("res://assets/textures/%s_splat.png" % map.name))
+	mat.set_shader_parameter("tint", load("res://assets/textures/%s_tint.jpg" % map.name))
+	for t in ["soil", "sand", "clay", "basalt", "frost", "cliff"]:
+		mat.set_shader_parameter("t_" + t, load("res://assets/textures/g_%s.jpg" % t))
 	var w := N + 1
 	for cy in range(0, N, CHUNK):
 		for cx in range(0, N, CHUNK):
@@ -116,25 +118,43 @@ func thing(name: String, glow := 0.1, bright := 1.5) -> Array:
 		mat.set_shader_parameter("tex", tex)
 	return [mesh, mat]
 
-func _rocks(map: Dictionary) -> void:
-	var t := thing("map_rock", 0.03, 0.62)
-	# in 9 parts, so that the camera draws only the near ones
-	var parts := {}
+## Height or size of one model in cells at scale 1, how bright it is, what stands there while there is no model.
+const THINGS := {
+	"rock": {"glow": 0.03, "bright": 0.62}, "cliff": {"or": 2.0}, "mesa": {"or": 2.6}, "spires": {"or": 1.6},
+	"boulder": {"or": 1.5}, "basalt": {"or": 1.5}, "rubble": {"or": 0.4}, "arch": {"or": 2.4, "bright": 0.55}, "volcano": {"or": 3.4},
+	"rocket": {"or": 2.4}, "lander": {"or": 2.2}, "dome": {"or": 2.4}, "digger": {"or": 2.0}, "tower": {"or": 1.8},
+	"rover": {}, "panels": {}, "cargo": {}, "pipe": {},
+}
+
+## Stones, cliffs and wrecks: [x, y, scale, degrees, kind].
+func _props(map: Dictionary) -> void:
+	var parts := {}                                     # in parts, so that the camera draws only the near ones
 	for p: Array in map.props:
-		var k := Vector2i(int(p[0]) / 40, int(p[1]) / 40)
+		var kind: String = p[4]
+		var s: float = p[2]
+		if not ResourceLoader.exists("res://assets/models/map_%s.glb" % kind):
+			if not THINGS[kind].has("or"):
+				continue
+			s *= THINGS[kind]["or"]
+			kind = "rock"
+		var k := "%s %d %d" % [kind, int(p[0]) / 32, int(p[1]) / 32]
 		if not parts.has(k):
 			parts[k] = []
-		parts[k].append(p)
-	for k: Vector2i in parts:
+		parts[k].append([Vector2(p[0], p[1]), s, deg_to_rad(p[3])])
+	var kinds := {}
+	for k: String in parts:
+		var kind := k.get_slice(" ", 0)
+		if not kinds.has(kind):
+			kinds[kind] = thing("map_" + kind, THINGS[kind].get("glow", 0.04), THINGS[kind].get("bright", 0.9))
+		var t: Array = kinds[kind]
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = t[0]
 		mm.instance_count = parts[k].size()
 		for i in mm.instance_count:
 			var p: Array = parts[k][i]
-			var q := Vector2(p[0], p[1])
-			var s: float = p[2]
-			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, deg_to_rad(p[3])).scaled(Vector3(s, s * 0.85, s)), at(q, -0.12 * s)))
+			var s: float = p[1]
+			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, p[2]).scaled(Vector3(s, s * 0.85, s) if kind == "rock" else Vector3.ONE * s), at(p[0], -0.12 * s)))
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
 		mi.material_override = t[1]

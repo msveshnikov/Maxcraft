@@ -16,7 +16,7 @@ func _init() -> void:
 	var slots := [{"faction": ""}, {"faction": ""}, {"faction": ""}]
 	slots[i] = {"faction": "corp", "bot": l0}
 	slots[j] = {"faction": "col", "bot": l1}
-	var s := Sim.new().setup("craters", slots, seed_)
+	var s := Sim.new().setup("canyons", slots, seed_)
 	var made := {}
 	var worst := 0
 	var most := 0

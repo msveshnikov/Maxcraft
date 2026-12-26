@@ -25,7 +25,7 @@ func _init() -> void:
 	quit(bad)
 
 func game(a := "corp", b := "col", bots := ["", ""]) -> Sim:
-	return Sim.new().setup("craters", [{"faction": a, "bot": bots[0]}, {"faction": b, "bot": bots[1]}, {"faction": ""}], 5)
+	return Sim.new().setup("canyons", [{"faction": a, "bot": bots[0]}, {"faction": b, "bot": bots[1]}, {"faction": ""}], 5)
 
 func run(s: Sim, sec: float) -> void:
 	for i in int(sec * 10):
@@ -120,7 +120,7 @@ func group() -> void:
 		u.append(s._add_unit(0, "corp_robot", s._free_near(from + Vector2(i % 8, i / 8) * 1.1)))
 	run(s, 1)
 	var to := Vector2(s.map.starts[1][0], s.map.starts[1][1]) + Vector2(-9, -6)
-	to = s._free_near(Vector2(60, 60))
+	to = s._free_near(Vector2(96, 96))
 	var t0 := Time.get_ticks_usec()
 	var worst := 0
 	s.command(0, {"c": "move", "ids": ids(u), "x": to.x, "y": to.y})
@@ -147,7 +147,7 @@ func group() -> void:
 
 func fight() -> void:
 	var s := game()
-	var c := s._free_near(Vector2(60, 60))
+	var c := s._free_near(Vector2(96, 96))
 	var r := s._add_unit(0, "corp_robot", c + Vector2(-3, 0))
 	var m := s._add_unit(1, "col_militia", c + Vector2(3, 0))
 	run(s, 14)
@@ -179,7 +179,7 @@ func march() -> void:
 
 func stealth() -> void:
 	var s := game()
-	var c := s._free_near(Vector2(60, 60))
+	var c := s._free_near(Vector2(96, 96))
 	var r := s._add_unit(0, "corp_robot", c)
 	r.def = r.def.duplicate()
 	r.def.dps = 0
@@ -194,7 +194,7 @@ func stealth() -> void:
 	run(s, 0.5)
 	ok("but seen from 2.5 cells", n.seen & 1)
 	var b := give(s, 1, "col_den", Vector2(s.map.starts[1][0], s.map.starts[1][1]) + Vector2(-8, 0))
-	r.pos = s._free_near(b.pos + (Vector2(60, 60) - b.pos).normalized() * 10.0)
+	r.pos = s._free_near(b.pos + (Vector2(96, 96) - b.pos).normalized() * 10.0)
 	r.anchor = r.pos
 	run(s, 0.5)
 	ok("an underground building is not noticed from afar", not (b.seen & 1), "%.1f" % b.dist_to(r.pos))
@@ -206,7 +206,7 @@ func tunnel() -> void:
 	var s := game()
 	var home := Vector2(s.map.starts[1][0], s.map.starts[1][1])
 	var a := give(s, 1, "col_tunnel", home + Vector2(-7, 3))
-	var b := s._add_building(1, "col_tunnel", Vector2i(s._free_near(Vector2(60, 60))), Ent.READY)
+	var b := s._add_building(1, "col_tunnel", Vector2i(s._free_near(Vector2(96, 96))), Ent.READY)
 	var u := []
 	for i in 8:
 		u.append(s._add_unit(1, "col_militia", s._free_near(a.pos + Vector2(3, i * 0.5))))
@@ -254,7 +254,7 @@ func win() -> void:
 	for e: Ent in s.ents.values():
 		if e.owner == 1 and (e.worker() or not e.is_unit):
 			e.hp = 0.0
-	var m := s._add_unit(1, "col_sniper", s._free_near(Vector2(60, 60)))
+	var m := s._add_unit(1, "col_sniper", s._free_near(Vector2(96, 96)))
 	run(s, 3)
 	ok("without base and workers the last sniper is seen by all", m.seen & 1 and s.winner == -1)
 	var h := game()

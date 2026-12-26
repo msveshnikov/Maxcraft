@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://tg1qpt74j6kx"
-path="res://.godot/imported/craters_ground.jpg-dbd1a742f808de7db65fd4f718ddd76e.ctex"
+uid="uid://bimg3rnr70okg"
+path="res://.godot/imported/g_frost.jpg-10d4aecd42170d5775ff06bb74942b96.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/craters_ground.jpg"
-dest_files=["res://.godot/imported/craters_ground.jpg-dbd1a742f808de7db65fd4f718ddd76e.ctex"]
+source_file="res://assets/textures/g_frost.jpg"
+dest_files=["res://.godot/imported/g_frost.jpg-10d4aecd42170d5775ff06bb74942b96.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

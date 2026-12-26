@@ -1,9 +1,10 @@
-"""Map "Craters": python tools/make_map.py -> assets/levels/craters.json + painted ground textures.
+"""Map "Canyons": python tools/make_map.py -> assets/levels/canyons.json, assets/textures/canyons_{splat,tint,mini}.
+The ground itself is tiled by shaders/ground.gdshader (tiles: tools/make_tiles.py); the splat says where which tile is.
 Everything is a function of the angle to the nearest base, so the three starts are equal by construction.
 tools/check_map.py measures it on the final grid."""
 import numpy as np, json, os, cv2
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-N = 120; C = N / 2; BASE_R = 41.0; OUT_R = 57.5
+N = 192; C = N / 2; BASE_R = 64.0; OUT_R = 90.0; NAME = "canyons"
 rng = np.random.default_rng(7)
 
 def rot(p, a): c, s = np.cos(a), np.sin(a); return np.array([p[0] * c - p[1] * s, p[0] * s + p[1] * c])
@@ -17,119 +18,179 @@ def noise(shape, cell, seed):
     return cv2.remap(g, xs + 1, ys + 1, cv2.INTER_CUBIC)
 def fbm(shape, cell, seed, o=4): return sum(noise(shape, max(cell / 2**i, 1.01), seed + i) * .5**i for i in range(o)) / sum(.5**i for i in range(o))
 
-WARP = [noise((640, 640), 40, 3), noise((640, 640), 17, 4)]              # 8 samples per cell
+WARP = [noise((1100, 1100), 40, 3), noise((1100, 1100), 17, 4)]              # 8 samples per cell
 def sample(n, x, y): return cv2.remap(n, x * 8, y * 8, cv2.INTER_LINEAR)
 
-def wall_dist(X, Y):
+# Landmarks that nobody can walk through: distance from the centre, angle to the base (mirrored if not 0), radius
+MARKS = [(31.0, 0, 2.7), (28.0, 38, 2.0), (80.0, 34, 2.4), (56.0, 47.5, 2.2)]
+
+def wall_dist(X, Y, marks=True):
     """Signed distance in cells to the nearest rock wall, negative inside. X, Y in cells."""
     dx, dy = X - C, Y - C; r = np.hypot(dx, dy)
-    phi = (np.degrees(np.arctan2(dy, dx)) + 90 + 60) % 120 - 60        # angle to the nearest base, -60..60
+    phi = (np.degrees(np.arctan2(dy, dx)) + 90 + 60) % 120 - 60; ph2 = np.abs(phi)      # angle to the nearest base, -60..60
     # ragged rock: the noise is read in the mirrored frame of the nearest base, so it is the same for all three
-    a = np.radians(np.abs(phi)); nx, ny = (r * np.cos(a)).astype(np.float32), (r * np.sin(a)).astype(np.float32)
-    rough = (sample(WARP[0], nx, ny) - .5) * 4.2 + (sample(WARP[1], nx, ny) - .5) * 1.5
-    a = np.radians(phi); lx, ly = r * np.cos(a), r * np.sin(a)          # local frame: base at (BASE_R, 0), centre of map at 0
-    d = OUT_R - r                                                       # the rim of the big crater
-    def ring(cx, cy, rad, th, gaps):
-        q, w = lx - cx, ly - cy; rr = np.hypot(q, w); ang = np.degrees(np.arctan2(w, q)); e = np.abs(rr - rad) - th
+    a = np.radians(ph2); nx, ny = (r * np.cos(a)).astype(np.float32), (r * np.sin(a)).astype(np.float32)
+    rough = (sample(WARP[0], nx, ny) - .5) * 4.6 + (sample(WARP[1], nx, ny) - .5) * 1.7
+    def polar(rr, deg): b = np.radians(ph2 - deg); return r * np.cos(b) - rr, r * np.sin(b)       # local frame of a point
+    def ring(q, w, rad, th, gaps):
+        rr = np.hypot(q, w); ang = np.degrees(np.arctan2(w, q)); e = np.abs(rr - rad) - th
         for g, half in gaps:                                            # opening: g is its direction, half its half width in cells
-            da = np.abs((ang - g + 180) % 360 - 180); e = np.maximum(e, half - np.radians(da) * rad)
+            e = np.maximum(e, half - np.radians(np.abs((ang - g + 180) % 360 - 180)) * rad)
         return e
-    d = np.minimum(d, ring(BASE_R, 0, 15.5, 2.2, [(180, 4.2), (75, 3.6), (-75, 3.6)]))
-    ph2 = np.abs(phi)                                                   # expansions lie at +-60 degrees: mirror
-    b = np.radians(60 - ph2); ex, ey = r * np.cos(b), r * np.sin(b)
-    q, w = ex - 44.0, ey; rr = np.hypot(q, w); ang = np.degrees(np.arctan2(w, q))
-    e = np.abs(rr - 10.0) - 1.3
-    for g, half in [(180, 3.6), (75, 3.2)]:
-        e = np.maximum(e, half - np.radians(np.abs((ang - g + 180) % 360 - 180)) * 10.0)
-    d = np.minimum(d, e)
-    e = np.abs(r - 13.5) - 1.3; e = np.maximum(e, 3.8 - np.radians(60 - ph2) * 13.5)      # central crater, three gates between the bases
-    d = np.minimum(d, e)
-    q, w = r * np.cos(np.radians(ph2 - 33)) - 26.5, r * np.sin(np.radians(ph2 - 33)); d = np.minimum(d, np.hypot(q, w) - 2.6)   # mesas
-    return d + rough * smooth(3.5, 1.0, np.abs(d))
+    a = np.radians(phi); d = OUT_R - r                                  # the rim of the big crater
+    d = np.minimum(d, ring(r * np.cos(a) - BASE_R, r * np.sin(a), 17.5, 2.6, [(180, 4.8), (75, 4.2), (-75, 4.2)]))
+    d = np.minimum(d, ring(*polar(70.0, 60), 13.0, 1.7, [(180, 4.2), (-75, 3.8), (75, 3.8)]))        # expansions between the bases
+    e = np.maximum(np.abs(r - 41.0 - 2.5 * np.sin(np.radians(ph2 * 5))) - 1.7, np.radians(13 - ph2) * 41)     # broken canyon wall
+    e = np.maximum(e, 4.4 - np.radians(np.abs(ph2 - 31)) * 41); e = np.maximum(e, np.radians(ph2 - 50) * 41); d = np.minimum(d, e)
+    d = np.minimum(d, np.maximum(np.abs(r - 19.0) - 1.7, 4.6 - np.radians(60 - ph2) * 19.0))         # central crater, three gates
+    for rr, deg, s in [(58.0, 38.5, 3.6), (81.0, 21.5, 2.6), (30.0, 18, 1.9)]: d = np.minimum(d, np.hypot(*polar(rr, deg)) - s)      # mesas
+    d = d + rough * smooth(4.0, 1.0, np.abs(d))
+    if marks:
+        for rr, deg, s in MARKS: d = np.minimum(d, np.hypot(*polar(rr, deg)) - s)
+        d = np.minimum(d, r - 3.4)                                       # the volcano
+    return d
 
 ys, xs = np.mgrid[0:N, 0:N]
 blocked = wall_dist(xs + .5, ys + .5) < 0
 
 res, thermals, starts = [], [], []
-def add(kind, p, amount, rich=False): res.append({"type": kind, "x": round(float(p[0]), 2), "y": round(float(p[1]), 2), "amount": amount})
+def add(kind, p, amount): res.append({"type": kind, "x": round(float(p[0]), 2), "y": round(float(p[1]), 2), "amount": amount})
+def heat(p): thermals.append([round(float(p[0]), 2), round(float(p[1]), 2)])
 for k in range(3):
     s = np.round(world(BASE_R, 0, k) - .5) + .5; starts.append([float(s[0]), float(s[1])])
     out = np.radians(-90 + 120 * k)
     def loc(dist, deg): return s + dist * np.array([np.cos(out + np.radians(deg)), np.sin(out + np.radians(deg))])
     add("iron", loc(8.2, 42), 2500); add("iron", loc(8.2, -42), 2500); add("ice", loc(8.2, 0), 2500)
-    for deg in (112, -112): thermals.append([round(float(v), 2) for v in loc(9.5, deg)])
-    add("iron", world(48.5, 60 + 3.5, k), 3000); add("ice", world(48.5, 60 - 3.5, k), 3000)
-    thermals.append([round(float(v), 2) for v in world(40.5, 60, k)])
-    add("iron", world(6.8, 0, k), 5000); add("ice", world(6.8, 60, k), 5000)
-def cell_ok(p, r):
-    return not blocked[int(p[1] - r):int(p[1] + r) + 1, int(p[0] - r):int(p[0] + r) + 1].any()
+    for deg in (112, -112): heat(loc(9.2, deg))
+    add("iron", world(74.5, 60 + 3.2, k), 3000); add("ice", world(74.5, 60 - 3.2, k), 3000); heat(world(65.5, 60, k))
+    for sgn in (1, -1): heat(world(49.5, 31 * sgn, k))                 # the open fields behind the canyon wall
+    add("iron", world(50.5, 23, k), 2500); add("ice", world(50.5, -23, k), 2500)
+    add("iron", world(10.5, 0, k), 5000); add("ice", world(10.5, 60, k), 5000)
+def cell_ok(p, r): return not blocked[int(p[1] - r):int(p[1] + r) + 1, int(p[0] - r):int(p[0] + r) + 1].any()
 for t in res + [dict(x=a, y=b) for a, b in thermals]: assert cell_ok((t["x"], t["y"]), 2), t
 
+# ---- the land: river, tracks, small craters ----
+def curve(pts, n=40):                                                   # Catmull-Rom through the points
+    p = [2 * np.array(pts[0]) - pts[1], *map(np.array, pts), 2 * np.array(pts[-1]) - pts[-2]]; o = []
+    for i in range(1, len(p) - 2):
+        for t in np.linspace(0, 1, n, endpoint=False):
+            o.append(.5 * (2 * p[i] + (p[i + 1] - p[i - 1]) * t + (2 * p[i - 1] - 5 * p[i] + 4 * p[i + 1] - p[i + 2]) * t**2 + (3 * p[i] - p[i - 1] - 3 * p[i + 1] + p[i + 2]) * t**3))
+    return np.array(o)
+def pol(r, deg): return world(r, deg, 0)                                # deg from the top, clockwise
+Q = 8                                                                   # samples per cell for the drawn lines
+def line_dist(lines):
+    im = np.full((N * Q, N * Q), 255, np.uint8)
+    for l in lines: cv2.polylines(im, [np.round(l * Q).astype(np.int32)], False, 0, 1)
+    return cv2.distanceTransform(im, cv2.DIST_L2, 5) / Q
+RIVER = [curve([pol(89, 38), pol(74, 34), pol(62, 40), pol(47, 31), pol(35, 38), pol(27, 60), pol(25, 95), pol(28, 130), pol(34, 152), pol(48, 151), pol(62, 160), pol(75, 154), pol(89, 158)])]
+TRACKS = []
+for k in range(3):
+    w = lambda r, a: world(r, a, k)
+    TRACKS += [curve([w(56, 0), w(46, 0), w(37, 6), w(30, 11), w(25, 35), w(22, 60), w(13, 60)]), curve([w(37, 6), w(35, -14), w(30, -30), w(22, -60)]),
+               curve([w(66, 9), w(68, 17), w(66, 30), w(66, 44), w(66, 60)]), curve([w(66, -9), w(68, -17), w(66, -30), w(66, -44), w(66, -60)]),
+               curve([w(46, 0), w(48, 13), w(46, 26), w(41, 31), w(35, 30), w(27, 45), w(22, 60)])]
+bowls = []
+while len(bowls) < 42:
+    p = rng.random(2) * N; q = float(rng.uniform(1.6, 4.4))
+    if float(wall_dist(np.array([[p[0]]]), np.array([[p[1]]]))[0, 0]) < q + 1.2: continue
+    if any(np.hypot(p[0] - b[0], p[1] - b[1]) < q + b[2] + 2 for b in bowls) or any(np.hypot(p[0] - t["x"], p[1] - t["y"]) < q + 4 for t in res): continue
+    if any(np.hypot(p[0] - a, p[1] - b) < q + 3 for a, b in thermals) or any(np.hypot(p[0] - a, p[1] - b) < q + 9 for a, b in starts): continue
+    bowls.append((float(p[0]), float(p[1]), q))
+def bowl_h(X, Y):
+    o = np.zeros_like(X, float)
+    for a, b, q in bowls:
+        e = np.hypot(X - a, Y - b) / q; o += (np.exp(-((e - 1) / .2) ** 2) * .42 - smooth(1.0, .45, e) * .75) * min(q / 3, 1.1)
+    return o
+
 # heights on the vertices
-vy, vx = np.mgrid[0:N + 1, 0:N + 1].astype(float)
-d = wall_dist(vx, vy)
-h = smooth(.35, -1.7, d) * (2.3 + 1.7 * fbm((N + 1, N + 1), 6, 21)) + smooth(-1, -7, d) * 2.5
-h += (fbm((N + 1, N + 1), 14, 11) - .5) * .7 * smooth(0, 3, d)
-r0 = np.hypot(vx - C, vy - C); h -= .6 * smooth(13, 9, r0)
-for sx, sy in starts: w = smooth(9, 5, np.hypot(vx - sx, vy - sy)); h = h * (1 - w) + 0 * w
+vy, vx = np.mgrid[0:N + 1, 0:N + 1].astype(float); V = (N + 1, N + 1)
+d = wall_dist(vx, vy, False); river = cv2.remap(line_dist(RIVER).astype(np.float32), (vx * Q).astype(np.float32), (vy * Q).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+bed = smooth(3.3, 1.9, river + (fbm(V, 5, 77) - .5) * 1.6) * smooth(.4, 1.6, d)
+h = smooth(.35, -1.5, d) * (2.5 + 1.3 * fbm(V, 7, 21)) + smooth(-1.7, -3.0, d) * (1.3 + fbm(V, 9, 22)) + smooth(-4, -9, d) * 2.5      # two ledges
+h += (fbm(V, 16, 11) - .5) * 1.0 * smooth(0, 3, d) + bowl_h(vx, vy) * smooth(.5, 2, d) - bed * .75
+r0 = np.hypot(vx - C, vy - C); h -= .8 * smooth(18, 13, r0)
+for sx, sy in starts: w = smooth(11, 6, np.hypot(vx - sx, vy - sy)); h = h * (1 - w)
+for t in res: w = smooth(3.4, 1.8, np.hypot(vx - t["x"], vy - t["y"])); h = h * (1 - w) + h[int(t["y"]), int(t["x"])] * w
 
-# scattered stones, only for looks
-props = []
-while len(props) < 260:
-    p = rng.random(2) * N
-    if not (2 < p[0] < N - 2 and 2 < p[1] < N - 2): continue
-    dd = float(d[int(p[1]), int(p[0])]); 
-    if any(np.hypot(p[0] - a, p[1] - b) < 9 for a, b in starts) or any(np.hypot(p[0] - q["x"], p[1] - q["y"]) < 3 for q in res) or any(np.hypot(p[0] - a, p[1] - b) < 3 for a, b in thermals): continue
-    big = -2.2 < dd < -.2
-    if not big and not (.2 < dd < 2.2 or rng.random() < .12): continue
-    props.append([round(float(p[0]), 2), round(float(p[1]), 2), round(float(rng.uniform(.9, 2.0) if big else rng.uniform(.18, .5)), 2), int(rng.integers(0, 360))])
+# ---- things that stand on the map: [x, y, scale, degrees, model] ----
+props = []; SHOW = [["rocket", "lander", "dome"], ["basalt", "spires", "boulder", "spires", "basalt", "boulder"], ["digger", "tower", "rover", "panels", "cargo", "tower"], ["arch", "mesa", "basalt", "arch", "spires", "mesa"]]
+def put(p, s, name, deg=None): props.append([round(float(p[0]), 2), round(float(p[1]), 2), round(float(s), 2), int(rng.integers(0, 360) if deg is None else deg), name])
+for (rr, deg, s), names in zip(MARKS, SHOW):
+    n = 0
+    for k in range(3):
+        for sg in ((1, -1) if deg else (1,)): put(world(rr, deg * sg, k), 1, names[n]); n += 1
+put((C, C), 1, "volcano")
+far = lambda p, m: all(np.hypot(p[0] - a, p[1] - b) > 10 for a, b in starts) and all(np.hypot(p[0] - q["x"], p[1] - q["y"]) > m for q in res) and all(np.hypot(p[0] - a, p[1] - b) > m for a, b in thermals)
+D2 = wall_dist(vx, vy)
+def scatter(n, name, size, ok, m=3.2):
+    i = t = 0
+    while i < n and t < 90000:
+        t += 1; p = 2 + rng.random(2) * (N - 4); v = float(D2[int(round(p[1])), int(round(p[0]))])
+        if ok(v, p) and far(p, m): put(p, rng.uniform(*size), name); i += 1
+    if i < n: print("only", i, name)
+inside = lambda p: np.hypot(p[0] - C, p[1] - C) < OUT_R + 6
+scatter(210, "rock", (.9, 2.1), lambda v, p: -2.4 < v < -.3 and inside(p))
+scatter(560, "rock", (.16, .5), lambda v, p: .15 < v < 2.4 or (v > 2.4 and rng.random() < .10))
+scatter(46, "cliff", (.8, 1.25), lambda v, p: -1.9 < v < -.9 and inside(p))
+scatter(26, "mesa", (.45, .8), lambda v, p: v < -3.5 and inside(p))
+scatter(26, "spires", (.5, .9), lambda v, p: v < -2.4 and inside(p))
+scatter(60, "rubble", (.6, 1.1), lambda v, p: .1 < v < 1.4)
+scatter(34, "boulder", (.45, .8), lambda v, p: -1.6 < v < -.5)
+scatter(26, "basalt", (.4, .7), lambda v, p: v < -.8 and inside(p))
+for name, n in (("pipe", 7), ("cargo", 8), ("panels", 5), ("rover", 4)): scatter(n, name, (.5, .6), lambda v, p: -1.2 < v < -.55 and inside(p))      # wrecks at the walls
 
-json.dump({"name": "craters", "size": N, "blocked": ["".join("1" if v else "0" for v in row) for row in blocked],
+json.dump({"name": NAME, "size": N, "blocked": ["".join("1" if v else "0" for v in row) for row in blocked],
            "heights": [int(round(v * 100)) for v in h.ravel()], "starts": starts, "resources": res, "thermals": thermals, "props": props},
-          open("assets/levels/craters.json", "w"), separators=(",", ":"))
+          open(f"assets/levels/{NAME}.json", "w"), separators=(",", ":"))
 
-# ---- painted ground ----
-T = 2048; s = N / T
-ty, tx = (np.mgrid[0:T, 0:T].astype(np.float32) + .5) * s
-dt = cv2.resize(wall_dist(tx[::2, ::2] + s / 2, ty[::2, ::2] + s / 2).astype(np.float32), (T, T), interpolation=cv2.INTER_LINEAR)
-ht = cv2.resize(h.astype(np.float32), (T, T), interpolation=cv2.INTER_CUBIC)
-big = lambda c, sd, o=4: cv2.resize(fbm((T // 2, T // 2), c / 2, sd, o), (T, T), interpolation=cv2.INTER_LINEAR)      # half size: 4 times faster
-n1, n2, n3 = big(420, 31), big(90, 41), fbm((T, T), 14, 51, 2)
-def col(*c): return np.array(c, np.float32)
-def mix(a, b, t):                                                   # touches only the pixels where b shows
-    m = t > .003; out = np.array(a, np.float32); k = t[m].astype(np.float32)[:, None]; bb = b[m] if b.ndim == 3 else b
-    out[m] = out[m] * (1 - k) + bb * k; return out
-g = mix(np.broadcast_to(col(196, 98, 56), (T, T, 3)), col(222, 138, 86), smooth(.35, .7, n1))
-g = mix(g, col(158, 70, 42), smooth(.5, .75, n2) * .75)
-g = mix(g, col(238, 168, 116), smooth(.62, .8, big(60, 61)) * .45)
-# round pockmarks with a lit and a dark side
-for _ in range(900):
-    px, py, pr = rng.random() * T, rng.random() * T, rng.uniform(4, 26) * (1 if rng.random() < .85 else 1.8)
-    x0, x1, y0, y1 = int(max(px - 2 * pr, 0)), int(min(px + 2 * pr, T)), int(max(py - 2 * pr, 0)), int(min(py + 2 * pr, T))
-    if x1 <= x0 or y1 <= y0 or dt[min(int(py), T - 1), min(int(px), T - 1)] < 1: continue
-    yy, xx = np.mgrid[y0:y1, x0:x1]; q = np.hypot(xx - px, yy - py) / pr; side = ((xx - px) + (yy - py)) / pr / 1.4
-    k = np.exp(-((q - 1) / .22) ** 2) * side * 26 - smooth(1, .6, q) * 16
-    g[y0:y1, x0:x1] += k[..., None] * col(1, .8, .65)
-# rock walls: horizontal layers by height, light upper edge
-lay = .5 + .5 * np.sin(ht * 7.5 + n2 * 5); rock = mix(np.broadcast_to(col(112, 44, 30), (T, T, 3)), col(168, 76, 48), lay * .8 + n3 * .3)
-top = mix(np.broadcast_to(col(176, 84, 52), (T, T, 3)), col(206, 116, 74), n2)
-rock = mix(rock, top, smooth(-1.1, -2.2, dt))
-g = mix(g, rock, smooth(.45, -.05, dt))
-g *= (1 - .38 * smooth(1.6, .1, dt) * smooth(-.4, .1, dt))[..., None]          # contact shadow at the foot
-def window(x, y, r): return np.s_[max(int((y - r) / s), 0):int((y + r) / s), max(int((x - r) / s), 0):int((x + r) / s)]
+# ---- where which ground is, and the painted light and colour over it ----
+T = 2048; s = N / T; H = T // 2
+ty, tx = (np.mgrid[0:H, 0:H].astype(np.float32) + .5) * s * 2; fx, fy = tx.astype(float), ty.astype(float)
+dt = wall_dist(fx, fy, False).astype(np.float32); hs = cv2.remap(h.astype(np.float32), tx, ty, cv2.INTER_CUBIC)
+at = lambda im: cv2.remap(im.astype(np.float32), tx * Q, ty * Q, cv2.INTER_LINEAR)
+n1, n2, n3, n4 = fbm((H, H), 170, 31), fbm((H, H), 40, 41), fbm((H, H), 110, 61), fbm((H, H), 9, 51, 2)
+near = lambda x, y: np.hypot(tx - x, ty - y) + (n2 - .5) * 7
+sand, clay, basalt, frost = [np.zeros((H, H), np.float32) for _ in range(4)]
+sand = np.maximum(sand, smooth(.56, .68, n1)); clay = np.maximum(clay, smooth(.66, .74, n3) * .9)
+rv = at(line_dist(RIVER)); clay = np.maximum(clay, smooth(3.6, 2.2, rv + (n2 - .5) * 3)); sand *= smooth(2.5, 5, rv)
+big = [("frost", 70, 60), ("basalt", 70, 180), ("sand", 70, 300)]        # every expansion has its own land
+for kind, rr, deg in big:
+    p = pol(rr, deg); w = smooth(17, 9, near(*p))
+    if kind == "frost": frost = np.maximum(frost, w)
+    elif kind == "basalt": basalt = np.maximum(basalt, w)
+    else: sand = np.maximum(sand, w)
 for q in res:
-    w = window(q["x"], q["y"], 6); R = np.hypot(tx[w] - q["x"], ty[w] - q["y"]) + (n2[w] - .5) * 3; ice = q["type"] == "ice"
-    g[w] = mix(g[w], col(206, 226, 236) if ice else col(84, 52, 46), smooth(3.4, 1.2, R) * (.85 if ice else .7))
-for a, b in thermals:
-    w = window(a, b, 4); R = np.hypot(tx[w] - a, ty[w] - b) + (n2[w] - .5) * 1.6; g[w] = mix(g[w], col(66, 34, 28), smooth(2.3, .8, R) * .85)
-    g[w] = mix(g[w], col(255, 150, 50), smooth(.06, .0, np.abs(n3[w] - .5)) * smooth(1.9, .6, R))
-g += ((n3 - .5) * 34)[..., None]
-os.makedirs("assets/textures", exist_ok=True)
-cv2.imwrite("assets/textures/craters_ground.jpg", np.clip(g, 0, 255).astype(np.uint8)[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 93])
+    w = smooth(5.6, 2.6, near(q["x"], q["y"]))
+    if q["type"] == "ice": frost = np.maximum(frost, w)
+    else: basalt = np.maximum(basalt, w * .8)
+for a, b in thermals: basalt = np.maximum(basalt, smooth(4.4, 1.8, near(a, b)))
+basalt = np.maximum(basalt, smooth(12, 5, near(C, C))); basalt = np.maximum(basalt, smooth(.66, .74, fbm((H, H), 75, 91)) * smooth(-1, 1, dt))
+frost *= 1 - basalt * .0; basalt = np.where(frost > basalt, 0, basalt); frost = np.where(basalt > 0, 0, frost)
+road = at(line_dist(TRACKS)) + (n2 - .5) * 1.3; rd = smooth(1.9, .9, road) * smooth(.3, 1.5, dt)
+sand *= 1 - rd * .85; clay *= 1 - rd * .8; basalt *= 1 - rd * .55; frost *= 1 - rd * .45
+b = .5 + basalt * .5 - frost * .5
+splat = np.dstack([sand, clay, b]); cv2.imwrite(f"assets/textures/{NAME}_splat.png", np.clip(splat * 255 + .5, 0, 255).astype(np.uint8)[..., ::-1])
 
-# small tiling detail, multiplied over the ground close to the camera
-D = 512; f = np.fft.fft2(rng.standard_normal((D, D))); k = np.hypot(*np.meshgrid(np.fft.fftfreq(D), np.fft.fftfreq(D)))
-def band(lo, hi): v = np.real(np.fft.ifft2(f * ((k > lo) & (k < hi)) / np.maximum(k, 1e-3))); return v / v.std()
-v = band(.004, .05) * .6 + band(.05, .25) * .5; gx = np.roll(v, 1, 1) - np.roll(v, -1, 1) + np.roll(v, 1, 0) - np.roll(v, -1, 0)
-cv2.imwrite("assets/textures/ground_detail.png", np.clip(128 + v * 13 + gx * 26, 0, 255).astype(np.uint8))
-print("DONE map", N, "blocked", round(float(blocked.mean()), 3), "resources", len(res), "thermals", len(thermals), "props", len(props))
+ONE = 150.0                                                             # this grey in the picture means "as the tile is"
+def mul(m, *c, k=1.0): return (1 + (np.array(c, np.float32) - 1) * (m * k)[..., None])
+g = np.ones((H, H, 3), np.float32) * (.92 + .22 * n1 + .16 * (n2 - .5))[..., None]
+g *= mul(smooth(.5, .75, n2), .86, .74, .66, k=.55) * mul(smooth(.58, .8, n3), 1.12, 1.05, .98)
+for t0 in (.42, -.42):                                                  # two ruts of the wheels
+    raw = at(line_dist(TRACKS)); g *= mul(smooth(.22, .06, np.abs(raw - abs(t0) - .12)) * smooth(.3, 1.2, dt), .74, .68, .64, k=.42)
+bank = smooth(1.0, .0, np.abs(rv + (n2 - .5) * 3 - 3.0)); g *= mul(bank * smooth(.5, 2, dt), .62, .55, .52, k=.75); g *= mul(smooth(3.0, 1.6, rv) * smooth(.5, 2, dt), 1.10, 1.12, 1.16)      # the dry river: dark bank, pale bed
+g *= mul(rd, 1.05, 1.02, 1.0)
+sun = np.array([-.62, -.55]); gy, gx = np.gradient(cv2.GaussianBlur(hs, (0, 0), 1.2), 2 * s); lit = np.clip(-(gx * -sun[0] + gy * -sun[1]), -1, 1)      # painted sun on dunes, bowls and banks
+g *= (1 + .55 * np.clip(-lit, -.55, .45) * smooth(-.2, .8, dt))[..., None]
+g *= (1 - .34 * smooth(1.5, .1, dt) * smooth(-.5, .1, dt))[..., None]                       # contact shadow at the foot
+g *= mul(smooth(-.7, -1.6, dt), 1.05, .86, .78) * (1 - .30 * smooth(-3, -9, dt))[..., None]  # tops of the walls are redder
+crack = smooth(.035, .0, np.abs(n4 - .5)) * smooth(7.5, 4, np.hypot(tx - C, ty - C)) * smooth(-1, .3, dt)
+for a, bb in thermals: crack = np.maximum(crack, smooth(.05, .0, np.abs(n4 - .5)) * smooth(2.6, 1.0, np.hypot(tx - a, ty - bb)))
+g = g * (1 - crack[..., None]) + np.array([1.72, 1.0, .42], np.float32) * crack[..., None]
+cv2.imwrite(f"assets/textures/{NAME}_tint.jpg", cv2.resize(np.clip(g * ONE, 0, 255), (T, T), interpolation=cv2.INTER_CUBIC).clip(0, 255).astype(np.uint8)[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 92])
+# the small map: average colours of the tiles
+col = lambda *c: np.array(c, np.float32); m = np.broadcast_to(col(196, 116, 78), (H, H, 3)).copy()
+for w, c in ((sand, col(222, 150, 100)), (clay, col(170, 98, 74)), (basalt, col(88, 76, 72)), (frost, col(196, 206, 222))): m = m * (1 - w[..., None] * .85) + c * w[..., None] * .85
+wl = smooth(.3, -.3, dt)[..., None]; m = m * (1 - wl) + col(112, 48, 34) * wl
+cv2.imwrite(f"assets/textures/{NAME}_mini.jpg", cv2.resize(np.clip(m * g, 0, 255), (512, 512), interpolation=cv2.INTER_AREA).astype(np.uint8)[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 90])
+from collections import Counter
+print("DONE map", N, "blocked", round(float(blocked.mean()), 3), "resources", len(res), "thermals", len(thermals), "props", len(props), dict(Counter(p[4] for p in props)))

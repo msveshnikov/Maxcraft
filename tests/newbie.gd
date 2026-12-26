@@ -10,7 +10,7 @@ func _init() -> void:
 	var slots := [{"faction": ""}, {"faction": ""}, {"faction": ""}]
 	slots[i] = {"faction": a[2], "bot": ""}
 	slots[j] = {"faction": "col" if a[2] == "corp" else "corp", "bot": a[1]}
-	var s := Sim.new().setup("craters", slots, seed_)
+	var s := Sim.new().setup("canyons", slots, seed_)
 	var first := -1.0
 	var many := 0
 	while s.winner < 0 and s.time < 1200.0:

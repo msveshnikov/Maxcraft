@@ -78,7 +78,7 @@ func load_match() -> Dictionary:
 		return {}
 	var b := FileAccess.get_file_as_bytes(SAVE).decompress_dynamic(20000000, FileAccess.COMPRESSION_DEFLATE)
 	var v: Variant = bytes_to_var(b) if b.size() > 0 else null
-	return v if v is Dictionary and v.get("v", 0) == 1 else {}
+	return v if v is Dictionary and v.get("v", 0) == 2 else {}
 
 func has_match() -> bool:
 	return FileAccess.file_exists(SAVE)
