@@ -1,7 +1,7 @@
 extends Node
 ## Sounds from assets/audio. Autoload "Sfx". Sounds of the battle are quieter far from the middle of the screen.
 ## Replies of the units: assets/audio/voice/<lang>/<unit>_<0..9>.ogg, see tools/cut_voices.py.
-## Music: two takes for the menu and two for the battle (assets/audio/music/menu.ogg, menu2.ogg ...), one after the other.
+## Music: one or two takes of every tune (assets/audio/music/menu.ogg, menu2.ogg ...), one after the other.
 
 const VOICES := 14
 var _players: Array[AudioStreamPlayer] = []
@@ -32,7 +32,7 @@ func _ready() -> void:
 	add_child(_news)
 	_music = AudioStreamPlayer.new()
 	add_child(_music)
-	_music.finished.connect(func() -> void: _take(1 - _side))
+	_music.finished.connect(_ended)
 	App.settings_changed.connect(_volumes)
 	_volumes()
 
@@ -129,11 +129,18 @@ func music(n: String) -> void:
 		_music.stop()
 		_take(randi() % 2))
 
+## The end of a match has one short tune, then it is calm.
+func _ended() -> void:
+	if _tune in ["victory", "defeat"]:
+		_tune = "calm"
+	_take(1 - _side)
+
 func _take(side: int) -> void:
 	_side = side
 	if _tune == "":
 		return
-	_music.stream = load("res://assets/audio/music/%s%s.ogg" % [_tune, ["", "2"][side]])
+	var path := "res://assets/audio/music/%s%s.ogg" % [_tune, ["", "2"][side]]
+	_music.stream = load(path if ResourceLoader.exists(path) else "res://assets/audio/music/%s.ogg" % _tune)
 	_music.volume_db = _music_db()
 	_music.play()
 

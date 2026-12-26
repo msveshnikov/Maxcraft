@@ -13,27 +13,31 @@ const BODY := {
 	"col_militia": {"swing": 0.62, "mid": Vector2(0.0, -0.2), "a": Vector3(-0.02, 1.12, 0.03), "b": Vector3(0.25, 0.85, 0.44), "r": 0.14, "kick": 0.09, "rock": 0.03, "crouch": 0.12},
 	"col_sniper": {"swing": 0.4, "mid": Vector2(-0.1, -0.2), "a": Vector3(-0.02, 1.27, 0.1), "b": Vector3(0.68, 0.8, 0.5), "r": 0.13, "kick": 0.2, "rock": 0.08, "crouch": 0.2},
 	"col_buggy": {"swing": 0.0, "wheels": Vector4(0.57, 0.42, 1.02, -0.97), "a": Vector3(0.0, 1.6, -0.1), "b": Vector3(0.0, 1.62, 0.6), "r": 0.13, "kick": 0.12, "rock": 0.03, "crouch": 0.0},
-	"ally_worker": {"swing": 0.5, "a": Vector3(0.0, 1.1, 0.12), "b": Vector3(0.0, 0.42, 0.74), "r": 0.2, "kick": 0.05, "rock": 0.02, "crouch": 0.0, "drill": 1.0},
-	"ally_infantry": {"swing": 0.55, "a": Vector3(0.1, 1.16, 0.05), "b": Vector3(0.24, 0.86, 0.66), "r": 0.13, "kick": 0.09, "rock": 0.03, "crouch": 0.12},
-	"ally_scientist": {"swing": 0.45, "a": Vector3(0.12, 1.16, 0.1), "b": Vector3(0.2, 1.02, 0.6), "r": 0.14, "kick": 0.03, "rock": 0.01, "crouch": 0.04},
-	"ally_apc": {"swing": 0.0, "wheels": Vector4(0.5, 0.36, 0.68, -0.68), "a": Vector3(0.0, 1.42, 0.1), "b": Vector3(0.0, 1.42, 0.78), "r": 0.12, "kick": 0.1, "rock": 0.02, "crouch": 0.0, "roll": true},
-	"ally_tank": {"swing": 0.0, "a": Vector3(0.0, 1.36, 0.8), "b": Vector3(0.0, 1.36, 2.2), "r": 0.3, "kick": 0.35, "rock": 0.1, "crouch": 0.0, "roll": true, "pair": 0.17},
-	"ally_artillery": {"swing": 0.0, "a": Vector3(0.0, 1.35, 0.0), "b": Vector3(0.0, 2.1, 1.3), "r": 0.24, "kick": 0.45, "rock": 0.12, "crouch": 0.0, "roll": true, "fixed": true},
-	"ally_lander": {"swing": 0.0, "fly": 0.6, "a": Vector3(0.0, 0.2, 1.0), "b": Vector3(0.0, 0.2, 1.67), "r": 0.1, "kick": 0.1, "rock": 0.02, "crouch": 0.0, "roll": true},
-	"ally_interceptor": {"swing": 0.0, "fly": 1.0, "a": Vector3(0.0, 0.38, -0.2), "b": Vector3(0.0, 0.38, 0.4), "r": 0.05, "kick": 0.0, "rock": 0.03, "crouch": 0.0, "roll": true, "pair": 0.68},
+	"ally_worker": {"swing": 0.5, "mid": Vector2(0.0, -0.25), "a": Vector3(0.36, 0.84, -0.2), "b": Vector3(0.22, 0.8, 0.62), "r": 0.14, "kick": 0.05, "rock": 0.02, "crouch": 0.0, "drill": 1.0},
+	"ally_infantry": {"swing": 0.55, "mid": Vector2(0.0, -0.2), "a": Vector3(0.0, 1.14, 0.12), "b": Vector3(0.42, 0.91, 0.45), "r": 0.15, "kick": 0.09, "rock": 0.03, "crouch": 0.12},
+	"ally_scientist": {"swing": 0.45, "a": Vector3(-0.15, 1.16, 0.1), "b": Vector3(-0.15, 1.16, 0.42), "r": 0.14, "kick": 0.03, "rock": 0.01, "crouch": 0.04},
+	"ally_apc": {"swing": 0.0, "wheels": Vector4(0.5, 0.31, 0.82, -0.93), "axle": -0.33, "a": Vector3(0.0, 1.47, 0.1), "b": Vector3(0.0, 1.47, 1.0), "r": 0.1, "kick": 0.1, "rock": 0.02, "crouch": 0.0, "roll": true},
+	"ally_tank": {"swing": 0.0, "a": Vector3(0.0, 1.18, 0.55), "b": Vector3(0.0, 1.18, 1.98), "r": 0.17, "kick": 0.35, "rock": 0.1, "crouch": 0.0, "roll": true, "pair": 0.14},
+	"ally_artillery": {"swing": 0.0, "a": Vector3(0.0, 1.25, -0.1), "b": Vector3(0.0, 1.6, 1.68), "r": 0.2, "kick": 0.45, "rock": 0.12, "crouch": 0.0, "roll": true, "fixed": true},
+	"ally_lander": {"swing": 0.0, "fly": 0.6, "a": Vector3(0.0, 0.27, 1.0), "b": Vector3(0.0, 0.27, 1.6), "r": 0.1, "kick": 0.1, "rock": 0.02, "crouch": 0.0, "roll": true},
+	"ally_interceptor": {"swing": 0.0, "fly": 1.0, "a": Vector3(0.0, 0.3, -0.2), "b": Vector3(0.0, 0.3, 0.25), "r": 0.05, "kick": 0.0, "rock": 0.03, "crouch": 0.0, "roll": true, "pair": 0.8},
 	"corp_scout": {"swing": 0.0, "fly": 1.0, "roll": true},
-	"corp_drone": {"swing": 0.0, "fly": 0.8, "a": Vector3(0.0, 0.3, 0.2), "b": Vector3(0.0, 0.3, 0.87), "r": 0.08, "kick": 0.06, "rock": 0.04, "crouch": 0.0, "roll": true, "pair": 0.26},
-	"corp_mech": {"swing": 0.42, "a": Vector3(0.0, 2.1, 0.2), "b": Vector3(0.0, 2.1, 1.5), "r": 0.3, "kick": 0.2, "rock": 0.05, "crouch": 0.03, "pair": 1.02},
-	"col_miner": {"swing": 0.5},
-	"col_harvester": {"swing": 0.0, "a": Vector3(0.0, 0.85, 0.9), "b": Vector3(0.0, 0.6, 1.9), "r": 0.5, "kick": 0.0, "rock": 0.02, "crouch": 0.0, "roll": true, "drill": 1.0},
+	"corp_drone": {"swing": 0.0, "fly": 0.8, "a": Vector3(0.0, 0.7, -0.1), "b": Vector3(0.0, 0.7, 0.72), "r": 0.16, "kick": 0.06, "rock": 0.04, "crouch": 0.0, "roll": true, "pair": 0.57},
+	"corp_mech": {"swing": 0.42, "mid": Vector2(0.0, -0.3), "a": Vector3(0.0, 2.85, 0.0), "b": Vector3(0.0, 2.85, 1.57), "r": 0.38, "kick": 0.2, "rock": 0.05, "crouch": 0.03, "pair": 1.2},
+	"col_miner": {"swing": 0.5, "mid": Vector2(0.0, 0.1)},
+	"col_harvester": {"swing": 0.0, "a": Vector3(0.0, 0.6, 0.9), "b": Vector3(0.0, 0.5, 1.85), "r": 0.6, "kick": 0.0, "rock": 0.02, "crouch": 0.0, "roll": true, "drill": 1.0},
 	"col_glider": {"swing": 0.0, "fly": 1.3, "roll": true},
 }
+## Pale models are drawn darker; SANDY: the sand of the model takes the colour of our ground
+const BRIGHT := {"corp_scout": 0.9, "corp_drone": 0.9, "corp_mech": 0.88, "corp_reactor": 0.95, "corp_hangar": 0.9, "corp_server": 0.9, "corp_mechyard": 0.86, "corp_dish": 0.88, "corp_beacon": 0.9,
+	"col_harvester": 1.05, "col_glider": 0.95}
+const SANDY := ["col_mine", "col_gliderpad", "col_hall", "col_turret"]
 ## Armed buildings: what is above y turns; m: the muzzles; aim: where the barrels of the model look
 const HEAD := {
 	"corp_turret": {"y": 0.92, "aim": TURRET_AIM, "m": [Vector3(-0.75, 1.65, 0.57), Vector3(-0.5, 1.62, 0.85)]},
-	"ally_turret": {"y": 0.93, "aim": 0.0, "m": [Vector3(-0.2, 1.42, 1.3), Vector3(0.2, 1.42, 1.3)]},
-	"col_turret": {"y": 0.72, "aim": 0.0, "m": [Vector3(-0.1, 1.08, 1.12), Vector3(0.1, 1.08, 1.12)]},
-	"ally_bunker": {"y": 99.0, "aim": 0.0, "m": [Vector3(-0.45, 1.15, 1.45), Vector3(0.45, 1.15, 1.45)]},
+	"ally_turret": {"y": 0.89, "aim": 0.0, "m": [Vector3(-0.41, 1.78, 1.55), Vector3(0.35, 1.78, 1.55)]},
+	"col_turret": {"y": 0.35, "aim": 0.0, "m": [Vector3(0.0, 0.87, 0.92), Vector3(0.15, 0.82, 0.92)]},
+	"ally_bunker": {"y": 99.0, "aim": 0.0, "m": [Vector3(-0.32, 0.54, 1.15), Vector3(0.36, 0.54, 1.15)]},
 }
 ## What flies out: n bolts, gap seconds apart, speed cells a second, spread in cells, w and long: size of a bolt, back: how fast the recoil ends
 const GUN := {
@@ -154,7 +158,7 @@ func setup(v: PlayerView, t: Terrain) -> void:
 		mat.set_shader_parameter("hip", d.model_h * 0.47)
 		mat.set_shader_parameter("bounce", 0.0 if wheels or hover else 0.05)
 		_body(type, mat, d.model_h * 0.47)
-		mat.set_shader_parameter("bright", (1.35 if d.faction == "col" else 1.08) if not App.made_here(type) else 0.86)
+		mat.set_shader_parameter("bright", BRIGHT.get(type, 1.35 if d.faction == "col" else 1.0 if d.faction == "ally" else 1.08))
 		if mesh != null:
 			mat.set_shader_parameter("tex", Terrain.model_tex(mesh))
 		else:
@@ -173,7 +177,7 @@ func setup(v: PlayerView, t: Terrain) -> void:
 
 func _body(type: String, mat: ShaderMaterial, hip: float) -> void:
 	var o: Dictionary = BODY[type]
-	for k: Array in [["swing", "swing"], ["mid", "mid"], ["a", "gun_a"], ["b", "gun_b"], ["r", "gun_r"], ["kick", "kick"], ["rock", "rock"], ["crouch", "crouch"], ["wheels", "wheels"], ["drone", "drone"], ["drill", "drill"], ["fly", "fly"], ["pair", "pair"]]:
+	for k: Array in [["swing", "swing"], ["mid", "mid"], ["a", "gun_a"], ["b", "gun_b"], ["r", "gun_r"], ["kick", "kick"], ["rock", "rock"], ["crouch", "crouch"], ["wheels", "wheels"], ["axle", "axle"], ["drone", "drone"], ["drill", "drill"], ["fly", "fly"], ["pair", "pair"]]:
 		if o.has(k[0]):
 			mat.set_shader_parameter(k[1], o[k[0]])
 	_rate[type] = 1.0 / o.wheels.y if o.has("wheels") else TAU / (4.0 * maxf(o.swing, 0.4) * hip)
@@ -386,7 +390,9 @@ func _building_node(type: String) -> Array:
 	var mesh := Terrain.model_mesh(type)
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/building.gdshader")
-	mat.set_shader_parameter("bright", (1.12 if d.faction == "col" else 1.08) if not App.made_here(type) else 0.86)
+	mat.set_shader_parameter("bright", BRIGHT.get(type, 1.12 if d.faction == "col" else 1.0 if d.faction == "ally" else 1.08))
+	if type in SANDY:
+		mat.set_shader_parameter("earth", Vector3(0.9, 0.7, 0.58))
 	if mesh != null:
 		mat.set_shader_parameter("tex", Terrain.model_tex(mesh))
 	else:

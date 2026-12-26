@@ -17,6 +17,7 @@ uniform float kick = 0.1;       // recoil of the gun, cells
 uniform float rock = 0.03;      // recoil of the body
 uniform float crouch = 0.08;
 uniform vec4 wheels = vec4(0.0);// x: from which side they begin, y radius, z front axle, w rear axle
+uniform float axle = 0.0;        // z of one more axle in the rear half, 0: none
 uniform float drone = 0.0;
 uniform float drill = 0.0;
 uniform float fly = 0.0;        // leans into the flight
@@ -85,6 +86,7 @@ void vertex() {
 	}
 	if (wheels.y > 0.0) {
 		float zc = v.z > 0.0 ? wheels.z : wheels.w;
+		if (axle != 0.0 && v.z < 0.0 && abs(v.z - axle) < abs(v.z - wheels.w)) { zc = axle; }
 		vec2 q = vec2(v.z - zc, v.y - wheels.y);
 		if (abs(v.x) > wheels.x && length(q) < wheels.y * 1.12) {
 			q = rot(-ph) * q;

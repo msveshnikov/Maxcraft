@@ -87,5 +87,74 @@
  "map_digger": {
   "wide": 6.2,
   "tris": 4000
+ },
+ "ally_apc": {
+  "tris": 2000,
+  "turn": 0
+ },
+ "ally_artillery": {
+  "tris": 2000,
+  "turn": 0
+ },
+ "ally_tank": {
+  "tris": 2000
+ },
+ "ally_lander": {
+  "tris": 2000,
+  "turn": -52,
+  "tilt": [
+   -15,
+   -14
+  ],
+  "wide": 3.2
+ },
+ "ally_interceptor": {
+  "tris": 2000
+ },
+ "corp_scout": {
+  "tris": 2000
+ },
+ "corp_drone": {
+  "tris": 2000
+ },
+ "col_glider": {
+  "tris": 2000,
+  "turn": 0
+ },
+ "corp_mech": {
+  "tris": 2500
+ },
+ "col_harvester": {
+  "tris": 2500,
+  "turn": -180,
+  "high": 2.05
+ },
+ "ally_wall": {
+  "tris": 1200
+ },
+ "col_turret": {
+  "turn": 0
+ },
+ "ally_scientist": {
+  "turn": -65
+ },
+ "col_miner": {
+  "turn": -110
+ },
+ "ally_spaceport": {
+  "turn": -63
+ },
+ "ally_bureau": {
+  "turn": -105
+ },
+ "corp_mechyard": {
+  "turn": -104
+ },
+ "ally_dome": {
+  "tris": 4800
+ },
+ "ally_turret": {
+  "fill": 1.25,
+  "ahead": 0.3
  }
 }

@@ -60,11 +60,6 @@ func _load() -> void:
 	player_name = c.get_value("s", "name", "")
 	uid = c.get_value("s", "uid", "")
 
-## The models of the second stage are made by blender/scripts/make_models.py and are darker than the bought ones.
-func made_here(type: String) -> bool:
-	return type.begins_with("ally_") or type in ["corp_scout", "corp_drone", "corp_mech", "corp_reactor", "corp_hangar", "corp_server", "corp_mechyard", "corp_dish", "corp_beacon",
-		"col_miner", "col_harvester", "col_glider", "col_mine", "col_gliderpad", "col_hall", "col_bigdrill", "col_turret", "col_jammer"]
-
 func save_settings() -> void:
 	if args.has("clean"):
 		return

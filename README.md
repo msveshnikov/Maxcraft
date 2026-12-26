@@ -13,7 +13,7 @@ A real-time strategy game on Mars for the phone, the browser and the PC: mine, b
 [![Windows](https://img.shields.io/badge/Windows-.exe-0078d4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/msveshnikov/Maxcraft/releases/latest/download/MaxCraft.exe)
 [![Android](https://img.shields.io/badge/Android-.apk-3ddc84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/msveshnikov/Maxcraft/releases/latest/download/MaxCraft.apk)
 
-![Version 0.5.1](https://img.shields.io/badge/version-0.5.1-c0392b)
+![Version 0.6.0](https://img.shields.io/badge/version-0.6.0-c0392b)
 ![Godot 4.8](https://img.shields.io/badge/Godot-4.8-478cbf?logo=godotengine&logoColor=white)
 ![Blender 5.2](https://img.shields.io/badge/Blender-5.2-e87d0d?logo=blender&logoColor=white)
 ![Languages](https://img.shields.io/badge/lang-EN_%7C_RU-8e44ad)
@@ -41,6 +41,10 @@ Each side is played by a person or by a bot, everyone for themselves, and the la
   <tr>
     <td><img src="docs/base_corp.jpg" alt="Base of the Corporation: the Orbital Module, solar panels, two Assembly Modules, a reactor"><br><sub>The Corporation: panels, a reactor and two Assembly Modules</sub></td>
     <td><img src="docs/tunnel.jpg" alt="Colonist militia comes out of a tunnel next to the Shelter"><br><sub>The Colonists: a squad comes out of a tunnel</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/base_col.jpg" alt="Base of the Colonists: two Shelters, a drilling rig, sandbag nests and a mine"><br><sub>The Colonists: shelters, a drilling rig and sandbag nests</sub></td>
+    <td><img src="docs/army_ally.jpg" alt="All units of the Alliance in line, the panel of the Laboratory is open"><br><sub>The army of the Alliance and the upgrades of the Laboratory</sub></td>
   </tr>
   <tr>
     <td><img src="docs/map_mariner.jpg" alt="A deep canyon with a stone arch"><br><sub>Valles Marineris</sub></td>
@@ -146,9 +150,8 @@ A match against the bot is saved, and **Continue** in the menu brings it back.
 | Stage | Tool | Result |
 |---|---|---|
 | Concept art | ChatGPT | `concept/` |
-| Music | Suno, two takes for the menu and two for the battle | `assets/audio/music/` |
-| First units, buildings, iron, ice, cliffs and wrecks | Tripo from the concept art, then a Blender script | `assets/models/` |
-| The Alliance and the later units and buildings | Blender, modelled and painted by a script | `blender/scripts/make_models.py` |
+| Music | Suno: menu, battle, calm, victory and defeat | `assets/audio/music/` |
+| All units and buildings, iron, ice, cliffs and wrecks | Tripo from the concept art, then a Blender script | `blender/scripts/build_models.py`, `assets/models/` |
 | Voices of the units and the announcer (RU, EN) | ElevenLabs, cut by a script | `voice/`, `assets/audio/voice/` |
 | Map, rocks, icons, sounds | Python scripts | `tools/`, `blender/scripts/` |
 | Game | Godot 4.8, GDScript, interface built in code | `scripts/`, `shaders/` |

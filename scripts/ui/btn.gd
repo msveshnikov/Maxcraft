@@ -127,8 +127,10 @@ func _draw() -> void:
 	var bottom := 0.0
 	if cost.size() > 0:
 		bottom += font_size * 1.15
+	# a long name under a picture takes two lines
+	var two: bool = icon != null and text.count(" ") == 1 and Style.fit(Style.body(), text, font_size, size.x - 10) < font_size * 0.8
 	if text != "":
-		bottom += font_size * 1.2
+		bottom += font_size * (1.9 if two else 1.2)
 	if note != "":
 		var nfs := Style.fit(Style.body(), note, int(font_size * 0.86), size.x - 8)
 		draw_string(Style.body(), Vector2(0, y0 + nfs), note, HORIZONTAL_ALIGNMENT_CENTER, size.x, nfs, Color(1.0, 0.8, 0.42, 1.0 if not weak else 0.75))
@@ -137,7 +139,13 @@ func _draw() -> void:
 	if icon != null:
 		var s := minf(size.x - 10, size.y - bottom - 9)
 		draw_texture_rect(icon, Rect2((size.x - s) / 2, y0, s, s), false, Color(tint, fade))
-	if text != "":
+	if two:
+		var low := size.y - 7 - (font_size * 1.15 if cost.size() > 0 else 0.0) - (9.0 if share >= 0.0 else 0.0)
+		var words := text.split(" ")
+		var f2 := mini(Style.fit(Style.body(), words[0], int(font_size * 0.92), size.x - 8), Style.fit(Style.body(), words[1], int(font_size * 0.92), size.x - 8))
+		for i in 2:
+			draw_string(Style.body(), Vector2(0, low - (1 - i) * f2 * 1.0), words[i], HORIZONTAL_ALIGNMENT_CENTER, size.x, f2, ink)
+	elif text != "":
 		var fs := Style.fit(Style.body(), text, font_size, size.x - 10)
 		var w := Style.body().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var y := size.y - 7 - (font_size * 1.15 if cost.size() > 0 else 0.0) - (9.0 if share >= 0.0 else 0.0)
