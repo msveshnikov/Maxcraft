@@ -97,7 +97,7 @@ func _open(code: String) -> void:
 	_ws = WebSocketPeer.new()
 	_ws.inbound_buffer_size = 1 << 20
 	_ws.outbound_buffer_size = 1 << 20
-	var url := server + ("/" if server.count("/") == 2 else "") + "?room=%s&uid=%s&name=%s&v=%s%s%s" % [code, uid.uri_encode(), my_name.uri_encode(),
+	var url := server + ("/" if server.count("/") == 2 else "") + "?room=%s&uid=%s&name=%s&os=%s&v=%s%s%s" % [code, uid.uri_encode(), my_name.uri_encode(), OS.get_name().uri_encode(),
 		str(ProjectSettings.get_setting("application/config/version")).uri_encode(), "&new=1" if _fresh else "", "&re=1" if _again else ""]
 	if _ws.connect_to_url(url) != OK:
 		_ws = null

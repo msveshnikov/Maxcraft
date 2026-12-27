@@ -67,6 +67,8 @@ func setup(battle: Battle) -> void:
 	root.add_child(coach)
 	coach.setup(b, self)
 	root.resized.connect(_layout)
+	coach.resized.connect(_place_groups)
+	coach.visibility_changed.connect(_place_groups)
 	_layout()
 	refresh()
 	if b.watch: _watching()
@@ -78,7 +80,7 @@ func _sizes() -> void:
 		B = 62.0
 		F = 15
 		return
-	B = 88.0
+	B = float(App.args.get("b", "88"))               # --b=100: the biggest buttons, for the tests
 	if OS.has_feature("mobile"):
 		var px := DisplayServer.screen_get_dpi() / 160.0 * 48.0
 		var unit := DisplayServer.window_get_size().y / 720.0
@@ -92,6 +94,10 @@ func _safe() -> Vector2:                     # left and right cutouts of the pho
 	var w := DisplayServer.window_get_size()
 	var k := get_viewport().get_visible_rect().size.y / float(w.y)
 	return Vector2(maxf(r.position.x, 0), maxf(w.x - r.end.x, 0)).min(Vector2(120, 120)) * k
+
+## From the edge to the buttons in the corners: phones have round corners and would cut them.
+func _edge() -> float:
+	return maxf(B * 0.12, 28.0 if App.touch else 0.0)
 
 func _make_top() -> void:
 	var p := PanelContainer.new()
@@ -176,29 +182,40 @@ func _layout() -> void:
 	var w := root.size
 	var s := _safe()
 	var m := B * 0.12
+	var e := _edge()
+	var left := maxf(s.x + m, e)
+	var right := w.x - maxf(s.y + m, e)
 	_top.reset_size()
 	_top.position = Vector2((w.x - _top.size.x) / 2, m * 0.6)
-	_cmd.menu.position = Vector2(w.x - s.y - m - B, m)
+	_cmd.menu.position = Vector2(right - B, e)
 	var mm := 226.0 if App.touch else 216.0
 	minimap.size = Vector2(mm, mm)
-	minimap.position = Vector2(s.x + m, w.y - m - mm)
+	minimap.position = Vector2(left, w.y - e - mm)
 	_grid.reset_size()
-	_grid.position = Vector2(w.x - s.y - m, w.y - m) - _grid.get_combined_minimum_size()
-	_group_box.reset_size()
-	var gs := _group_box.get_combined_minimum_size()
-	_group_box.position = Vector2(s.x + m, w.y - m * 2 - mm - gs.y)
-	_place_ok.position = Vector2(w.x - s.y - m - _place_ok.size.x, w.y - m - _place_ok.size.y)
+	_grid.position = Vector2(right, w.y - e) - _grid.get_combined_minimum_size()
+	_place_ok.position = Vector2(right - _place_ok.size.x, w.y - e - _place_ok.size.y)
 	_place_no.position = _place_ok.position - Vector2(0, _place_no.size.y + m)
 	_calm.size = Vector2(w.x * 0.5, F * 1.4)
 	_calm.position = Vector2(w.x * 0.25, _top.position.y + _top.size.y + F * 0.2)
-	_sides.position = Vector2(s.x + m, m)
-	coach.position = Vector2(s.x + m, m)
-	coach.fit(clampf(_top.position.x - s.x - m * 2, B * 3.6, B * 5.2))
+	_sides.position = Vector2(left, e)
+	coach.position = Vector2(maxf(left, 48.0 if App.touch else 0.0), m)      # further from the side, so it may stay high
+	coach.fit(clampf(_top.position.x - coach.position.x - m, B * 3.6, B * 5.2))
+	_place_groups()
 	var from := coach.position.x + coach.get_combined_minimum_size().x + m
 	_msg.position = Vector2(from, _calm.position.y + F * 1.6)
 	_msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_msg.size = Vector2(_cmd.menu.position.x - m - from, F * 2)
 	_place_panel()
+
+## The buttons of the groups stand over the map; on a phone the hint above them grows and shrinks, so they do too.
+func _place_groups() -> void:
+	var m := B * 0.12
+	if App.touch:
+		var top := coach.position.y + (coach.size.y if coach.visible else 0.0)
+		for g in _groups:
+			g.custom_minimum_size.y = minf(B * 0.9, (minimap.position.y - m * 1.5 - top) / 4 - B * 0.06)
+	_group_box.reset_size()
+	_group_box.position = Vector2(minimap.position.x, minimap.position.y - m - _group_box.get_combined_minimum_size().y)
 
 func _place_panel() -> void:
 	_panel.reset_size()
@@ -656,7 +673,7 @@ func _watching() -> void:
 		x.font_size = int(F * 1.2)
 		x.on = k == int(b.speed)
 		h.add_child(x)
-	h.position = Vector2(root.size.x - B * 4.5, root.size.y - B)
+	h.position = root.size - Vector2(maxf(_safe().y + B * 0.12, _edge()), _edge()) - h.get_combined_minimum_size()
 
 func _watch_text() -> void:
 	var t := ""

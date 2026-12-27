@@ -25,6 +25,8 @@ func ok(what: String, cond: bool, info: Variant = "") -> void:
 	if not cond: bad += 1
 
 func shot(n: String) -> void:
+	if DisplayServer.get_name() == "headless":              # nothing is drawn, the frame would never come
+		return
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg("res://renders/game/%s_%s.jpg" % [tag, n], 0.9)
 
@@ -856,3 +858,39 @@ func until(f: Callable, sec: float) -> bool:
 		await get_tree().process_frame
 		t += get_process_delta_time()
 	return f.call()
+
+## Round corners of a phone must not cut the buttons: -- --autotest=corners --touch   (R is the radius when the height is 720)
+func t_corners() -> void:
+	const R := 100.0
+	b = main.battle("corp", "easy", 3)
+	b.hud.close()
+	await wait(1.0)
+	var h := b.hud
+	var w := h.root.size
+	for x: Array in [["menu", h._cmd.menu], ["map", h.minimap], ["help", h._cmd.help], ["hint", h.coach], ["place", h._place_ok]]:
+		var r: Rect2 = x[1].get_global_rect()
+		var worst := 0.0
+		for p: Vector2 in [r.position, r.position + Vector2(r.size.x, 0), r.position + Vector2(0, r.size.y), r.end]:
+			var q := Vector2(minf(p.x, w.x - p.x), minf(p.y, w.y - p.y))
+			var c := q + Vector2(12, 12)                              # the buttons have round corners too
+			if c.x < R and c.y < R: worst = maxf(worst, c.distance_to(Vector2(R, R)) + 12.0 - R)
+		ok("%s is inside the round corner" % x[0], worst <= 0.0, worst)
+	for x: Array in [["hint", h.coach, "groups", h._group_box], ["map", h.minimap, "groups", h._group_box], ["menu", h._cmd.menu, "buttons", h._grid]]:
+		ok("%s and %s do not overlap" % [x[0], x[2]], not x[1].get_global_rect().intersects(x[3].get_global_rect()), [x[1].get_global_rect(), x[3].get_global_rect()])
+	await shot("1")
+	var hit := []
+	for x: Btn in h._groups + [h._cmd.build, h._cmd.worker, h._cmd.stop]:      # a finger still finds the moved buttons
+		x.pressed.connect(func() -> void: hit.append(x), CONNECT_ONE_SHOT)
+		await press(x)
+	ok("groups and commands answer a finger", hit.size() == 7, hit.size())
+	for x: Btn in [h._cmd.menu, h._cmd.help]:
+		await press(x)
+		ok("the button in the corner opens its window", h._over_open(), x.text)
+		b.hud.pause(false)
+		for i in 5: await get_tree().process_frame
+	b.begin_place("corp_solar")
+	await wait(0.3)
+	await shot("2")
+	var n := b.view.mine().size()
+	await press(h._place_ok)
+	ok("a building is ordered with the button in the corner", await until(func() -> bool: return b.view.mine().size() > n, 3.0) or b.placing == "", b.placing)
