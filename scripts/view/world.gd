@@ -117,6 +117,8 @@ class Puff extends RefCounted:
 	var spin := 0.0
 
 var view: PlayerView
+var cine := false                             # the trailer is filmed: no bars, rings and marks
+var max_puff := 2400 if App.args.has("trailer") else MAX_PUFF
 var ground: Terrain
 var looks := {}
 var types := {}                               # unit type -> MultiMesh
@@ -173,7 +175,7 @@ func setup(v: PlayerView, t: Terrain) -> void:
 	var quad := QuadMesh.new()
 	bars = _multi(quad, _shader("bar", 20), 260, false)
 	tracers = _multi(quad, _shader("tracer", 6), 400, false)
-	puffs = _multi(quad, _shader("puff", 8), MAX_PUFF, false)
+	puffs = _multi(quad, _shader("puff", 8), max_puff, false)
 
 func _body(type: String, mat: ShaderMaterial, hip: float) -> void:
 	var o: Dictionary = BODY[type]
@@ -425,7 +427,7 @@ func _make_building(e: Ent, l: Look) -> void:
 # ---------------------------------------------------------------- one frame
 
 func puff(p: Vector3, v: Vector3, life: float, s0: float, s1: float, c: Color, light: bool, kind := -1.0, g := 0.0) -> void:
-	if _p.size() >= MAX_PUFF or (quality == 0 and not light and _p.size() > 120):
+	if _p.size() >= max_puff or (quality == 0 and not light and _p.size() > 120):
 		return
 	var x := Puff.new()
 	x.p = p
@@ -496,18 +498,18 @@ func frame(k: float, dt: float) -> void:
 			if sel and nm < 340:
 				puffless_mark(nm, p, e.radius + 0.35, Color(tint(e.owner), 0.95), 0.0, 0.16, 0.08)
 				nm += 1
-			elif not own and nm < 340:
+			elif not own and nm < 340 and not cine:
 				puffless_mark(nm, p, e.radius + 0.25, Color(tint(e.owner), 0.5), 0.0, 0.14, 0.07)
 				nm += 1
-			if own and e.cold and nm < 340 and int(_time * 2.0 + id) % 3 == 0:      # freezes
+			if own and not cine and e.cold and nm < 340 and int(_time * 2.0 + id) % 3 == 0:      # freezes
 				puffless_mark(nm, p, 0.3, Color(0.6, 0.88, 1.0, 0.8), 3.0, 0.22, lift + e.def.model_h + 0.15)
 				nm += 1
-			if (sel or e.hp < e.max_hp) and nb < 250:
+			if (sel or e.hp < e.max_hp) and nb < 250 and not cine:
 				_bar(nb, ground.at(p, lift + e.def.model_h + 0.35), e.hp / e.max_hp, 0.9 + e.radius * 0.7, own)
 				nb += 1
 		else:
 			_draw_building(e, l, dt)
-			if sel or not own:
+			if (sel or not own) and not cine:
 				puffless_mark(nm, p, e.radius + 0.25, Color(tint(e.owner), 0.95 if sel else 0.5), 1.0, 0.05, 0.1)
 				nm += 1
 			var top: float = l.y + e.def.model_h + 0.6
@@ -563,7 +565,7 @@ func frame(k: float, dt: float) -> void:
 		puffless_mark(nm, place_cell, place_size * 0.5, Color(0.4, 1.0, 0.5, 1.0) if place_ok else Color(1.0, 0.3, 0.2, 1.0), 1.0, 0.08, 0.14)
 		nm += 1
 	marks.visible_instance_count = nm
-	bars.visible_instance_count = nb
+	bars.visible_instance_count = 0 if cine else nb
 	_effects(dt)
 
 func puffless_mark(i: int, p: Vector2, r: float, c: Color, kind: float, thick: float, up: float) -> void:
@@ -641,7 +643,7 @@ func _draw_building(e: Ent, l: Look, dt: float) -> void:
 				Color(0.12, 0.09, 0.09, 0.5) if hurt else Color(0.85, 0.8, 0.78, 0.35), false)
 
 func puffless_target(e: Ent, _dt: float) -> void:
-	if int(_time * 2.0 + e.id) % 2 == 0 and _pings.size() < 20 and randf() < 0.12:
+	if not cine and int(_time * 2.0 + e.id) % 2 == 0 and _pings.size() < 20 and randf() < 0.12:
 		ping(e.pos, Color(0.45, 0.85, 1.0), 1)
 
 func _effects(dt: float) -> void:
@@ -784,7 +786,7 @@ func _draw_bolts(cam: Camera3D, dt: float) -> int:
 func _impact(x: Bolt, g: Dictionary, c: Color) -> void:
 	var l: Look = looks.get(x.hit)
 	if l != null:
-		l.flash = 1.0
+		l.flash = 0.3 if cine else 1.0
 	puff(x.b, Vector3.ZERO, 0.12, float(g.flash) * 0.9, float(g.flash) * 0.4, c.lightened(0.3), true)
 	if g.has("blast"):
 		_blast(x.b, g.blast, c if not g.has("drop") else Color(1.0, 0.6, 0.25))

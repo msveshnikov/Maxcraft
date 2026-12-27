@@ -7,6 +7,9 @@ var _again := Callable()
 func _ready() -> void:
 	get_tree().set_auto_accept_quit(true)
 	Net.begun.connect(_net_match)
+	if App.args.has("trailer"):
+		add_child(load("res://tests/trailer.gd").new())
+		return
 	if App.args.has("autotest"):
 		add_child(load("res://tests/autotest.gd").new())
 		return
