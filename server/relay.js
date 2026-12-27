@@ -25,6 +25,21 @@ const say = (c, obj) => { if (c.ws.readyState === c.ws.OPEN) c.ws.send(JSON.stri
 const sayAll = (room, obj, except) => { for (const c of room.clients.values()) if (c !== except) say(c, obj); };
 const clean = (s, n) => (s || '').replace(/[\x00-\x1f"<>\\]/g, '').trim().slice(0, n);
 
+function duration(ms) {
+  const s = Math.round(ms / 1000);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return h ? `${h}h${String(m).padStart(2, '0')}m` : m ? `${m}m${String(s % 60).padStart(2, '0')}s` : `${s}s`;
+}
+
+// Who it is, for the log only. The Grafana dashboard games-online reads the join and leave lines: keep their format.
+// "probe" marks test clients (uid u1, u2..., headless browsers), which the dashboard skips.
+function describe(req, uid, name) {
+  const cc = req.headers['x-country-code'];
+  const probe = /^u\d+$/.test(uid) || /HeadlessChrome| Claude\//.test(req.headers['user-agent'] || '');
+  return `${/^[A-Z]{2}$/.test(cc) ? cc : '??'} uid ${uid.replace(/\s/g, '')} "${name}"${probe ? ' probe' : ''}`;
+}
+
 function elect(room, code) {
   const now = Date.now();
   let best = null;
@@ -63,17 +78,18 @@ wss.on('connection', (ws, req) => {
   for (const c of room.clients.values()) if (c.uid === uid) { c.replaced = true; drop(c); c.ws.close(4000, 'again'); }
   if (room.clients.size >= SEATS) return refuse(ws, 'full');
 
-  const me = { id: nextId++, ws, uid, name: clean(q.get('name'), 16) || 'Player', seen: Date.now(), bytes: 0, since: Date.now() };
+  const me = { id: nextId++, ws, uid, name: clean(q.get('name'), 16) || 'Player', seen: Date.now(), bytes: 0, since: Date.now(), joined: Date.now() };
+  me.about = describe(req, uid, me.name);
   if (!rooms.has(code)) rooms.set(code, room);
   room.clients.set(me.id, me);
   if (!room.host) { room.host = me.id; room.epoch += 1; }
-  console.log(`[${code}] +${me.id} v${v} (${room.clients.size} here, host ${room.host})`);
+  console.log(`[${code}] +${me.id} v${v} ${me.about} (${room.clients.size} here, host ${room.host})`);
   say(me, { t: 'welcome', id: me.id, host: room.host, epoch: room.epoch, peers: [...room.clients.values()].filter((c) => c !== me).map((c) => ({ id: c.id, uid: c.uid, name: c.name })) });
   sayAll(room, { t: 'join', id: me.id, uid, name: me.name }, me);
 
   function drop(c) {
     if (!room.clients.delete(c.id)) return;
-    console.log(`[${code}] -${c.id} (${room.clients.size} here)`);
+    console.log(`[${code}] -${c.id} after ${duration(Date.now() - c.joined)} ${c.about} (${room.clients.size} here)`);
     sayAll(room, { t: 'leave', id: c.id, uid: c.uid });
     if (room.clients.size === 0) { rooms.delete(code); room.host = 0; }
     else if (room.host === c.id) { room.host = 0; elect(room, code); }

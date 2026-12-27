@@ -45,6 +45,7 @@ s = s.replace(a, """    location /maxcraft-ws {
         proxy_set_header Connection $connection_upgrade;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Country-Code $geoip2_data_country_iso_code;
         proxy_read_timeout 3600s;
         proxy_send_timeout 3600s;
     }
