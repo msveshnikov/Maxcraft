@@ -195,6 +195,20 @@ bash tools/build.sh                      # Windows, Web and Android into build/
 scp build/web/* build/android/MaxCraft.apk build/windows/MaxCraft.exe ubuntu@severance.lol:/var/www/maxims/maxcraft/
 ```
 
+### Stores
+
+- **itch.io**: https://extender777.itch.io/maxcraft, played in the browser or downloaded. Page text and upload commands: [store/itch/page.md](store/itch/page.md).
+- **Google Play**: `com.maxsoft.maxcraft`. Listing texts, answers to the forms and graphics: [store/listing.md](store/listing.md).
+
+```
+python tools/store_art.py                # all store pictures into store/
+bash tools/build.sh play                 # build/play/MaxCraft.aab for Google Play
+```
+
+The AAB needs the Android build template (Godot editor: Project > Install Android Build Template) and the upload key
+`~/.android/maxcraft-upload.jks` with its password in `maxcraft-upload.txt`: never commit them. Raise `version/code` in both Android presets
+for every release. The game from Google Play and the APK of the site have different signatures: neither updates the other.
+
 ## 📜 Credits
 
 Fonts: Russo One and Rubik, SIL Open Font License 1.1. The full list is in [assets/CREDITS.md](assets/CREDITS.md).

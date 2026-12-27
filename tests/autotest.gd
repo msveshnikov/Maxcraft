@@ -415,7 +415,7 @@ func t_promo() -> void:
 	App.args.autobot = "normal"
 	var side := part if part in ["col", "ally"] else "corp"
 	b = main.battle(side, "normal", 33 if part == "col" else 12, {"corp" if side == "ally" else ("col" if side == "corp" else "corp"): "normal"})
-	skip(420.0 if part == "ally" else 330.0)
+	skip(420.0 if part == "ally" else 365.0)          # after the dust storm
 	var me := b.view.me()
 	var home := Vector2(me.start[0], me.start[1])
 	b.sim.bots = b.sim.bots.filter(func(x: Bot) -> bool: return x.pid != b.me)     # from now on nobody moves our army away
