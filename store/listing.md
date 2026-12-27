@@ -17,8 +17,8 @@ From a cheap militiaman to a heavy tank and a harvester that grinds buildings. D
 ★ MARS FIGHTS TOO
 Infantry freezes far from warm buildings. Dust storms halve the sight, stop solar panels and lift gliders on the wind.
 
-★ THREE MAPS
-The Canyons with a volcano in the middle, the deep Valles Marineris and the open Sea Floor with its ice fields.
+★ FIVE MAPS
+The Canyons with a volcano in the middle, the deep Valles Marineris, the open Sea Floor, the snowy Polar Cap and the Slopes of Olympus with rivers of lava.
 
 ★ PLAY WITH FRIENDS
 Make a room and tell the others its four-digit code. Phone, browser and PC play together, empty seats go to bots. If somebody drops out, a bot holds the side until they are back.
@@ -50,8 +50,8 @@ Models, pictures, voices and music were made with the help of AI tools (Tripo AI
 ★ МАРС ТОЖЕ ВОЮЕТ
 Пехота мёрзнет вдали от тёплых зданий. Пыльные бури вдвое сокращают обзор, останавливают солнечные панели и подхватывают планеры.
 
-★ ТРИ КАРТЫ
-Каньоны с вулканом посередине, глубокая долина Маринер и открытое Дно моря с ледяными полями.
+★ ПЯТЬ КАРТ
+Каньоны с вулканом посередине, глубокая долина Маринер, открытое Дно моря, снежная Полярная шапка и Склоны Олимпа с реками лавы.
 
 ★ ИГРА С ДРУЗЬЯМИ
 Создай комнату и назови друзьям её код из четырёх цифр. Телефон, браузер и компьютер играют вместе, свободные места занимают боты. Если кто-то отключился, бот держит его сторону, пока он не вернётся.
@@ -65,6 +65,14 @@ Models, pictures, voices and music were made with the help of AI tools (Tripo AI
 Рекомендуется современный телефон с 4 ГБ памяти и больше. При первом запуске игра около полуминуты готовит графику.
 
 Модели, картинки, голоса и музыка сделаны с помощью ИИ-инструментов (Tripo AI, ChatGPT, Suno, ElevenLabs: elevenlabs.io).
+
+## Release notes 0.6.2 (code 602)
+<en-US>
+Two new maps: the snowy Polar Cap and the Slopes of Olympus with rivers of lava. Normal and Hard bots now use the tricks of their side.
+</en-US>
+<ru-RU>
+Две новые карты: снежная Полярная шапка и Склоны Олимпа с реками лавы. Обычный и сильный боты теперь пользуются приёмами своей стороны.
+</ru-RU>
 
 ## Release notes 0.6.1 (code 601)
 <en-US>

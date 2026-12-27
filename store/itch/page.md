@@ -9,9 +9,9 @@ Trailer: https://youtu.be/BcaQJQB7PZs (English, vertical)   Cover: store/itch/co
 Theme: background #1c0f0a, panel #2a1710, text #f0e0cc, links #ff8c3a
 
     B=~/.local/butler/butler.exe
-    $B push --userversion 0.6.1 build/web extender777/maxcraft:html5
-    $B push --userversion 0.6.1 build/windows/MaxCraft.exe extender777/maxcraft:windows
-    $B push --userversion 0.6.1 build/android/MaxCraft.apk extender777/maxcraft:android
+    $B push --userversion 0.6.2 build/web extender777/maxcraft:html5
+    $B push --userversion 0.6.2 build/windows/MaxCraft.exe extender777/maxcraft:windows
+    $B push --userversion 0.6.2 build/android/MaxCraft.apk extender777/maxcraft:android
 
 The page itself is edited in Chrome: Cloudflare does not let the built-in browser in.
 
@@ -31,7 +31,7 @@ MaxCraft: Red Dust is a real-time strategy game on Mars for the browser, the pho
 - **The Colonists** hide underground, dig tunnels across the map, lay mines and shoot from far away.
 
 ### Features
-- 21 units, 24 upgrades, three maps: the Canyons, Valles Marineris and the Sea Floor.
+- 21 units, 24 upgrades, five maps: the Canyons, Valles Marineris, the Sea Floor, the Polar Cap and the Slopes of Olympus.
 - **Mars fights too:** infantry freezes far from warm buildings, dust storms halve the sight and stop solar panels.
 - **Play together:** make a room and tell the others its four-digit code. Browser, Android and Windows play together, empty seats go to bots.
 - Three levels of bots, hints for a newcomer, a match against bots is saved.
@@ -44,4 +44,4 @@ Left click selects, right click sends, `A` attack-move, `B` build, `T` fighters,
 Godot 4.8, Blender and Claude Code. Models by Tripo AI, concept art by ChatGPT, music by Suno, voices by ElevenLabs (elevenlabs.io). Source: https://github.com/msveshnikov/maxcraft
 
 ---
-**MaxCraft: Красная пыль.** Стратегия в реальном времени на Марсе: три стороны, 21 боец, три карты. Один против ботов или по сети вдвоём и втроём по коду комнаты. Полностью на русском и английском, бесплатно и без рекламы.
+**MaxCraft: Красная пыль.** Стратегия в реальном времени на Марсе: три стороны, 21 боец, пять карт. Один против ботов или по сети вдвоём и втроём по коду комнаты. Полностью на русском и английском, бесплатно и без рекламы.

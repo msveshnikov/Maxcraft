@@ -8,6 +8,11 @@ func _init() -> void:
 	var limit := float(a[1]) if a.size() > 1 else 30.0
 	var l0: String = a[2] if a.size() > 2 else "normal"
 	var l1: String = a[3] if a.size() > 3 else "normal"
+	Defs.load_all()
+	Defs.bot.levels["plain"] = Defs.bot.levels.normal.duplicate()      # the same without the tricks, to compare
+	Defs.bot.levels.plain.erase("tricks")
+	for l: String in [l0, l1]:                                          # "no-key-grow" = normal without these parts of the clever play
+		if l.begins_with("no-"): Defs.bot.levels[l] = Defs.bot.levels.normal.merged({"off": Array(l.split("-")).slice(1)}, true)
 	var spots := [0, 1, 2]
 	var r := RandomNumberGenerator.new()
 	r.seed = seed_
@@ -31,6 +36,11 @@ func _init() -> void:
 		for e in s.events:
 			if e.e in ["born", "built"]:
 				made[e.type] = made.get(e.type, 0) + 1
+			if e.e in ["studied", "unload", "mine", "boom"]:
+				made["*" + e.e] = made.get("*" + e.e, 0) + 1
+			if e.e == "shot" and e.type == "corp_drone":
+				var t := s.ent(e.t)
+				if t != null and t.worker(): made["*hunt"] = made.get("*hunt", 0) + 1
 			if a.has("v") and e.e == "born" and s.ents.size() > 400: print("many")
 		if s.tick % 600 == 0:
 			most = maxi(most, s.ents.size())

@@ -763,6 +763,7 @@ func t_net() -> void:
 	_trace = true
 	var file := "res://renders/logs/net_code.txt"
 	var m: Menu = main.menu()
+	if role == "3": Net.my_maps = App.MAPS.slice(0, 3)            # as a version that has no new maps
 	if role == "1":
 		m._wait()
 		Net.create()
@@ -790,6 +791,15 @@ func t_net() -> void:
 		ok("all three are in the room", await until(func() -> bool: return Net.people.size() == 2 and Net.lobby.values().all(func(x: Dictionary) -> bool: return x.kind == "human"), 20.0), Net.lobby)
 		await wait(0.5)
 		await shot("room")
+		ok("only the maps that all of them have", Net.maps() == App.MAPS.slice(0, 3), Net.maps())
+		var seen_ := {}
+		for i in 5:
+			seen_[Net.map] = true
+			Net.turn_map()
+		ok("the button goes round these maps", seen_.size() == 3, seen_.keys())
+		Net.map = "pole"
+		Net._lobby()
+		ok("a map that somebody lacks is changed", Net.map == "canyons", Net.map)
 		Net.start()
 	else:
 		ok("sees the room of the host", await until(func() -> bool: return Net.lobby.size() == 3 and Net.side_of(Net.uid) != "", 10.0), Net.side_of(Net.uid))

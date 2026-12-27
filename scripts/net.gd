@@ -23,6 +23,7 @@ var epoch := 0
 var online := false
 var people := {}                                     # id -> {uid, name}, without me
 var map := "canyons"
+var my_maps: Array = App.MAPS                        # a guest tells the host which maps its version has
 var lobby := {}                                      # side -> {"kind": human | bot | none, ...}
 var playing := false
 var cfg := {}                                        # {seed, slots: [{faction, bot, uid, name}]}
@@ -214,7 +215,7 @@ func _relay(m: Variant) -> void:
 
 func _hello() -> void:
 	_joined_hello = true
-	_send(host_id, ["hello", epoch, uid, my_name, in_match()])
+	_send(host_id, ["hello", epoch, uid, my_name, in_match(), my_maps])
 
 func _send(to: int, m: Array) -> void:
 	if _ws == null or not online:
@@ -248,8 +249,13 @@ func turn_bot(s: String) -> void:
 
 func turn_map() -> void:
 	if is_host():
-		map = App.MAPS[(App.MAPS.find(map) + 1) % App.MAPS.size()]
+		var all := maps()
+		map = all[(all.find(map) + 1) % all.size()]
 		_lobby()
+
+## The maps that everybody in the room has. Versions before 0.6.2 say nothing and have the first three.
+func maps() -> Array:
+	return App.MAPS.filter(func(x: String) -> bool: return my_maps.has(x) and people.values().all(func(p: Dictionary) -> bool: return p.get("maps", App.MAPS).has(x)))
 
 func next_bot(x: Dictionary) -> Dictionary:
 	var i := LEVELS.find(x.get("level", "")) if x.kind == "bot" else -1
@@ -265,6 +271,8 @@ func _take(who: String, name_: String, s: String) -> void:
 	_lobby()
 
 func _lobby() -> void:
+	if is_host() and not maps().has(map):
+		map = "canyons"
 	_send(0, ["lobby", epoch, lobby, map])
 	changed.emit()
 
@@ -357,6 +365,9 @@ func _from_player(from: int, m: Array) -> void:
 		return
 	match m[0]:
 		"hello":
+			who.maps = m[5] if m.size() > 5 and m[5] is Array else App.MAPS.slice(0, 3)
+			if in_match() and not who.maps.has(cfg.get("map", "canyons")):
+				return                                             # an old version cannot open this map, it waits in the room
 			if in_match():
 				_seat_back(who.uid)
 				_give_all(from, true)

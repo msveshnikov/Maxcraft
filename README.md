@@ -13,7 +13,7 @@ A real-time strategy game on Mars for the phone, the browser and the PC: mine, b
 [![Windows](https://img.shields.io/badge/Windows-.exe-0078d4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/msveshnikov/Maxcraft/releases/latest/download/MaxCraft.exe)
 [![Android](https://img.shields.io/badge/Android-.apk-3ddc84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/msveshnikov/Maxcraft/releases/latest/download/MaxCraft.apk)
 
-![Version 0.6.1](https://img.shields.io/badge/version-0.6.1-c0392b)
+![Version 0.6.2](https://img.shields.io/badge/version-0.6.2-c0392b)
 ![Godot 4.8](https://img.shields.io/badge/Godot-4.8-478cbf?logo=godotengine&logoColor=white)
 ![Blender 5.2](https://img.shields.io/badge/Blender-5.2-e87d0d?logo=blender&logoColor=white)
 ![Languages](https://img.shields.io/badge/lang-EN_%7C_RU-8e44ad)
@@ -49,6 +49,10 @@ Each side is played by a person or by a bot, everyone for themselves, and the la
   <tr>
     <td><img src="docs/map_mariner.jpg" alt="A deep canyon with a stone arch"><br><sub>Valles Marineris</sub></td>
     <td><img src="docs/map_sea.jpg" alt="An open plain with ice fields and an old rocket"><br><sub>The Sea Floor</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/map_pole.jpg" alt="A base in the snow between ridges of blue ice"><br><sub>The Polar Cap</sub></td>
+    <td><img src="docs/map_olympus.jpg" alt="Glowing rivers of lava with a ford between them on black volcanic ground"><br><sub>Slopes of Olympus</sub></td>
   </tr>
   <tr>
     <td><img src="docs/choose.jpg" alt="Choice of the side, the bots and the map"><br><sub>Choose a side, the bots and the map</sub></td>
@@ -109,6 +113,8 @@ solar panels almost stop, heavy aircraft crawl and gliders catch the wind.
 | 🌋 | The Canyons | broken walls, a volcano with rich veins in the middle |
 | 🏜️ | Valles Marineris | bases on a plateau, a deep canyon between them, narrow ramps down to the ore |
 | 🧊 | The Sea Floor | an open plain with great ice fields and little cover |
+| ❄️ | The Polar Cap | snow and ridges of blue ice, narrow passes between them |
+| 🔥 | Slopes of Olympus | black volcanic ground, three rivers of lava with two fords each |
 
 A vein never dries up completely: the last crumbs are poor, so a new base pays off, but nobody is locked out of the game.
 
@@ -125,7 +131,8 @@ whose device counts the match, another device takes over from the same moment.
 3. Scout. The map is under fog, and you see only what your units and buildings see.
 4. Gather a squad, press **Attack** and tap the enemy base.
 
-The bot has three levels: Easy takes its time, Normal plays fair, Hard mines 15% more.
+The bot has three levels: Easy takes its time, Normal plays fair, Hard mines 15% more. Normal and Hard use the tricks of their side:
+drones hunt workers, landers drop soldiers behind your base, mines wait in narrow passes.
 **Hints** show a newcomer the next step: the button to press blinks, and a tap on the hint does it. They can be turned off in the settings.
 A match against the bot is saved, and **Continue** in the menu brings it back.
 
@@ -164,8 +171,8 @@ A match against the bot is saved, and **Continue** in the menu brings it back.
 
 ### Rebuild
 ```
-python tools/make_tiles.py
-python tools/make_map.py canyons         # and mariner, sea
+python tools/make_tiles.py               # and make_tiles.py pole, make_tiles.py lava
+python tools/make_map.py canyons         # and mariner, sea, pole, olympus
 blender -b --factory-startup -P blender/scripts/build_models.py
 blender -b --factory-startup -P blender/scripts/make_rock.py
 bash tools/models.sh

@@ -5,7 +5,7 @@ func _init() -> void:
 	Defs.load_all()
 	var args := OS.get_cmdline_user_args()
 	only = args[0] if args.size() > 0 else ""
-	for t in ["data", "ally", "study", "carry", "bunker", "air", "laying", "orbital", "research", "weather", "cold", "walls", "follow", "three"]:
+	for t in ["data", "ally", "study", "carry", "bunker", "air", "laying", "orbital", "research", "weather", "cold", "walls", "follow", "three", "hunt", "landing", "passes", "gate"]:
 		if only == "" or only == t:
 			print(t)
 			call(t)
@@ -261,3 +261,83 @@ func three() -> void:
 		if e.owner == 2: e.hp = 0
 	run(s, 0.3)
 	ok("the last one wins", s.winner == 0)
+
+## A match at the seventh minute: the bot of side a knows the base of the other.
+func late(a: String, b: String) -> Sim:
+	var s := game(a, b, ["normal", ""])
+	s.tick = 4200
+	s.time = 420.0
+	s.storm_at = 5000.0
+	s.storm_end = 5050.0
+	var hq: Ent = of(s, 1, b + "_hq")[0]
+	s.memory[0][hq.id] = {"type": hq.type, "pos": hq.pos, "owner": 1}
+	return s
+
+func hunt() -> void:
+	var s := late("corp", "col")
+	var hq: Ent = of(s, 0, "corp_hq")[0]
+	for i in 4: unit(s, 0, "corp_drone", hq.pos + Vector2(6 + i, 6))
+	var n := of(s, 1, "col_worker").size()
+	var most := 0
+	for i in 60:
+		run(s, 1)
+		most = maxi(most, of(s, 0, "corp_drone").filter(func(e: Ent) -> bool: return e.ord == Ent.ATTACK and s.ent(e.tid) != null and s.ent(e.tid).worker()).size())
+	ok("drones chase the workers", most >= 3, most)
+	ok("and kill some", of(s, 1, "col_worker").size() < n, [n, of(s, 1, "col_worker").size()])
+
+func landing() -> void:
+	var s := late("ally", "corp")
+	var hq: Ent = of(s, 0, "ally_hq")[0]
+	var there: Vector2 = of(s, 1, "corp_hq")[0].pos
+	var ship := unit(s, 0, "ally_lander", hq.pos + Vector2(7, 7))
+	for i in 8: unit(s, 0, "ally_infantry", hq.pos + Vector2(5 + i % 4, 9 + i / 4))
+	var most := 0
+	var near := INF
+	for i in 110:
+		run(s, 1)
+		if s.ent(ship.id) == null: break
+		most = maxi(most, ship.load.size())
+		if most > 0 and ship.load.is_empty():
+			near = ship.pos.distance_to(there)
+			break
+	ok("infantry gets into the lander", most >= 6, most)
+	ok("and gets out behind the enemy base", near < 14.0, near)
+
+func passes() -> void:
+	var s := late("col", "corp")
+	s.exp[0].fill(1)
+	var b: Bot = s.bots[0]
+	b.step()
+	var p: Array = b._passes()
+	ok("narrow places are found", p.size() >= 2, p)
+	ok("they are narrow and not at home", p.all(func(q: Vector2) -> bool: return not s.blocked_at(q) and q.distance_to(b.home()) > 10.0))
+	var hq: Ent = of(s, 0, "col_hq")[0]
+	unit(s, 0, "col_miner", hq.pos + Vector2(6, 6))
+	s.players[0].iron = 900.0
+	run(s, 90)
+	ok("mines lie there", s.mines.filter(func(m: Dictionary) -> bool: return b.st.passes.any(func(q: Vector2) -> bool: return q.distance_to(m.pos) < 4.0)).size() >= 2, s.mines.map(func(m: Dictionary) -> String: return "%s %.1f" % [m.pos, b.st.passes.reduce(func(a: float, q: Vector2) -> float: return minf(a, q.distance_to(m.pos)), 99.0)]))
+
+func long(from: Vector2, way: PackedVector2Array) -> float:
+	var l := from.distance_to(way[0])
+	for i in range(1, way.size()): l += way[i - 1].distance_to(way[i])
+	return l
+
+func gate() -> void:
+	var s := late("ally", "corp")
+	s.exp[0].fill(1)
+	var b: Bot = s.bots[0]
+	b.step()
+	var c := b._to_centre()
+	var out := s._free_near(b.home() + c * 24.0)
+	var free := long(b.home() + c * 6.0, s._find(b.home() + c * 6.0, out))
+	for k in [3.4, -3.4, 5.4, -5.4, 7.4, -7.4]:
+		var q := b.home() + c * 15.0 + c.orthogonal() * float(k)
+		if s.can_place(0, "ally_wall", b._cell("ally_wall", q)) == "": s._add_building(0, "ally_wall", b._cell("ally_wall", q), Ent.READY)
+	var n := of(s, 0, "ally_wall").size()
+	var now := long(b.home() + c * 6.0, s._find(b.home() + c * 6.0, out))
+	ok("walls stand and the gate is open", n >= 2 and now < free + 2.0, [n, free, now])
+	var t := unit(s, 0, "ally_tank", b.home() + c * 9.0)
+	s.bots.clear()
+	s.command(0, {"c": "move", "ids": [t.id], "x": (b.home() + c * 24.0).x, "y": (b.home() + c * 24.0).y})
+	run(s, 14)
+	ok("a tank drives through", t.pos.distance_to(b.home()) > 18.0, t.pos.distance_to(b.home()))

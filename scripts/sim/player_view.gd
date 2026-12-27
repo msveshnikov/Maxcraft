@@ -71,6 +71,18 @@ func heat() -> Array[Dictionary]:
 func mines() -> Array[Dictionary]:
 	return _s.mines.filter(func(m: Dictionary) -> bool: return all or _s.mine_seen(pid, m))
 
+## The way on foot between two places, for the plans of a bot. Changes nothing in the match.
+func way(a: Vector2, b: Vector2) -> PackedVector2Array: return _s._find(a, b)
+
+## How wide the free ground is here across the way d, in cells.
+func width(p: Vector2, d: Vector2) -> float:
+	var w := 0.0
+	for side: Vector2 in [d.orthogonal(), -d.orthogonal()]:
+		for k in range(1, 15):
+			if _s.blocked_at(p + side * k * 0.5): break
+			w += 0.5
+	return w
+
 func storm() -> bool: return _s.storm()
 func storm_at() -> float: return _s.storm_at
 func drops() -> Array[Dictionary]: return _s.drops.filter(func(d: Dictionary) -> bool: return d.owner == pid or sees(d.pos))

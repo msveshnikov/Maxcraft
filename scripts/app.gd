@@ -38,7 +38,7 @@ func _ready() -> void:
 		lang = args.lang
 	apply()
 
-const MAPS := ["canyons", "mariner", "sea"]
+const MAPS := ["canyons", "mariner", "sea", "pole", "olympus"]
 
 func map_name() -> String:
 	var m: String = args.get("map", last.get("map", "canyons"))

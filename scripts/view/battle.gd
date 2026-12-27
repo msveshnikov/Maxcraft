@@ -156,7 +156,8 @@ func _light() -> void:
 	add_child(sun)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.10, 0.045, 0.03)
+	var bg: Array = sim.map.get("look", {}).get("bg", [0.10, 0.045, 0.03])
+	env.background_color = Color(bg[0], bg[1], bg[2])
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.78, 0.68, 0.72)
 	env.ambient_light_energy = 0.42

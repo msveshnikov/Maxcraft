@@ -12,6 +12,9 @@ var fog_known: ImageTexture
 var fog_k := 1.0
 var _now: Image
 var fields: Array[Node3D] = []
+var style := {}                                  # own tiles and colours of a map that is not red
+
+static func _v3(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
 
 static func model_mesh(name: String) -> Mesh:
 	var path := "res://assets/models/%s.glb" % name
@@ -29,6 +32,7 @@ static func model_tex(mesh: Mesh) -> Texture2D:
 
 func setup(map: Dictionary, sim: Sim) -> void:
 	N = int(map.size)
+	style = map.get("look", {})
 	heights.resize(map.heights.size())
 	for i in heights.size():
 		heights[i] = map.heights[i] * 0.01
@@ -68,7 +72,14 @@ func _ground(map: Dictionary) -> void:
 	mat.set_shader_parameter("splat", load("res://assets/textures/%s_splat.png" % map.name))
 	mat.set_shader_parameter("tint", load("res://assets/textures/%s_tint.jpg" % map.name))
 	for t in ["soil", "sand", "clay", "basalt", "frost", "cliff"]:
-		mat.set_shader_parameter("t_" + t, load("res://assets/textures/g_%s.jpg" % t))
+		var own_ := "res://assets/textures/g_%s_%s.jpg" % [style.get("tiles", ""), t]
+		mat.set_shader_parameter("t_" + t, load(own_ if ResourceLoader.exists(own_) else "res://assets/textures/g_%s.jpg" % t))
+	for k in ["mood", "stone"]:
+		if style.has(k):
+			mat.set_shader_parameter(k, _v3(style[k]))
+	if style.get("molten", false):
+		mat.set_shader_parameter("molten", true)
+		mat.set_shader_parameter("t_lava", load("res://assets/textures/g_%s_lava.jpg" % style.tiles))
 	var w := N + 1
 	for cy in range(0, N, CHUNK):
 		for cx in range(0, N, CHUNK):
@@ -139,7 +150,8 @@ func _props(map: Dictionary) -> void:
 		if not kinds.has(kind):
 			kinds[kind] = thing("map_" + kind, THINGS.get(kind, {}).get("glow", 0.04), THINGS.get(kind, {}).get("bright", 0.9))
 		var t: Array = kinds[kind]
-		t[1].set_shader_parameter("earth", THINGS.get(kind, {}).get("earth", Vector3(0.62, 0.49, 0.45)))
+		t[1].set_shader_parameter("earth", _v3(style.earth) if style.has("earth") and kind != "volcano" else THINGS.get(kind, {}).get("earth", Vector3(0.62, 0.49, 0.45)))
+		t[1].set_shader_parameter("grey", style.get("grey", 0.0))
 		t[1].set_shader_parameter("lava", THINGS.get(kind, {}).get("lava", 0.0))
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -176,6 +188,9 @@ func _vents(map: Dictionary) -> void:
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = t[0]
 	mm.instance_count = map.thermals.size() * 7
+	if style.has("earth"):
+		t[1].set_shader_parameter("earth", _v3(style.earth))
+		t[1].set_shader_parameter("grey", style.get("grey", 0.0))
 	var k := 0
 	for q: Array in map.thermals:
 		var p := Vector2(q[0], q[1])

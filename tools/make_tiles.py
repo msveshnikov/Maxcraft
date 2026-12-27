@@ -1,6 +1,6 @@
-"""Seamless ground tiles from the painted sheets: python tools/make_tiles.py
+"""Seamless ground tiles from the painted sheets: python tools/make_tiles.py [pole | lava]
 concept/sheets/map_ground.jpg (2x2) and map_cliff.jpg -> assets/textures/g_{sand,clay,basalt,frost,soil,cliff}.jpg"""
-import cv2, numpy as np, os
+import cv2, numpy as np, os, sys
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
 def close_x(a, ov):
@@ -28,6 +28,20 @@ def flat(a, r, k):
     """Takes away the big light and dark areas, which would show the repetition."""
     p = np.pad(a, ((r, r), (r, r), (0, 0)), mode="wrap"); b = cv2.GaussianBlur(p, (0, 0), r / 2)[r:-r, r:-r]; return a - (b - b.mean((0, 1))) * k
 
+def save(t):
+    for k, v in t.items():
+        n = 1024 if "cliff" in k else 512
+        v = cv2.resize(np.clip(v, 0, 255).astype(np.uint8), (n, n), interpolation=cv2.INTER_AREA if v.shape[0] > n else cv2.INTER_CUBIC)
+        cv2.imwrite(f"assets/textures/g_{k}.jpg", v, [cv2.IMWRITE_JPEG_QUALITY, 90]); print(k, v.reshape(-1, 3).mean(0).round()[::-1])
+if len(sys.argv) > 1:                                                   # pole | lava: concept/sheets/<name>_ground.png (2x2) and <name>_cliff.png
+    n = sys.argv[1]; g = cv2.imread(f"concept/sheets/{n}_ground.png"); H, W = g.shape[0] // 2, g.shape[1] // 2; m = 14; s = min(H, W) - 2 * m
+    q = lambda y, x: g[y * H + m:y * H + m + s, x * W + (W - s) // 2:x * W + (W - s) // 2 + s]
+    a, b, c, d = [tile(q(*p), 80) for p in ((0, 0), (0, 1), (1, 0), (1, 1))]; soil = flat(flat(a, 16, .7), 80, 1.0)
+    t = {"soil": soil, "sand": a, "basalt": flat(c, 60, .5), **({"frost": flat(b, 70, .5), "clay": d} if n == "pole" else {"clay": flat(b, 70, .5), "lava": d})}
+    c = cv2.imread(f"concept/sheets/{n}_cliff.png"); e = min(c.shape[:2]); t["cliff"] = tile(c[:e, (c.shape[1] - e) // 2:(c.shape[1] + e) // 2], 100)
+    if n == "lava":                                                      # its ice is the ice of the pole, darker
+        p = cv2.imread("concept/sheets/pole_ground.png"); h, w = p.shape[0] // 2, p.shape[1] // 2; t["frost"] = flat(tile(p[m:h - m, w + m:w + h - m], 80), 70, .5) * .72
+    save({f"{n}_{k}": v for k, v in t.items()}); sys.exit()
 g = cv2.imread("concept/sheets/map_ground.jpg"); q = lambda y, x: g[y:y + 500, x:x + 500]
 t = {"sand": tile(q(4, 4), 90), "clay": tile(q(4, 520), 90), "basalt": flat(tile(q(520, 4), 90), 60, .5), "frost": tile(q(520, 520), 90)}
 soil = tile(q(4, 4), 90); t["soil"] = flat(flat(soil, 16, .8), 80, 1.0)                     # the sand without its waves

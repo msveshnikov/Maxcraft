@@ -1,11 +1,11 @@
-"""The maps: python tools/make_map.py [canyons | mariner | sea] -> assets/levels/<map>.json, assets/textures/<map>_{splat,tint,mini}.
+"""The maps: python tools/make_map.py [canyons | mariner | sea | pole | olympus] -> assets/levels/<map>.json, assets/textures/<map>_{splat,tint,mini}.
 The ground itself is tiled by shaders/ground.gdshader (tiles: tools/make_tiles.py); the splat says where which tile is.
 Everything is a function of the angle to the nearest base, so the three starts are equal by construction.
 tools/check_map.py measures it on the final grid."""
 import numpy as np, json, os, sys, cv2
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 N = 192; C = N / 2; BASE_R = 64.0; OUT_R = 90.0; NAME = sys.argv[1] if len(sys.argv) > 1 else "canyons"
-MARINER, SEA = NAME == "mariner", NAME == "sea"; assert MARINER or SEA or NAME == "canyons"
+MARINER, SEA = NAME == "mariner", NAME == "sea"; POLE, OLYMPUS = NAME == "pole", NAME == "olympus"; assert MARINER or SEA or POLE or OLYMPUS or NAME == "canyons"
 rng = np.random.default_rng(7)
 
 def rot(p, a): c, s = np.cos(a), np.sin(a); return np.array([p[0] * c - p[1] * s, p[0] * s + p[1] * c])
@@ -25,6 +25,8 @@ def sample(n, x, y): return cv2.remap(n, x * 8, y * 8, cv2.INTER_LINEAR)
 # Landmarks that nobody can walk through: distance from the centre, angle to the base (mirrored if not 0), radius
 MARKS = [(31.0, 0, 2.7), (28.0, 38, 2.0), (80.0, 34, 2.4), (56.0, 47.5, 2.2)]
 if MARINER: MARKS = [(41.0, 0, 2.7), (14.0, 32, 2.0), (80.0, 26, 2.4), (52.0, 60, 2.2)]
+if POLE: MARKS = [(40.0, 0, 2.7), (52.0, 42, 2.0), (80.0, 30, 2.4), (22.0, 20, 2.2)]
+if OLYMPUS: MARKS = [(42.0, 0, 2.7), (52.0, 26, 2.0), (80.0, 27, 2.4), (30.0, 17, 2.2)]
 if SEA: MARKS = [(40.0, 0, 2.7), (52.0, 42, 2.0), (80.0, 38, 2.4), (24.0, 30, 2.2)]
 
 # Valles Marineris: a deep canyon of three arms between the bases, with ramps down to it
@@ -40,6 +42,16 @@ def drop(X, Y):
     c = c + wob * (1 - way); w = 1.3 + 6.7 * way
     return DEEP * smooth(-w, w, c)
 def steep(X, Y): return np.hypot(drop(X + .6, Y) - drop(X - .6, Y), drop(X, Y + .6) - drop(X, Y - .6)) / 1.2
+
+# Olympus: three rivers of lava from the crater to the rim, half way between the bases, with two fords each
+FORDS = [(33.0, 3.4), (62.0, 4.2)]
+def lava(X, Y):
+    """Distance to the bank in cells, positive in the lava."""
+    dx, dy = X - C, Y - C; r = np.hypot(dx, dy); phi = (np.degrees(np.arctan2(dy, dx)) + 90) % 120 - 60     # from the ray between two bases
+    across = r * np.radians(phi) - 3.2 * np.sin(r * .16) * smooth(16, 26, r)
+    e = 2.3 + .8 * np.sin(r * .31) - np.abs(across)
+    for rr, half in FORDS: e = np.minimum(e, np.abs(r - rr) - half)
+    return np.minimum(e, r - 18.0)
 
 def wall_dist(X, Y, marks=True, edges=True):
     """Signed distance in cells to the nearest rock wall, negative inside. X, Y in cells."""
@@ -59,10 +71,18 @@ def wall_dist(X, Y, marks=True, edges=True):
     if SEA:                                                              # an open plain: broken arcs behind the bases and a few rocks
         d = np.minimum(OUT_R - r, ring(r * np.cos(a) - BASE_R, r * np.sin(a), 17.5, 2.3, [(180, 11.0), (95, 7.5), (-95, 7.5)]))
         for rr, deg, s in [(47.0, 24, 2.9), (66.0, 44, 2.6), (30.0, 60, 2.7), (78.0, 60, 3.0), (84.5, 23, 2.4)]: d = np.minimum(d, np.hypot(*polar(rr, deg)) - s)
+    elif POLE:                                                           # three pairs of long ridges of ice, wound like a spiral, each with a pass
+        for off, r1, r2, holes in ((24.0, 23.0, 86.0, (42.0, 66.0)), (80.0, 27.0, 50.0, (39.0,))):
+            turn = (phi - off - (r - 24.0) * 1.15 + 60) % 120 - 60
+            e = np.maximum(np.abs(np.radians(turn)) * r * .78 - 3.0 - .5 * np.sin(r * .5), np.maximum(r1 - r, r - r2))
+            for hh in holes: e = np.maximum(e, 4.0 - np.abs(r - hh))
+            e = np.maximum(e, 21.0 - np.hypot(r * np.cos(a) - BASE_R, r * np.sin(a))); d = np.minimum(d, e)
+    elif OLYMPUS:
+        for rr, deg, s in [(48.0, 22, 2.8), (70.0, 38, 3.0), (84.0, 44, 2.6), (24.0, 0, 2.4), (39.0, 36, 2.2)]: d = np.minimum(d, np.hypot(*polar(rr, deg)) - s)
     elif MARINER:
         for rr, deg, s in [(47.0, 21, 3.0), (62.0, 32, 2.8), (81.0, 40, 2.6)]: d = np.minimum(d, np.hypot(*polar(rr, deg)) - s)
     else: d = canyon_walls(d, r, ph2, ring, polar)
-    d = d + rough * smooth(4.0, 1.0, np.abs(d))
+    d = d + rough * smooth(4.0, 1.0, np.abs(d)) * (.55 if POLE else 1)
     if MARINER and edges: st = steep(X, Y); d = np.minimum(d, np.where(st < .03, 99, (.62 - st) * 4))       # the edge of the canyon
     if marks:
         for rr, deg, s in MARKS: d = np.minimum(d, np.hypot(*polar(rr, deg)) - s)
@@ -79,6 +99,7 @@ def canyon_walls(d, r, ph2, ring, polar):
 
 ys, xs = np.mgrid[0:N, 0:N]
 blocked = wall_dist(xs + .5, ys + .5) < 0
+if OLYMPUS: blocked |= lava(xs + .5, ys + .5) > -.25
 
 res, thermals, starts = [], [], []
 def add(kind, p, amount): res.append({"type": kind, "x": round(float(p[0]), 2), "y": round(float(p[1]), 2), "amount": amount})
@@ -92,6 +113,12 @@ for k in range(3):
     if MARINER:                                                        # on the plateau above, and deep in the arms of the canyon
         add("iron", world(54, 27, k), 2500); add("ice", world(54, -27, k), 3500)
         add("iron", world(73.5, 60 + 4.4, k), 3500); add("ice", world(73.5, 60 - 4.4, k), 3500); heat(world(65, 60, k)); heat(world(40, 60, k))
+    elif POLE:                                                         # ice is everywhere, iron only far from home
+        add("ice", world(62, 51, k), 7000); add("iron", world(77, 52, k), 3500); add("iron", world(47, 78, k), 3000); add("ice", world(38, 14, k), 5000)
+        heat(world(70, 66, k)); heat(world(33, 60, k)); heat(world(61, 85, k))
+    elif OLYMPUS:                                                      # iron and warmth by the lava, ice only high on the rim
+        for sgn in (1, -1): add("iron", world(50, 45 * sgn, k), 3500); heat(world(56, 47 * sgn, k)); heat(world(38, 18 * sgn, k))
+        add("ice", world(78, 40, k), 5000); add("iron", world(76, -42, k), 3000); add("ice", world(35, 0, k), 3500)
     elif SEA:                                                          # the ice of the old sea lies in the open
         add("iron", world(60, 60 + 5, k), 3000); add("ice", world(60, 60 - 5, k), 7000); heat(world(70, 60, k)); heat(world(50, 60, k))
         add("iron", world(38, 27, k), 2500); add("ice", world(38, -27, k), 7000); add("ice", world(76, 24, k), 5000)
@@ -120,12 +147,15 @@ def line_dist(lines):
 RIVER = [curve([pol(89, 38), pol(74, 34), pol(62, 40), pol(47, 31), pol(35, 38), pol(27, 60), pol(25, 95), pol(28, 130), pol(34, 152), pol(48, 151), pol(62, 160), pol(75, 154), pol(89, 158)])]
 TRACKS = []
 if MARINER: RIVER = [curve([pol(89, 60), pol(74, 57), pol(60, 62), pol(45, 58), pol(32, 61), pol(16, 78), pol(13, 120), pol(16, 162), pol(32, 178), pol(47, 183), pol(62, 178), pol(74, 184), pol(89, 180)]), curve([pol(89, 300), pol(73, 296), pol(60, 302), pol(44, 298), pol(30, 301), pol(17, 290), pol(14, 240), pol(16, 200), pol(30, 181)])]
-if SEA: RIVER = []
+if SEA or POLE or OLYMPUS: RIVER = []
 for k in range(3):
     w = lambda r, a: world(r, a, k)
     if MARINER:
         TRACKS += [curve([w(56, 0), w(47, -3), w(37, -4), w(28, 0), w(20, 8), w(16, 40), w(16, 80)])]
         for sg in (1, -1): TRACKS += [curve([w(64, 9 * sg), w(67, 17 * sg), w(67, 28 * sg), w(57, 41 * sg), w(50, 52 * sg), w(44, 57 * sg), w(30, 59 * sg), w(18, 60 * sg)])]
+        continue
+    if POLE or OLYMPUS:
+        TRACKS += [curve([w(56, 0), w(47, 5), w(35, 8), w(25, 18), w(17, 40), w(17, 75)])] + ([curve([w(65, 12), w(63, 30), w(62, 47), w(62, 60), w(62, 73), w(63, 90), w(65, 108)])] if OLYMPUS else [])
         continue
     if SEA:
         TRACKS += [curve([w(56, 0), w(47, -5), w(34, -4), w(22, 10), w(15, 45), w(15, 75)]), curve([w(57, 12), w(53, 30), w(56, 50), w(55, 70), w(53, 90), w(57, 108)])]
@@ -155,8 +185,10 @@ bed = smooth(3.3, 1.9, river + (fbm(V, 5, 77) - .5) * 1.6) * smooth(.4, 1.6, d)
 if MARINER: d = np.minimum(d, 99); d = wall_dist(vx, vy, False, False)
 h = smooth(.35, -1.5, d) * (2.5 + 1.3 * fbm(V, 7, 21)) + smooth(-1.7, -3.0, d) * (1.3 + fbm(V, 9, 22)) + smooth(-4, -9, d) * 2.5      # two ledges
 h += (fbm(V, 16, 11) - .5) * 1.0 * smooth(0, 3, d) + bowl_h(vx, vy) * smooth(.5, 2, d) - bed * .75
-r0 = np.hypot(vx - C, vy - C); h -= 0 if MARINER or SEA else .8 * smooth(18, 13, r0)
+r0 = np.hypot(vx - C, vy - C); h -= 0 if MARINER or SEA or POLE else .8 * smooth(18, 13, r0)
 if MARINER: h -= drop(vx, vy)
+if POLE: h += .20 * np.sin((vx * .8 - vy * .35) * .9 + fbm(V, 18, 5) * 8) * smooth(.5, 3, d)                                   # wind in the snow
+if OLYMPUS: LV = lava(vx, vy); h -= smooth(-1.0, .8, LV) * (.9 + smooth(3, .5, np.abs(h)) * h * 0); h = np.where(LV > .8, np.minimum(h, -.55), h)
 if SEA: h -= .5 * smooth(42, 12, r0) - .22 * np.sin((vx * .55 + vy * .83) * .55 + fbm(V, 22, 5) * 9) * smooth(.5, 3, d)      # long waves of the sea floor
 for sx, sy in starts: w = smooth(11, 6, np.hypot(vx - sx, vy - sy)); h = h * (1 - w)
 for t in res: w = smooth(3.4, 1.8, np.hypot(vx - t["x"], vy - t["y"])); h = h * (1 - w) + h[int(t["y"]), int(t["x"])] * w
@@ -168,9 +200,10 @@ for (rr, deg, s), names in zip(MARKS, SHOW):
     n = 0
     for k in range(3):
         for sg in ((1, -1) if deg else (1,)): put(world(rr, deg * sg, k), 1, names[n]); n += 1
-put((C, C), 1, "volcano") if not MARINER and not SEA else put((C, C), 1.45, "arch" if MARINER else "rocket", 40)
+put((C, C), 1, "volcano") if not MARINER and not SEA and not POLE else put((C, C), 1.45, "arch" if MARINER else "dome" if POLE else "rocket", 40)
 far = lambda p, m: all(np.hypot(p[0] - a, p[1] - b) > 10 for a, b in starts) and all(np.hypot(p[0] - q["x"], p[1] - q["y"]) > m for q in res) and all(np.hypot(p[0] - a, p[1] - b) > m for a, b in thermals)
 D2 = wall_dist(vx, vy)
+if OLYMPUS: D2 = np.minimum(D2, np.where(lava(vx, vy) > -1, -99, 99)); D2 = np.where(D2 < -50, .0, D2)      # nothing lies in the lava
 def scatter(n, name, size, ok, m=3.2):
     i = t = 0
     while i < n and t < 90000:
@@ -190,7 +223,9 @@ near_ice = lambda p, d: any(r["type"] == "ice" and np.hypot(p[0] - r["x"], p[1] 
 scatter(26, "frost", (.45, .85), lambda v, p: -1.8 < v < -.4 and near_ice(p, 13) and np.hypot(p[0] - C, p[1] - C) > 8)
 for name, n in (("pipe", 7), ("cargo", 8), ("panels", 5), ("rover", 4)): scatter(n, name, (.5, .6), lambda v, p: -1.2 < v < -.55 and inside(p))      # wrecks at the walls
 
-json.dump({"name": NAME, "size": N, "blocked": ["".join("1" if v else "0" for v in row) for row in blocked],
+LOOK = {"pole": {"tiles": "pole", "mood": [.74, .76, .80], "stone": [1.0, 1.06, 1.14], "earth": [.95, 1.05, 1.18], "grey": .85, "bg": [.05, .06, .085]},
+        "olympus": {"tiles": "lava", "molten": True, "mood": [1.12, 1.10, 1.14], "stone": [1.45, 1.36, 1.36], "earth": [.56, .52, .53], "grey": .75, "bg": [.05, .025, .02]}}.get(NAME)
+json.dump({**({"look": LOOK} if LOOK else {}), "name": NAME, "size": N, "blocked": ["".join("1" if v else "0" for v in row) for row in blocked],
            "heights": [int(round(v * 100)) for v in h.ravel()], "starts": starts, "resources": res, "thermals": thermals, "props": props},
           open(f"assets/levels/{NAME}.json", "w"), separators=(",", ":"))
 
@@ -207,6 +242,8 @@ rv = at(line_dist(RIVER)); clay = np.maximum(clay, smooth(3.6, 2.2, rv + (n2 - .
 big = [("frost", 70, 60), ("basalt", 70, 180), ("sand", 70, 300)]        # every expansion has its own land
 if MARINER: big = [("clay", 42, 60), ("clay", 42, 180), ("clay", 42, 300), ("basalt", 72, 60), ("basalt", 72, 180), ("basalt", 72, 300), ("sand", 60, 25), ("sand", 60, 145), ("sand", 60, 265)]
 if SEA: big = [("frost", 60, 55), ("frost", 60, 175), ("frost", 60, 295), ("frost", 38, 333), ("frost", 38, 93), ("frost", 38, 213), ("frost", 77, 24), ("frost", 77, 144), ("frost", 77, 264), ("sand", 50, 20), ("sand", 50, 140), ("sand", 50, 260)]
+if POLE: big = [(n, r_, a_ + 120 * k) for k in range(3) for n, r_, a_ in (("frost", 62, 51), ("frost", 38, 14), ("frost", 30, 74), ("clay", 48, 80), ("basalt", 77, 54), ("sand", 74, 24))]
+if OLYMPUS: big = [(n, r_, a_ + 120 * k) for k in range(3) for n, r_, a_ in (("basalt", 50, 45), ("basalt", 50, -45), ("clay", 72, 58), ("clay", 28, 60), ("sand", 74, 24), ("sand", 44, 12))]
 for kind, rr, deg in big:
     p = pol(rr, deg); w = smooth(17, 9, near(*p))
     if kind == "frost": frost = np.maximum(frost, w)
@@ -223,7 +260,9 @@ frost *= 1 - basalt * .0; basalt = np.where(frost > basalt, 0, basalt); frost = 
 road = at(line_dist(TRACKS)) + (n2 - .5) * 1.3; rd = smooth(1.9, .9, road) * smooth(.3, 1.5, dt)
 sand *= 1 - rd * .85; clay *= 1 - rd * .8; basalt *= 1 - rd * .55; frost *= 1 - rd * .45
 b = .5 + basalt * .5 - frost * .5
-splat = np.dstack([sand, clay, b]); cv2.imwrite(f"assets/textures/{NAME}_splat.png", np.clip(splat * 255 + .5, 0, 255).astype(np.uint8)[..., ::-1])
+splat = np.clip(np.dstack([sand, clay, b]) * 255 + .5, 0, 255).astype(np.uint8)[..., ::-1]
+if OLYMPUS: LQ = lava(fx, fy); splat = np.dstack([splat, np.clip(255 - smooth(-.9, .9, LQ + (n4 - .5) * .9) * 255, 0, 255).astype(np.uint8)])      # no alpha: lava
+cv2.imwrite(f"assets/textures/{NAME}_splat.png", splat)
 
 ONE = 150.0                                                             # this grey in the picture means "as the tile is"
 def mul(m, *c, k=1.0): return (1 + (np.array(c, np.float32) - 1) * (m * k)[..., None])
@@ -235,18 +274,22 @@ bank = smooth(1.0, .0, np.abs(rv + (n2 - .5) * 3 - 3.0)); g *= mul(bank * smooth
 g *= mul(rd, 1.05, 1.02, 1.0)
 if MARINER: dp = smooth(.8, DEEP, drop(fx, fy)).astype(np.float32); g *= mul(dp, .86, .74, .70, k=.8) * mul(1 - dp, 1.08, 1.03, .98)      # the deep is darker and redder than the plateau
 if SEA: g *= np.array([1.02, 1.06, 1.14], np.float32)       # old salt
+if POLE: g = g * .35 + g.mean(2, keepdims=True) * .65 * np.array([.98, 1.0, 1.05], np.float32); g *= mul(smooth(.60, .78, fbm((H, H), 60, 19)), 1.0, .80, .68, k=.5)      # rusty dust on the snow
+if OLYMPUS: g = g * .45 + g.mean(2, keepdims=True) * .55; g *= mul(smooth(-9, -.5, LQ), 1.45, .92, .74, k=.65)                                      # the ground glows by the rivers
 sun = np.array([-.62, -.55]); gy, gx = np.gradient(cv2.GaussianBlur(hs, (0, 0), 1.2), 2 * s); lit = np.clip(-(gx * -sun[0] + gy * -sun[1]), -1, 1)      # painted sun on dunes, bowls and banks
 g *= (1 + .55 * np.clip(-lit, -.55, .45) * smooth(-.2, .8, dt))[..., None]
 g *= (1 - .34 * smooth(1.5, .1, dt) * smooth(-.5, .1, dt))[..., None]                       # contact shadow at the foot
-g *= mul(smooth(-.7, -1.6, dt), 1.05, .86, .78) * (1 - .30 * smooth(-3, -9, dt))[..., None]  # tops of the walls are redder
+g *= mul(smooth(-.7, -1.6, dt), *((1.06, 1.08, 1.12) if POLE else (1.05, .86, .78))) * (1 - .30 * smooth(-3, -9, dt))[..., None]  # tops of the walls are redder
 crack = smooth(.035, .0, np.abs(n4 - .5)) * smooth(7.5, 4, np.hypot(tx - C, ty - C)) * smooth(-1, .3, dt)
 for a, bb in thermals: crack = np.maximum(crack, smooth(.05, .0, np.abs(n4 - .5)) * smooth(2.6, 1.0, np.hypot(tx - a, ty - bb)))
 g = g * (1 - crack[..., None]) + np.array([1.72, 1.0, .42], np.float32) * crack[..., None]
 cv2.imwrite(f"assets/textures/{NAME}_tint.jpg", cv2.resize(np.clip(g * ONE, 0, 255), (T, T), interpolation=cv2.INTER_CUBIC).clip(0, 255).astype(np.uint8)[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 92])
 # the small map: average colours of the tiles
-col = lambda *c: np.array(c, np.float32); m = np.broadcast_to(col(196, 116, 78), (H, H, 3)).copy()
-for w, c in ((sand, col(222, 150, 100)), (clay, col(170, 98, 74)), (basalt, col(88, 76, 72)), (frost, col(196, 206, 222))): m = m * (1 - w[..., None] * .85) + c * w[..., None] * .85
-wl = smooth(.3, -.3, dt)[..., None]; m = m * (1 - wl) + col(112, 48, 34) * wl
+col = lambda *c: np.array(c, np.float32); P0, P1, P2, P3, P4, PW = {"pole": (col(206, 214, 226), col(226, 230, 236), col(170, 184, 204), col(112, 112, 118), col(120, 168, 214), col(74, 104, 142)), "olympus": (col(106, 88, 84), col(128, 106, 98), col(84, 72, 72), col(60, 54, 54), col(190, 204, 222), col(38, 26, 26))}.get(NAME, (col(196, 116, 78), col(222, 150, 100), col(170, 98, 74), col(88, 76, 72), col(196, 206, 222), col(112, 48, 34)))
+m = np.broadcast_to(P0, (H, H, 3)).copy()
+for w, c in ((sand, P1), (clay, P2), (basalt, P3), (frost, P4)): m = m * (1 - w[..., None] * .85) + c * w[..., None] * .85
+wl = smooth(.3, -.3, dt)[..., None]; m = m * (1 - wl) + PW * wl
+if OLYMPUS: ll = smooth(-.6, .4, LQ)[..., None]; m = m * (1 - ll) + col(255, 120, 30) * ll
 cv2.imwrite(f"assets/textures/{NAME}_mini.jpg", cv2.resize(np.clip(m * g, 0, 255), (512, 512), interpolation=cv2.INTER_AREA).astype(np.uint8)[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 90])
 from collections import Counter
 print("DONE map", N, "blocked", round(float(blocked.mean()), 3), "resources", len(res), "thermals", len(thermals), "props", len(props), dict(Counter(p[4] for p in props)))
