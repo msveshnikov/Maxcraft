@@ -1,8 +1,12 @@
 #!/bin/bash
 # Exports the game: bash tools/build.sh [windows] [web] [android]   (all three without arguments)
 cd "$(dirname "$0")/.."; ROOT="$PWD"; GD="${GODOT:-/c/My-progs/Godot/Godot_v4.8-stable_win64.exe}"
-# signed with the standard debug key; set these three to sign with another one
-export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="${GODOT_ANDROID_KEYSTORE_RELEASE_PATH:-$(cygpath -m "$HOME/.android/debug.keystore")}"
+[ -x "$GD" ] || GD=godot                                       # on the server
+# Always the same key, or phones refuse the update: the debug key of the laptop, on the server it is maxcraft.keystore.
+# Set these three to sign with another one.
+KEY="$HOME/.android/maxcraft.keystore"; [ -f "$KEY" ] || KEY="$HOME/.android/debug.keystore"
+if command -v cygpath >/dev/null; then KEY="$(cygpath -m "$KEY")"; fi
+export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="${GODOT_ANDROID_KEYSTORE_RELEASE_PATH:-$KEY}"
 export GODOT_ANDROID_KEYSTORE_RELEASE_USER="${GODOT_ANDROID_KEYSTORE_RELEASE_USER:-androiddebugkey}"
 export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="${GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD:-android}"
 mkdir -p build/windows build/web build/android; touch build/.gdignore
