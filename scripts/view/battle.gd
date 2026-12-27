@@ -296,7 +296,8 @@ func _hear(e: Dictionary) -> void:
 				if sim.time - _fight_at > 3.0 and _near(e.from) > 0.0:
 					if sim.time - _fight_at < 8.0: _music("battle")       # a real fight, not one stray shot
 					_fight_at = sim.time
-				Sfx.play({"col_sniper": "sniper", "col_militia": "rifle", "col_buggy": "rifle", "col_worker": "dig", "corp_exo": "laser2", "corp_drone": "laser2", "ally_infantry": "rifle", "ally_apc": "rifle", "ally_lander": "rifle", "ally_bunker": "rifle", "col_turret": "rifle", "ally_tank": "cannon", "ally_artillery": "cannon", "ally_turret": "sniper", "ally_interceptor": "rocket", "col_glider": "dig", "col_harvester": "dig", "ally_worker": "dig"}.get(e.type, "laser"), _near(e.from) * 0.5, 0.06, 0.1)
+				if not cine.is_valid() or randf() < 0.6:
+					Sfx.play({"col_sniper": "sniper", "col_militia": "rifle", "col_buggy": "rifle", "col_worker": "dig", "corp_exo": "laser2", "corp_drone": "laser2", "ally_infantry": "rifle", "ally_apc": "rifle", "ally_lander": "rifle", "ally_bunker": "rifle", "col_turret": "rifle", "ally_tank": "cannon", "ally_artillery": "cannon", "ally_turret": "sniper", "ally_interceptor": "rocket", "col_glider": "dig", "col_harvester": "dig", "ally_worker": "dig"}.get(e.type, "laser"), _near(e.from) * 0.5, 0.06, 0.1)
 		"die":
 			if seen:
 				Sfx.play("boom" if Defs.buildings.has(e.type) or not Defs.units[e.type].tags.has("infantry") else "hurt", _near(e.pos) * 0.9, 0.08, 0.12)
@@ -363,7 +364,12 @@ func _hear(e: Dictionary) -> void:
 
 # ---------------------------------------------------------------- camera
 
+var cine := Callable()                        # the trailer moves the camera itself
+
 func _camera(dt: float) -> void:
+	if cine.is_valid():
+		cine.call(dt)
+		return
 	if _look_to != Vector2.INF:
 		look = look.lerp(_look_to, 1.0 - exp(-dt * 14.0))
 		if look.distance_to(_look_to) < 0.05:

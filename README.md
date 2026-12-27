@@ -186,6 +186,8 @@ GDR=mobile RES=1920x1080 bash tools/test.sh "promo --part=corp --lang=en" "promo
 ```
 The last line makes the pictures of this page in `renders/game/`.
 
+The trailer, wide and vertical, in Russian and English, is made by [tools/trailer](tools/trailer/README.md).
+
 ### Build and deploy
 ```
 bash server/deploy.sh                    # the relay, wss://maxims.top/maxcraft-ws

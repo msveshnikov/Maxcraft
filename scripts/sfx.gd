@@ -16,11 +16,17 @@ var _tune := ""
 var _fade: Tween
 var _said := {}                                        # the last reply of each unit and kind
 var _said_at := -9.0
+var _clock := 0.0
 var said := []                                         # for the tests
+
+func _process(dt: float) -> void: _clock += dt
+
+## The trailer is filmed slower than it plays, so its sounds go by the clock of the film.
+func _now() -> float: return _clock if App.args.has("trailer") else Time.get_ticks_msec() / 1000.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for i in VOICES:
+	for i in 26 if App.args.has("trailer") else VOICES:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		_players.append(p)
@@ -51,7 +57,7 @@ const LINES := {"sel": [0, 1, 2], "go": [3, 4, 5], "hit": [6, 7, 8], "work": [6,
 ## A reply of one unit. A new order may cut the reply to an older one, but not in the first moments,
 ## so that quick taps do not turn into a stutter; a newborn never interrupts anybody.
 func say(unit: String, kind: String) -> void:
-	var now := Time.get_ticks_msec() / 1000.0
+	var now := _now()
 	if App.vol_voice < 0.02 or now - _said_at < {"born": 6.0, "sel": 1.1}.get(kind, 0.7):
 		return
 	if _voice.playing and kind == "born":
@@ -76,7 +82,7 @@ const NEWS := ["attack", "storm", "iron", "ice", "energy", "learned", "out", "vi
 
 ## The announcer: news_0 .. news_9 in the order of NEWS. The same news is not repeated at once, the end of the match cuts in.
 func news(what: String) -> void:
-	var now := Time.get_ticks_msec() / 1000.0
+	var now := _now()
 	var last_word := what in ["victory", "defeat"]
 	if App.vol_voice < 0.02 or now - float(_last.get("news " + what, -99.0)) < (20.0 if what in ["iron", "ice", "energy", "attack"] else 4.0) or _news.playing and not last_word:
 		return
@@ -84,7 +90,7 @@ func news(what: String) -> void:
 
 ## Soldiers call for help in the words of their side.
 func fire(faction: String) -> void:
-	var now := Time.get_ticks_msec() / 1000.0
+	var now := _now()
 	if App.vol_voice >= 0.02 and not _news.playing and now - float(_last.get("fire", -99.0)) > 15.0:
 		_speak(faction + "_fire", randi() % 3, "fire", now)
 
@@ -162,7 +168,7 @@ func ambient(on: bool) -> void:
 		_amb.stop()
 
 func play(n: String, vol := 1.0, gap := 0.05, spread := 0.06) -> void:
-	var now := Time.get_ticks_msec() / 1000.0
+	var now := _now()
 	if vol * App.vol_sfx < 0.02 or now - float(_last.get(n, -9.0)) < gap:
 		return
 	var s := stream(n)
