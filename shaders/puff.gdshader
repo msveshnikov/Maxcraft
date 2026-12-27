@@ -8,6 +8,7 @@ void vertex() {
 	float s = sin(INSTANCE_CUSTOM.z); float c = cos(INSTANCE_CUSTOM.z);
 	vec2 v = mat2(vec2(c, s), vec2(-s, c)) * VERTEX.xy * INSTANCE_CUSTOM.x;
 	POSITION = PROJECTION_MATRIX * (VIEW_MATRIX * MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0) + vec4(v, 0.0, 0.0));
+	if (fract(kind) > 0.1) { POSITION.z = POSITION.w * 0.999; }      // the flashes of the trailer: over everything
 }
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;

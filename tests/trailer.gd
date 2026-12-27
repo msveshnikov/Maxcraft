@@ -253,9 +253,11 @@ func _r3(up := 0.0) -> Vector3: return Vector3(randf_range(-1, 1), randf_range(-
 ## Fire, sparks, smoke: r is the size in cells.
 func fire(p: Vector3, r: float) -> void:
 	var w := b.world
-	w.puff(p, Vector3.ZERO, 0.16, r * 3.4, r * 2.0, Color(1.0, 0.93, 0.75), true)
-	w.puff(p, Vector3.ZERO, 0.42, r * 0.6, r * 2.6, Color(1.0, 0.7, 0.4, 0.35), false, 3.0)
-	w._glows.append([Vector2(p.x, p.z), 0.0, Color(1.0, 0.6, 0.25), r * 3.0])
+	# from above, as the vertical frame sees it, the ground would cut the flash along a straight line: + 0.25 draws it over the ground
+	var over := 0.0 if tall.is_empty() else 0.25
+	w.puff(p, Vector3.ZERO, 0.16, r * 3.4, r * 2.0, Color(1.0, 0.93, 0.75), true, 1.0 + over)
+	w.puff(p, Vector3.ZERO, 0.42, r * 0.6, r * 2.6, Color(1.0, 0.7, 0.4, 0.35), false, 3.0 + over)
+	w._glows.append([Vector2(p.x, p.z), 0.0, Color(1.0, 0.6, 0.25) * (1.0 if tall.is_empty() else 0.4), r * 3.0])
 	for i in 12 + int(r * 3): w.puff(p + _r3() * r * 0.35, _r3(0.3) * r * 1.5, randf_range(0.35, 0.85), r * randf_range(0.35, 0.6), r * randf_range(0.7, 1.1), Color(1.0, randf_range(0.17, 0.36), 0.035, 0.8), true)
 	for i in 10 + int(r * 3): w.puff(p + _r3() * r * 0.4, _r3(0.5) * r * 0.9, randf_range(1.0, 2.2), r * 0.35, r * randf_range(0.8, 1.3), Color(0.035, 0.022, 0.02, 0.75), false)
 	for i in 14 + int(r * 8): w.puff(p, _r3(0.7).normalized() * randf_range(3.0, 7.5) * sqrt(r), randf_range(0.5, 1.3), 0.13, 0.04, Color(1.0, randf_range(0.5, 0.8), 0.25), true, -1.0, 9.0)
