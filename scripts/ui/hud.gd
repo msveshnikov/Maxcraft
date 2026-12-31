@@ -69,6 +69,8 @@ func setup(battle: Battle) -> void:
 	root.resized.connect(_layout)
 	coach.resized.connect(_place_groups)
 	coach.visibility_changed.connect(_place_groups)
+	coach.visibility_changed.connect(func() -> void:
+		if b.story != null: _layout())
 	_layout()
 	refresh()
 	if b.watch: _watching()
@@ -205,6 +207,7 @@ func _layout() -> void:
 	_msg.position = Vector2(from, _calm.position.y + F * 1.6)
 	_msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_msg.size = Vector2(_cmd.menu.position.x - m - from, F * 2)
+	if b.story != null and b.story.talk != null: _place_story(from)
 	_place_panel()
 
 ## The buttons of the groups stand over the map; on a phone the hint above them grows and shrinks, so they do too.
@@ -216,6 +219,23 @@ func _place_groups() -> void:
 			g.custom_minimum_size.y = minf(B * 0.9, (minimap.position.y - m * 1.5 - top) / 4 - B * 0.06)
 	_group_box.reset_size()
 	_group_box.position = Vector2(minimap.position.x, minimap.position.y - m - _group_box.get_combined_minimum_size().y)
+
+## The window of the radio in the middle on top, the goals under the button of the menu, the messages below the radio.
+func _place_story(from: float) -> void:
+	place_goals()
+	var m := B * 0.12
+	var to: float = b.story.goals.position.x - m
+	if not coach.visible: from = root.size.x - to
+	var t := b.story.talk
+	t.size = Vector2(minf(to - from, F * 34.0), F * 6.6)
+	t.position = Vector2((from + to - t.size.x) / 2, _calm.position.y + F * 1.5)
+	_msg.position = Vector2(from, t.position.y + t.size.y + F * 0.3)
+	_msg.size.x = to - from
+
+func place_goals() -> void:
+	var g := b.story.goals
+	g.reset_size()
+	g.position = Vector2(_cmd.menu.position.x + _cmd.menu.size.x - g.size.x, _cmd.menu.position.y + _cmd.menu.size.y + B * 0.12)
 
 func _place_panel() -> void:
 	_panel.reset_size()
@@ -362,7 +382,7 @@ func _one(e: Ent) -> void:
 	var goods: Array = e.def.get("makes", []) + _studies(e) if e.owner == b.me and e.state == Ent.READY and not b.view.all else []
 	var many := goods.size() > 3
 	if not many: _icon(e.type)
-	_info = _texts(tr(e.type), "", 1.75 if many else 2.9)
+	_info = _texts(tr(e.type if b.story == null else str(b.story.st.names.get(e.id, e.type))), "", 1.75 if many else 2.9)
 	if e.owner != b.me or b.view.all:
 		return
 	if goods.size() > 0:
@@ -595,6 +615,7 @@ func _pause_window(title: String) -> void:
 	var v := _window(title)
 	v.add_child(big("continue", "play", pause.bind(false), true))
 	v.add_child(big("help", "help", help))
+	if b.story != null: v.add_child(big("story_again", "deselect", func() -> void: b.finished.emit()))
 	v.add_child(big("settings", "gear", func() -> void: SettingsBox.fill(_window(tr("settings")), pause.bind(true))))
 	v.add_child(big("to_menu", "exit", func() -> void: b.quit.emit()))
 
@@ -632,6 +653,10 @@ func result(won: bool) -> void:
 	refresh()
 	await get_tree().create_timer(1.6).timeout
 	var v := _window(tr("winner_is") % who(b.sim.winner) if b.watch or b.out else (tr("victory") if won else tr("defeat")), Style.GREEN if won or b.watch else Style.RED)
+	if b.story != null and not won:
+		var l := Style.label(tr(b.story.why), 24)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
 	var p := b.view.me()
 	for r: Array in [["stat_time", "%d:%02d" % [int(b.sim.time) / 60, int(b.sim.time) % 60]], ["stat_mined", str(int(p.mined))], ["stat_made", str(p.get("made", 0))], ["stat_killed", str(p.killed)], ["stat_lost", str(p.lost)]]:
 		var h := HBoxContainer.new()
@@ -640,6 +665,9 @@ func result(won: bool) -> void:
 		h.add_child(a)
 		h.add_child(Style.label(r[1], 25))
 		v.add_child(h)
+	if b.story != null and won:
+		v.add_child(big("story_next", "play", func() -> void: b.passed.emit(), true))
+		return
 	v.add_child(big("net_to_room" if b.net else "again", "play", func() -> void: b.finished.emit(), true))
 	v.add_child(big("to_menu", "exit", func() -> void: b.quit.emit()))
 

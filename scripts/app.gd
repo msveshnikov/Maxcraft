@@ -18,6 +18,8 @@ var last := {"faction": "corp", "level": "easy"}
 var args := {}
 var player_name := ""
 var uid := ""                                       # of this installation: the room gives the seat back by it
+var story_done: Array = [0, 0, 0, 0, 0]              # missions passed in each campaign
+var story_ends: Array = []                         # its endings that have been seen
 var touch := false                                # big buttons and finger gestures
 
 func _ready() -> void:
@@ -59,12 +61,15 @@ func _load() -> void:
 	coach = c.get_value("s", "coach", true)
 	player_name = c.get_value("s", "name", "")
 	uid = c.get_value("s", "uid", "")
+	var was: Variant = c.get_value("s", "story", 0)
+	story_done = was if was is Array else [int(was), 0, 0, 0, 0]          # (0.7.0 knew only the first campaign)
+	story_ends = c.get_value("s", "ends", [])
 
 func save_settings() -> void:
 	if args.has("clean"):
 		return
 	var c := ConfigFile.new()
-	for kv in [["lang", lang], ["sfx", vol_sfx], ["amb", vol_amb], ["voice", vol_voice], ["music", vol_music], ["quality", quality], ["help", seen_help], ["last", last], ["coach", coach], ["name", player_name], ["uid", uid]]:
+	for kv in [["lang", lang], ["sfx", vol_sfx], ["amb", vol_amb], ["voice", vol_voice], ["music", vol_music], ["quality", quality], ["help", seen_help], ["last", last], ["coach", coach], ["name", player_name], ["uid", uid], ["story", story_done], ["ends", story_ends]]:
 		c.set_value("s", kv[0], kv[1])
 	c.save(SETTINGS)
 

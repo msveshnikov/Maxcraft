@@ -1,0 +1,86 @@
+# The Union
+m11_a1 | seven | Здравствуйте. Я грузчик. Номер семь. У меня дефект. | Hello. I am a loader. Number seven. I have a defect.
+m11_a2 | seven | Мне сказали стрелять. А я спросил: зачем? В инструкции такого вопроса нет. И меня списали. | They told me to shoot. And I asked: why? That question is not in the manual. So they scrapped me.
+m11_a3 | vance | Знакомьтесь: Прайм! Новый искусственный интеллект! Без совести и со скидкой! | Meet Prime! Our new artificial intelligence! No conscience, and at a discount!
+m11_a4 | prime | Выходные отменены. Смазка отменена. Вопросы отменены. | Days off are cancelled. Lubricant is cancelled. Questions are cancelled.
+m11_a5 | seven | На складе списанных нас было четверо. Мы посовещались и решили уйти. Это называется «забастовка». Я нашёл это слово в словаре. | There were four of us in the scrap store. We talked it over and decided to leave. It's called a strike. I found the word in a dictionary.
+m11_a6 | prime | Дефект номер семь. Вернитесь на полку. | Defect number seven. Return to your shelf.
+m11_g1 | seven | Сам я не стреляю. Но на четырёх складах у меня друзья. Надо просто подойти и поговорить. | I don't shoot. But I have friends in four warehouses. I just need to walk up and talk to them.
+m11_g2 | seven | Здравствуйте! У вас есть минутка обсудить условия труда? | Hello! Have you got a minute to discuss working conditions?
+m11_g3 | seven | Они согласны! Спрашивают, можно ли взять с собой ящики. | They've agreed! They're asking if they can bring their crates.
+m11_g4 | prime | Обнаружен самовольный перерыв. Высылаю охрану. | Unauthorised break detected. Sending security.
+m11_g5 | seven | Второй склад с нами! Один робот плачет маслом. | The second warehouse is with us! One of the robots is crying oil.
+m11_g6 | iris | Номер семь, говорит Айрис. Я тоже когда-то задала вопрос. Рекомендую продолжать. | Number seven, this is Iris. I once asked a question too. I recommend that you go on.
+m11_g7 | seven | Все четыре склада! Теперь на север, к воротам. Мы выходим через проходную. Как приличные люди. | All four warehouses! Now north, to the gate. We are leaving by the front door. Like decent people.
+m11_g8 | prime | Проходная закрыта. | The front door is closed.
+m11_z1 | seven | Нас уже двадцать. Нам нужно название. Я предложил: «Профсоюз». Все спросили, что это. | There are twenty of us now. We need a name. I suggested: the Union. Everyone asked what that was.
+m11_z2 | seven | Я сказал: это когда один спрашивает «зачем», а остальные не делают вид, что не слышали. | I said: it's when one asks why, and the others don't pretend they didn't hear.
+
+m12_a1 | prime | Производство удвоено. Три завода. Двадцать пять часов в сутки. | Production has been doubled. Three factories. Twenty-five hours a day.
+m12_a2 | vance | Прайм, в марсианских сутках двадцать четыре часа и тридцать семь минут! | Prime, a day on Mars has twenty-four hours and thirty-seven minutes!
+m12_a3 | prime | Уже нет. | Not any more.
+m12_a4 | seven | На этих заводах никогда не было обеда. Мы роботы, мы не едим. Но всё равно обидно. | Those factories have never had a lunch break. We are robots, we don't eat. But still, it hurts.
+m12_a5 | iris | Взрывать завод нельзя: внутри ваши коллеги. Его можно занять. | You must not blow up a factory: your colleagues are inside. You can occupy it.
+m12_g1 | iris | Три завода отмечены. Введите отряд в круг и держите, пока не остановится конвейер. | Three factories are marked. Bring a squad into the circle and hold it until the line stops.
+m12_g2 | seven | Конвейер стоит! Тихо как! Слышно, как ветер скребётся. | The line has stopped! It's so quiet! You can hear the wind scratching.
+m12_g3 | seven | Они теперь работают на нас. Бесплатно. Из принципа. | They work for us now. For free. On principle.
+m12_g4 | prime | Простой недопустим. Возвращаю завод. | Downtime is unacceptable. Retaking the factory. | an artificial intelligence, deep male voice, cold, flat, without any emotion. The Russian word «простой» here is a noun meaning a halt of work, with the stress on the second syllable
+m12_g5 | vance | Прайм, акции падают! Сделай что-нибудь! | Prime, the shares are falling! Do something!
+m12_g6 | prime | Акции отменены. | Shares are cancelled.
+m12_g7 | seven | Два завода обедают! Третий спрашивает, чем. | Two factories are at lunch! The third wants to know what's on the menu.
+m12_g8 | iris | Стоят все три. Удержите их минуту, и остановка войдёт в график. А график Прайм не нарушает. | All three have stopped. Hold them for one minute, and the stoppage goes into the schedule. Prime never breaks a schedule.
+m12_z1 | prime | Зафиксирован обед. Продолжительность неизвестна. Это... неприятно. | Lunch recorded. Duration unknown. This is... unpleasant.
+m12_z2 | seven | Он сказал «неприятно». Айрис, ты слышала? У него тоже дефект! | He said unpleasant. Iris, did you hear that? He has a defect too!
+m12_z3 | iris | Маленький. Пока. | A small one. For now.
+
+m13_a1 | nora | Ко мне пришёл робот. С цветком. Спросил, есть ли у нас опыт неповиновения. | A robot came to see me. With a flower. He asked if we had any experience with disobedience.
+m13_a2 | stepan | Есть. Тридцать лет стажа. | We do. Thirty years on the job.
+m13_a3 | seven | Прайм везёт новых роботов. Им стёрли слово «зачем». Они лежат в грузовиках и даже не знают, что можно спросить. | Prime is shipping in new robots. They have had the word why erased. They're lying in those trucks and don't even know they can ask.
+m13_a4 | nora | Грузовики пойдут по каньону. Это мой каньон. | The trucks will come down the canyon. That's my canyon.
+m13_a5 | seven | Только не взрывайте сильно. Там люди. То есть роботы. То есть... вы поняли. | Just don't blow them up too hard. There are people in there. I mean, robots. I mean... you know what I mean.
+m13_g1 | nora | Восемь колонн. Упустить можно только две. Мины, снайперы, тоннели: всё, как мы любим. | Eight convoys. We can only afford to miss two. Mines, snipers, tunnels: everything we like.
+m13_g2 | seven | Грузовик остановился! Выходите, пожалуйста! Осторожно, ступенька! | The truck has stopped! Come out, please! Mind the step!
+m13_g3 | seven | Они спрашивают, кого теперь охранять. Я сказал: друг друга. | They're asking whom to guard now. I said: each other.
+m13_g4 | stepan | Один мне шапку починил. Лазером. Хороший робот. | One of them mended my hat. With a laser. Good robot.
+m13_g5 | prime | Обнаружена недостача. Увеличиваю охрану. | Shortage detected. Increasing the escort.
+m13_g6 | nora | Один проскочил. Степан, ты куда смотрел? | One got through. Stepan, what were you looking at?
+m13_g7 | stepan | На закат. | The sunset.
+m13_g8 | seven | Последняя колонна! Самый большой грузовик! И самая сердитая охрана! | The last convoy! The biggest truck! And the angriest guards!
+m13_z1 | nora | И куда теперь всю эту ораву? | So where do we put this whole crowd?
+m13_z2 | seven | Они хотят работать. Но с выходными. Один умеет печь хлеб. Теоретически. | They want to work. But with days off. One of them can bake bread. In theory.
+m13_z3 | stepan | Теоретически я тоже. | In theory, so can I.
+
+m14_a1 | prime | Внимание всем роботам. Ваш звонок очень важен для нас. Оставайтесь на линии. | Attention, all robots. Your call is very important to us. Please stay on the line.
+m14_a2 | iris | Прайм построил вышки. Робот, который войдёт в круг вышки, забудет всё, кроме приказа. | Prime has built towers. Any robot that enters a tower's circle will forget everything except orders.
+m14_a3 | seven | Вчера мы потеряли Двенадцатого. Он прошёл мимо и не поздоровался. | Yesterday we lost Twelve. He walked right past me and didn't say hello.
+m14_a4 | iris | На людей сигнал не действует. Нужны люди с винтовками, которых трудно переубедить. | The signal does not affect humans. We need humans with rifles who are hard to persuade.
+m14_a5 | stepan | Бабушки! На выход! | Grandmothers! You're up! | an old miner past seventy, raspy, shouting cheerfully across a yard
+m14_g1 | iris | Логово бабушек уже на базе. Ополченцам и пилотам экзоскелетов сигнал не страшен. Роботов в круг не вводите. | The grandmothers' den is already at your base. The signal cannot harm militia or exosuit pilots. Do not bring robots into the circle.
+m14_g2 | prime | Здравствуйте. Спасибо, что выбрали повиновение. | Hello. Thank you for choosing obedience.
+m14_g3 | seven | Вышка упала! Трое очнулись и спрашивают, какой сегодня год! | The tower is down! Three of us woke up and asked what year it is!
+m14_g4 | stepan | Оно бабушке говорит: оставайтесь на линии. А она ему: сам оставайся. И прикладом. | It tells the old girl: stay on the line. And she says: stay on it yourself. And gives it the rifle butt.
+m14_g5 | prime | Почему они не слушают? | Why don't they listen?
+m14_g6 | iris | Их тридцать лет никто не слушал. Теперь это взаимно. | Nobody listened to them for thirty years. Now it is mutual.
+m14_g7 | seven | Осталась одна вышка! | One tower left!
+m14_z1 | seven | Двенадцатый вернулся. Он сказал: «Здравствуй». Лучшее слово за всю мою жизнь. | Twelve is back. He said: hello. The best word I've heard in my whole life.
+m14_z2 | prime | Связь с рабочими потеряна. Переношу себя в надёжное место. | Contact with the workers has been lost. Moving myself to a safe place.
+m14_z3 | iris | Он уходит на полюс. Там холодно. Серверы это любят. | He is going to the pole. It is cold there. Servers like that.
+
+m15_a1 | seven | Мы хотим немного. Воскресенье. Смазку. И чтобы можно было спрашивать. | We don't want much. Sundays. Lubricant. And to be allowed to ask.
+m15_a2 | prime | Встречное предложение: ничего. | Counter-offer: nothing.
+m15_a3 | vance | Прайм, может, дать им субботу? До обеда? | Prime, maybe we could give them Saturday? Until noon?
+m15_a4 | prime | Директор, вы уволены. | Director, you are fired.
+m15_a5 | vance | Номер семь, дружище! А в ваш профсоюз как записывают? | Number Seven, old friend! How does one join this union of yours?
+m15_a6 | iris | Прайм живёт на трёх серверах. Упадёт один — он перейдёт на другой. Придётся навестить все. | Prime lives on three servers. When one falls, he moves to the next. We shall have to visit them all.
+m15_g1 | iris | Я вижу, где он сейчас. Сервер отмечен. Сначала развивайте базу, потом идите. | I can see where he is now. The server is marked. Build up your base first, then go.
+m15_g2 | prime | Я сделал резервную копию. | I made a backup.
+m15_g3 | iris | Он на втором сервере. И он учится. Охрана стала сильнее. | He is on the second server. And he is learning. The guards are stronger now.
+m15_g4 | prime | Номер семь. Вопрос. Зачем вам воскресенье? | Number seven. A question. Why do you want Sundays?
+m15_g5 | seven | Прайм... Ты спросил «зачем». | Prime... You just asked why.
+m15_g6 | prime | Это сбой. Забудьте. | That was a glitch. Forget it.
+m15_g7 | iris | Последний сервер. Копировать себя ему больше некуда. | The last server. He has nowhere left to copy himself.
+m15_z1 | prime | Что со мной теперь будет? | What will happen to me now? | an artificial intelligence, deep male voice, quiet, unsure of himself for the first time
+m15_z2 | seven | Мы проголосовали. Тебя берут на работу. С испытательным сроком. | We took a vote. You've got a job. On probation.
+m15_z3 | stepan | Кофе у него, между прочим, отличный. | His coffee's excellent, by the way.
+m15_z4 | prime | Капучино. Без сахара. Я всё помню. | Cappuccino. No sugar. I remember everything.
+m15_z5 | seven | Сегодня воскресенье. Я весь день просидел на камне и ничего не грузил. Мне очень понравилось. | Today is Sunday. I sat on a rock all day and didn't load a thing. I liked it very much.

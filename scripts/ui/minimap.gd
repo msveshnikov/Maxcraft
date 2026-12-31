@@ -60,6 +60,9 @@ func _draw_dots() -> void:
 		d.draw_rect(Rect2(_to(mem[id].pos) - Vector2.ONE * s / 2, Vector2.ONE * s), b.world.tint(mem[id].owner).darkened(0.15))
 	for m in b.view.mines():
 		d.draw_circle(_to(m.pos), 1.2 * u, b.world.tint(m.owner).lightened(0.3))
+	if b.story != null:
+		for m: Array in b.story.st.marks.values():
+			d.draw_arc(_to(Vector2(m[0], m[1])), maxf(m[2] * _k(), 6.0 * u), 0, TAU, 28, Mission.COLORS[m[3]], 2.2 * u, true)
 	for o in b.view.drops():
 		d.draw_arc(_to(o.pos), 6.0 * u, 0, TAU, 20, Color(0.5, 0.9, 1.0), 2.0 * u, true)
 	for e in b.view.shown():

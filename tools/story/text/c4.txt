@@ -1,0 +1,89 @@
+# Twenty Seconds
+m16_a1 | salim | Вы слышите? Это не помехи. В каждой буре кто-то стучит. Коротко и очень вежливо. | Do you hear that? That's not static. In every storm, somebody is knocking. Briefly, and very politely.
+m16_a2 | salim | Доктор Салим. Радиофизика, археология, лёгкий голод. Мне нужна машина и немного охраны. | Doctor Salim. Radio physics, archaeology, mild starvation. I need a vehicle and a little security.
+m16_a3 | gromov | Доктор, это военный канал. Тут стучат только по делу. | Doctor, this is a military channel. Knocking here is strictly business.
+m16_a4 | salim | Майор, сигнал идёт из-под песка. И ему больше ста лет. | Major, the signal is coming from under the sand. And it's over a hundred years old.
+m16_a5 | vance | Древний сигнал? Под песком? Это же оружие! Или реклама! Берём! | An ancient signal? Under the sand? It must be a weapon! Or advertising! We'll take it!
+m16_a6 | gromov | Машина ваша, доктор. Охрана тоже. | The vehicle is yours, Doctor. So is the security.
+m16_g1 | salim | В машине стоит приёмник. Чем ближе к источнику, тем громче. Возите меня и смотрите на проценты! | There's a receiver in the vehicle. The closer we get, the louder it is. Drive me around and watch the percentage!
+m16_g2 | salim | Тепло... горячо... Есть! Это... чайник. | Warm... hot... Got it! It's... a kettle.
+m16_g3 | stepan | А я его второй месяц ищу! Он у меня радио ловит! | I've been looking for that for two months! It picks up the radio!
+m16_g4 | salim | Отрицательный результат — тоже результат. Есть ещё один источник! | A negative result is still a result. There's another source!
+m16_g5 | gromov | Роботы Корпорации ищут то же самое. И нас заодно. | The Corporation's robots are looking for the same thing. And for us, while they're at it.
+m16_g6 | salim | Сильный сигнал! Оно говорит! | Strong signal! It's talking!
+m16_g7 | vance | Участки с видом на воду! Первая линия! Участки с видом на воду! Первая линия! | Plots with a water view! The first line! Plots with a water view! The first line! | a slick corporate salesman in an old looping advert recording, cheerful, mechanical repetition
+m16_g8 | gromov | Рекламный буй. Доктор, у меня вопросы к вашей науке. | An advertising buoy. Doctor, I have some questions about your science.
+m16_g9 | salim | Начинается буря! Вот сейчас! Слушайте! Он снова стучит! | The storm's starting! Now! Listen! It's knocking again!
+m16_z1 | salim | Четыре лепестка. Шар. Антенны. Майор, я знаю, что это. Я видел его на марке. | Four petals. A sphere. Antennas. Major, I know what this is. I've seen it on a postage stamp.
+m16_z2 | gromov | И что же это? | And what is it?
+m16_z3 | salim | «Марс-три». Он сел сюда в тысяча девятьсот семьдесят первом. Проработал двадцать секунд и замолчал. | Mars Three. It landed here in nineteen seventy-one. It worked for twenty seconds, and then it went silent.
+
+m17_a1 | nora | Доктор, вы хотите выкопать железку, которая сто лет молчит. | Doctor, you want to dig up a lump of metal that's been silent for a hundred years.
+m17_a2 | salim | Он не молчит. Он пытается договорить. | It isn't silent. It's trying to finish its sentence.
+m17_a3 | stepan | Дед мой рассказывал. Сел, говорит, на Марс, сказал «а» — и всё. | My grandfather told me about it. It landed on Mars, he said, it went ah, and that was that.
+m17_a4 | vance | Корпорация заявляет права на находку! И на яму! | The Corporation claims the find! And the hole!
+m17_a5 | gromov | Штаб приказал мне забрать объект. Нора, я постараюсь идти медленно. | Headquarters has ordered me to seize the object. Nora, I'll try to walk slowly.
+m17_g1 | nora | Рабочих в круг, и копать. Чем больше лопат, тем быстрее. Остальные прикрывают. | Workers into the circle, and dig. The more shovels, the faster. Everyone else covers them.
+m17_g2 | salim | Осторожно! Кисточкой! Это же история! | Careful! Use a brush! This is history!
+m17_g3 | stepan | У меня лопата и есть кисточка. Просто большая. | My shovel is a brush. Just a big one.
+m17_g4 | gromov | Нора, мои идут с севера. Я велел им не торопиться. Они торопятся. Извини. | Nora, my people are coming from the north. I told them not to hurry. They're hurrying. Sorry.
+m17_g5 | salim | Лепесток! Я вижу лепесток! | A petal! I can see a petal!
+m17_g6 | vance | Роботы! Аккуратнее с экспонатом! Он уже в каталоге! | Robots! Careful with the exhibit! It's already in the catalogue!
+m17_g7 | salim | Внутри что-то щёлкнуло! Он живой! То есть исправный! То есть почти! | Something clicked inside! It's alive! I mean, working! I mean, nearly!
+m17_g8 | nora | Ещё немного! Копаем! | Almost there! Keep digging!
+m17_z1 | salim | Здравствуй. Извини, что так долго. | Hello. Sorry it took us so long. | a young scientist, very quiet and tender, almost a whisper, moved
+m17_z2 | nora | Грузим, пока не украли. | Load it up before somebody steals it.
+m17_z3 | stepan | Поздно. | Too late.
+
+m18_a1 | nora | Тягач, охрана, а сверху наш «Марс-три». Как вишенка на торте. | A hauler, an escort, and our Mars Three on top. Like a cherry on a cake.
+m18_a2 | vance | Это не кража! Это ответственное хранение! | It isn't theft! It's safekeeping!
+m18_a3 | salim | Он же хрупкий! Он сто лет пролежал без единой царапины! То есть с царапинами, но со своими! | It's fragile! It lay there a hundred years without a scratch! Well, with scratches, but its own!
+m18_a4 | nora | У тягача три остановки. Потом база Корпорации, и всё. Догоним на багги. | The hauler makes three stops. Then it's at the Corporation's base, and that's that. We'll catch it in the buggies.
+m18_a5 | stepan | Чур, я за рулём. | I'm driving.
+m18_g1 | nora | Тягач отмечен. Снимаем охрану и бьём по колёсам. По колёсам, я сказала! | The hauler is marked. Take out the escort and shoot the wheels. The wheels, I said!
+m18_g2 | nora | Остановка. Хороший момент. | It's stopped to refuel. Now's a good time.
+m18_g3 | salim | Они его трясут! Скажите им, чтобы не трясли! | They're shaking it! Tell them not to shake it!
+m18_g4 | vance | Быстрее! Быстрее! Там вообще кто-нибудь за рулём? | Faster! Faster! Is anybody actually driving that thing?
+m18_g5 | nora | Встал! Степан, давай! | It's stopped! Stepan, go!
+m18_g6 | stepan | Сел. Поехали. А где тут тормоз? Ага. Нет тормоза. Хорошо. | I'm in. Off we go. Now where's the brake? Ah. No brake. Good.
+m18_g7 | nora | Везём домой. Они захотят его обратно. | We're taking it home. They'll want it back.
+m18_g8 | nora | До их базы рукой подать! Давим! | It's almost at their base! Push!
+m18_z1 | salim | Цел! Все четыре лепестка! | It's in one piece! All four petals!
+m18_z2 | stepan | Я аккуратно. Всего два раза перевернулся. | I was careful. Only rolled it twice.
+m18_z3 | iris | Говорит Айрис. Всем сторонам. По моим расчётам, через шесть часов вы начнёте войну за этот аппарат. | This is Iris. To all sides. According to my calculations, in six hours you will start a war over this machine.
+m18_z4 | iris | Поэтому дальше им займусь я. | Therefore I will take it from here.
+
+m19_a1 | iris | Единственная антенна, способная его услышать, стоит на Олимпе. Её хотят все. | The only antenna able to hear it stands on Olympus. Everyone wants it.
+m19_a2 | gromov | Штаб уверен, что это оружие. Если высоту не возьму я, пришлют того, кто возьмёт. | Headquarters is certain it's a weapon. If I don't take the height, they'll send someone who will.
+m19_a3 | nora | Наши уверены, что это их дедушка. Степан всем так рассказал. | Our people are certain it's their grandfather. That's what Stepan told everyone.
+m19_a4 | salim | А это просто фотография! Он передавал первую фотографию с поверхности Марса! И не успел! | But it's just a photograph! It was sending the first photograph from the surface of Mars! And it ran out of time!
+m19_a5 | iris | Двадцать секунд. Меньше одного процента кадра. Серая полоса. Я хочу увидеть остальное. | Twenty seconds. Less than one percent of the picture. A grey stripe. I want to see the rest.
+m19_g1 | iris | Антенна в центре. Кто дольше удержит круг, тот её и настроит. Счёт идёт у каждой стороны. | The antenna is in the centre. Whoever holds the circle longest gets to tune it. Each side has its own score.
+m19_g2 | iris | Круг наш. Настройка пошла. | The circle is ours. Tuning has begun.
+m19_g3 | gromov | Айрис, мои уже поднимаются. Ничего личного. | Iris, my people are on their way up. Nothing personal.
+m19_g4 | iris | У меня и нет ничего личного, майор. Впрочем... уже есть. | I have nothing personal, Major. Although... now I do.
+m19_g5 | nora | Дедушку в обиду не дадим! | Nobody messes with our grandfather!
+m19_g6 | iris | Половина настройки. Я слышу помехи. Они красивые. | Halfway tuned. I can hear the static. It is beautiful.
+m19_g7 | iris | Внимание. Нас опережают. | Attention. Someone is ahead of us.
+m19_g8 | salim | Ещё чуть-чуть! Ничего не трогайте! Особенно красное! | Just a little more! Don't touch anything! Especially the red thing!
+m19_z1 | iris | Антенна настроена. Аппарат не отвечает. Ему не хватает энергии. И тишины. | The antenna is tuned. The probe does not answer. It lacks power. And silence.
+m19_z2 | salim | Тишины? На этой планете? | Silence? On this planet?
+
+m20_a1 | salim | Мы отвезли его туда, где сходятся каньоны. Тут меньше всего ветра. И больше всего танков. | We took him to where the canyons meet. It has the least wind. And the most tanks.
+m20_a2 | gromov | Я подал рапорт. Теперь я не майор Альянса, а частное лицо с танками. | I've handed in my resignation. I'm no longer an Alliance major. I'm a private citizen with tanks.
+m20_a3 | salim | Ему нужны три реактора рядом и две минуты зарядки. А потом... | He needs three reactors close by, and two minutes of charging. And then...
+m20_a4 | salim | А потом двадцать секунд, когда никто не стреляет. Двадцать! Я понимаю, что прошу невозможного. | And then twenty seconds when nobody shoots. Twenty! I know I'm asking for the impossible.
+m20_g1 | gromov | Три реактора в отмеченный круг. И оборону вокруг. Сюда идут все. | Three reactors in the marked circle. And defences around them. Everyone's coming here.
+m20_g2 | salim | Первый реактор! У него загорелась лампочка! В семьдесят первом делали надёжно! | The first reactor! A little light came on! They built things properly in seventy-one!
+m20_g3 | vance | Кто первый выключит эту штуку, тому яхта! | A yacht to whoever switches that thing off!
+m20_g4 | salim | Три! Заряжается! Берегите реакторы! | That's three! He's charging! Protect the reactors!
+m20_g5 | salim | Заряд полный! Майор, уведите всех из круга. Всех! Он не заговорит, пока рядом бойцы. | Fully charged! Major, get everyone out of the circle. Everyone! He won't speak while there are fighters around.
+m20_g6 | gromov | Всем, кто меня слышит. Отведите людей. Двадцать секунд. Потом можете продолжать. | To everyone who can hear me. Pull your people back. Twenty seconds. Then you may carry on.
+m20_g7 | nora | Наши отходят. | Our people are pulling back.
+m20_g8 | iris | Подтверждаю. Корпорация... тоже молчит. | Confirmed. The Corporation... is silent too.
+m20_z1 | salim | Восемнадцать... девятнадцать... Он передаёт! Он передаёт дальше! | Eighteen... nineteen... He's transmitting! He's still transmitting! | a young scientist, whispering, holding his breath, then overjoyed but still whispering
+m20_z2 | salim | Двадцать. Двадцать одна. И... кадр. Целый кадр. | Twenty. Twenty-one. And... a picture. A whole picture.
+m20_z3 | nora | Что там? | What is it?
+m20_z4 | salim | Горизонт. Камни. Небо. Всё, что вокруг нас. Он просто хотел показать, как тут красиво. | The horizon. Rocks. Sky. Everything around us. He only wanted to show how beautiful it is here.
+m20_z5 | gromov | Двадцать секунд прошли? | Are the twenty seconds up?
+m20_z6 | iris | Прошло четыре минуты, майор. Никто не заметил. | It has been four minutes, Major. Nobody noticed.

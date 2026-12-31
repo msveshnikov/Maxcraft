@@ -104,7 +104,7 @@ func frame(dt: float) -> void:
 
 ## Called several times a second.
 func refresh() -> void:
-	if not App.coach or b.sim.winner >= 0:
+	if not App.coach or b.sim.winner >= 0 or b.story != null and b.story.n > 1:
 		off()
 		return
 	var p := b.view.me()

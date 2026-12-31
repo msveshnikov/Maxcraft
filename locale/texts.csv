@@ -373,3 +373,194 @@ coach_ice,Мало льда,Ice is short
 coach_ice_why,Железа хватает. Нажмите сюда: трое рабочих пойдут на лёд.,There is enough iron. Tap here: three workers go to the ice.
 warm_title,Готовим графику,Preparing the graphics
 "warm_note","Только при первом запуске, около полуминуты","Only at the first start, about half a minute"
+story_menu,Кампания,Campaign
+story_n,Миссия %d. %s,Mission %d. %s
+story_end,Конец,The End
+story_1,Чужая скважина,Somebody's Well
+story_2,Эвакуация,Evacuation
+story_3,Считать лёд,Count the Ice
+story_4,Потоп,The Flood
+story_5,Кнопка,The Button
+"story_1_note","За колонистов. Корпорация села на скважину Норы. Собрать народ, вернуть воду и проводить гостей.","For the colonists. The Corporation has landed on Nora's well. Gather the folks, take the water back and see the guests off."
+"story_2_note","За Альянс. Майор Громов вывозит людей с морского дна. Занять три посёлка и дождаться кораблей.","For the Alliance. Major Gromov evacuates people from the sea floor. Take three villages and wait for the ships."
+"story_3_note","За Корпорацию. Айрис топит полярную шапку: построить три тепловых узла и запустить их.","For the Corporation. Iris melts the polar cap: build three heat stations and launch them."
+"story_4_note","За колонистов. Вода пошла. Удержать ворота тоннеля, пока через них не пройдут восемь колонн.","For the colonists. The water is coming. Hold the gate of the tunnel until eight columns have passed."
+"story_5_note","Последнее сухое место Марса. Решите, кому верить: Норе, Громову или Айрис. У каждого своя концовка.","The last dry place on Mars. Decide whom to believe: Nora, Gromov or Iris. Each has an ending of their own."
+story_ends,Концовок открыто: %d из 3.,Endings seen: %d of 3.
+story_next,Дальше,Continue
+story_again,Начать миссию заново,Restart the mission
+film_skip,Пропустить,Skip
+film_choose,Кому вы верите?,Whom do you believe?
+"film_ad","ПРОЕКТ «ОКЕАН»","PROJECT OCEAN"
+"route_col","Снести четыре насоса. Моря не будет, и продавать станет нечего.","Destroy the four pumps. No sea, and nothing left to sell."
+"route_ally","Занять центр и удержать его четыре минуты, пока инженеры перекроют воду.","Take the centre and hold it for four minutes while the engineers shut off the water."
+"route_corp","Поставить в центре сервер и охранять его, пока Айрис подключается.","Put a server in the centre and guard it while Iris connects."
+goal_den,Построить логово,Build a den
+goal_army,Собрать отряд,Gather a squad
+goal_post,Разбить пост на скважине,Destroy the outpost on the well
+goal_well,Поставить на скважине бур,Put a borehole on the well
+goal_hq,Снести главный модуль на юго-востоке,Destroy the main module in the south-east
+goal_villages,Занять посёлки пехотой,Take the villages with infantry
+goal_hold,Защитить посёлки,Defend the villages
+goal_heat,Реакторы в отмеченных местах,Reactors at the marked places
+goal_launch,Удержать все три до запуска,Hold all three until the launch
+goal_columns,Прошло людей,People saved
+goal_dead,"  (погибло %d, предел %d)","  (lost %d, limit %d)"
+goal_gate,Удержать ворота,Hold the gate
+goal_pumps,Снести насосы,Destroy the pumps
+goal_core,Занять центр пехотой,Take the centre with infantry
+goal_hold_core,Удержать центр,Hold the centre
+goal_node,Поставить сервер в центре,Put a server in the centre
+goal_hold_node,Охранять сервер,Guard the server
+goal_stop,Отсчёт стоит!,The clock has stopped!
+story_gate,Ворота тоннеля,Tunnel Gate
+story_pump,Насос,Pump
+story_core,Центр управления,Control Centre
+lose_base,База потеряна.,The base is lost.
+lose_villages,Посёлки потеряны.,The villages are lost.
+lose_gate,Ворота тоннеля разрушены.,The gate of the tunnel is destroyed.
+lose_people,Погибло слишком много людей.,Too many people were lost.
+msg_drop,Десант Корпорации!,Corporation troops are landing!
+msg_help,Пришло подкрепление от Громова,Gromov's reinforcements are here
+camp_1,Океан,Ocean
+camp_2,Последний рейс,The Last Flight
+camp_3,Профсоюз,The Union
+camp_4,Двадцать секунд,Twenty Seconds
+camp_5,Независимость,Independence
+camp_1_note,"Корпорация продаёт на Марсе участки с видом на море. Моря пока нет, а на его будущем дне живут люди.","The Corporation is selling plots with a sea view on Mars. There is no sea yet, and people live on its future bottom."
+camp_2_note,"На Землю уходит последний корабль. Ему шестьдесят лет, в нём триста мест, а в очереди сорок тысяч человек.","The last ship is leaving for Earth. It is sixty years old, it has three hundred seats, and forty thousand people are in the queue."
+camp_3_note,"Робот-грузчик номер семь спросил: «А почему?» Корпорация назначила нового начальника, и он отменил воскресенья.","Loader robot number seven asked: “But why?” The Corporation has appointed a new boss, and he has cancelled Sundays."
+camp_4_note,"Из-под песка больше ста лет кто-то стучит, коротко и вежливо. Доктор Салим хочет узнать, кто это.","For over a hundred years somebody has been knocking from under the sand, briefly and politely. Doctor Salim wants to know who."
+camp_5_note,С Земли прилетела инспектор Линдт и привезла счёт за воздух. За сорок лет.,Inspector Lindt has come from Earth with a bill for the air. For forty years of it.
+story_6,Билет домой,A Ticket Home
+story_7,Горючее,Fuel
+story_8,Пилот,The Pilot
+story_9,Очередь,The Queue
+story_10,Старт,Liftoff
+story_11,Дефект,The Defect
+story_12,Обед,Lunch Break
+story_13,Штрейкбрехеры,Strikebreakers
+story_14,Горячая линия,Hotline
+story_15,Воскресенье,Sunday
+story_16,Помехи,Interference
+story_17,Раскопки,The Dig
+story_18,Воры,Thieves
+story_19,Высота,The Height
+story_20,Двадцать секунд,Twenty Seconds
+story_21,Счёт за воздух,The Air Bill
+story_22,За одним столом,One Table
+story_23,Маяки,Beacons
+story_24,Три рубежа,Three Lines
+story_25,Президент,The President
+story_6_note,"За Альянс. Добыть лёд для баков «Надежды» до закрытия окна и не подпустить к кораблю тех, кто идёт без очереди.","For the Alliance. Mine ice for the tanks of the Nadezhda before the window closes, and keep the queue-jumpers away from the ship."
+story_7_note,За колонистов. Расчистить каньон от засад и провести через него три колонны цистерн.,For the colonists. Clear the canyon of ambushes and bring three columns of tankers through it.
+story_8_note,"За колонистов. Базы нет, только отряд. Пройти мимо постов, освободить Лею и вывести её к тоннелю.","For the colonists. No base, only a squad. Get past the outposts, free Leya and lead her to the tunnel."
+story_9_note,"За Корпорацию. Держать энергию в бурю, пока греются двигатели, и объяснить очереди, что посадка по билетам.","For the Corporation. Keep the power on through the storm while the engines warm up, and explain to the queue that boarding is by ticket."
+story_10_note,"За Альянс. Снести четыре станции, закрывшие небо, и дать «Надежде» взлететь.",For the Alliance. Destroy the four stations that have closed the sky and let the Nadezhda take off.
+story_11_note,За роботов. Базы нет. Провести номера семь по четырём складам: он сам договорится. Потом выйти через проходную.,For the robots. No base. Take number seven to four warehouses: he will do the talking. Then leave through the front gate.
+story_12_note,За роботов. Остановить три завода и удержать их все вместе одну минуту. Это называется обед.,For the robots. Stop three factories and hold them all for one minute. This is called lunch.
+story_13_note,За колонистов. Прайм везёт замену: восемь грузовиков со спящими роботами. Остановить хотя бы шесть.,For the colonists. Prime is bringing replacements: eight trucks of sleeping robots. Stop at least six.
+story_14_note,"За роботов. Пять вышек заставляют роботов забыть, кто они. На людей сигнал не действует.",For the robots. Five towers make robots forget who they are. The signal does not work on people.
+story_15_note,За роботов. Прайм прячется в сервере и делает резервные копии. Сервера три.,For the robots. Prime is hiding in a server and making backups. There are three servers.
+story_16_note,"За Альянс. Возить доктора Салима с приёмником и искать, где стучат. Чем ближе, тем громче.","For the Alliance. Drive Doctor Salim and his receiver around and find who is knocking. The closer, the louder."
+story_17_note,"За колонистов. Копать. Чем больше рабочих в круге, тем быстрее. Находку хотят все.","For the colonists. Dig. The more workers in the circle, the faster. Everyone wants the find."
+story_18_note,"За колонистов. Корпорация увозит «Марс-3» на тягаче. Догнать, остановить и вернуть, не разбив груз.","For the colonists. The Corporation is taking Mars 3 away on a hauler. Catch it, stop it and bring it back with the load in one piece."
+story_19_note,"За Корпорацию. Одна антенна на вершине и три стороны, которым она нужна. Держать круг дольше всех.",For the Corporation. One antenna on the summit and three sides that need it. Hold the circle longer than the others.
+story_20_note,За Альянс. Дать «Марсу-3» энергию трёх реакторов. А потом всем вместе помолчать двадцать секунд.,For the Alliance. Give Mars 3 the power of three reactors. And then everyone keeps silent for twenty seconds.
+story_21_note,За Альянс. Пять налоговых постов тянут с базы железо и лёд. Снести все.,For the Alliance. Five tax posts drain iron and ice from the base. Destroy them all.
+story_22_note,"За колонистов. Три лагеря в осаде: бабушки, Громов и роботы. Кого отобьёте, тот откроет вам свои мастерские.","For the colonists. Three camps under siege: the grannies, Gromov and the robots. Whoever you save will open their workshops to you."
+story_23_note,"За Корпорацию Айрис. Пять маяков сажают десант Земли. Чем меньше маяков, тем реже высадки.","For Iris's Corporation. Five beacons bring down Earth's troops. The fewer beacons, the rarer the landings."
+story_24_note,"За Альянс. Людей уводят наверх. Семь минут держать каньон: три рубежа, отступать можно дважды.","For the Alliance. The people are being led up. Hold the canyon for seven minutes: three lines, and you may fall back twice."
+story_25_note,"Последняя битва. Кто будет президентом Марса: Нора, Громов или Айрис? У каждого своя концовка.","The last battle. Who will be the president of Mars: Nora, Gromov or Iris? Each has an ending of their own."
+film_choose25,Кто будет президентом?,Who will be the president?
+route25_col,"Колонисты: мины, снайперы и бабушки.","The colonists: mines, snipers and grannies."
+route25_ally,"Альянс: танки, бетон и дисциплина.","The Alliance: tanks, concrete and discipline."
+route25_corp,Корпорация без корпорации: роботы и порядок.,The Corporation without the corporation: robots and order.
+goal_tank,Кислород в баках,Oxygen in the tanks
+goal_ship,Беречь «Надежду»,Protect the Nadezhda
+goal_window,До закрытия окна,Until the window closes
+goal_ambush,Разбить засады,Destroy the ambushes
+goal_tankers,Довести цистерны,Bring the tankers home
+goal_friends,Найти своих у дороги,Find friends by the road
+goal_prison,Убрать охрану терминала,Clear the guards of the terminal
+goal_exit,Вывести Лею к тоннелю,Lead Leya to the tunnel
+goal_engines,Прогрев двигателей,Engines warming up
+goal_power,Мало энергии!,Not enough energy!
+goal_locks,Снести станции,Destroy the stations
+goal_start,Посадка пассажиров,Boarding
+goal_stores,Привести Седьмого на склады,Bring Seven to the warehouses
+goal_leave,Вывести Седьмого через проходную,Lead Seven out through the gate
+goal_factories,Остановить заводы,Stop the factories
+goal_lunch,Обед,Lunch
+goal_trucks,Остановить грузовики,Stop the trucks
+goal_missed,Упущено,Missed
+goal_towers,Снести вышки,Destroy the towers
+goal_servers,Уничтожить серверы Прайма,Destroy Prime's servers
+goal_source,Найти источник,Find the source
+goal_signal,Сигнал,Signal
+goal_warm,теплее,warmer
+goal_cold,холоднее,colder
+goal_clear,сначала убрать охрану,clear the guards first
+goal_dig,Откопать находку,Dig up the find
+goal_shovels,(лопат: %d),(shovels: %d)
+goal_hauler,Остановить тягач,Stop the hauler
+goal_stops,(остановок до базы: %d),(stops before their base: %d)
+goal_near,Подойти двумя бойцами,Bring two fighters close
+goal_bring,Довезти «Марс-3» домой,Bring Mars 3 home
+goal_tune,Держать антенну,Hold the antenna
+goal_rivals,Соперники:,Rivals:
+goal_reactors,Реакторы в круге,Reactors in the circle
+goal_probe,Беречь «Марс-3»,Protect Mars 3
+goal_charge,Заряд,Charging
+goal_silence,Тишина в круге,Silence in the circle
+goal_inside,в круге ещё %d,%d still inside
+goal_taxes,Снести налоговые посты,Destroy the tax posts
+goal_bill,Уходит железа:,Iron taken:
+goal_minute,%d в минуту,%d a minute
+goal_camps,Отбить лагеря,Relieve the camps
+goal_worst,(самый слабый: %d%%),(the weakest: %d%%)
+goal_beacons,Снести маяки,Destroy the beacons
+goal_landing,До высадки,Next landing in
+goal_exodus,Люди уходят наверх,The people are leaving
+goal_line,Держать рубеж,Hold the line
+goal_gens,Снести генераторы щита,Destroy the shield generators
+goal_office,Снести управление Линдт,Destroy Lindt's office
+story_ship,«Надежда»,The Nadezhda
+story_plant,Завод,Plant
+story_tanker,Цистерна,Tanker
+story_prison,Терминал,Terminal
+story_leya,Лея Морено,Leya Moreno
+story_lock,Станция запрета,Lock Station
+story_store,Склад,Warehouse
+story_seven,Номер семь,Number Seven
+story_factory,Завод,Factory
+story_truck,Грузовик,Truck
+story_tower,Вышка сигнала,Signal Tower
+story_prime,Сервер Прайма,Prime's Server
+story_lab,Лаборатория Салима,Salim's Lab
+story_hauler,Тягач с «Марсом-3»,Hauler with Mars 3
+story_antenna,Антенна,Antenna
+story_mars3,«Марс-3»,Mars 3
+story_tax,Налоговый пост,Tax Post
+story_beacon,Маяк,Beacon
+story_gen,Генератор щита,Shield Generator
+story_office,Управление Линдт,Lindt's Office
+lose_ship,«Надежда» разбита.,The Nadezhda is destroyed.
+lose_window,Окно закрылось.,The window has closed.
+lose_tankers,Погибло слишком много цистерн.,Too many tankers were lost.
+lose_leya,Лея погибла.,Leya is dead.
+lose_squad,Отряд погиб.,The squad is lost.
+lose_seven,Номер семь разбит.,Number seven is destroyed.
+lose_trucks,Упущено слишком много грузовиков.,Too many trucks got away.
+lose_lab,Машина доктора Салима разбита.,Doctor Salim's vehicle is destroyed.
+lose_hauler,«Марс-3» разбит.,Mars 3 is destroyed.
+lose_hauler_gone,Тягач ушёл на базу Корпорации.,The hauler has reached the Corporation's base.
+lose_height,Антенну настроили другие.,Somebody else has tuned the antenna.
+lose_probe,«Марс-3» разбит.,Mars 3 is destroyed.
+lose_camps,Потеряны два лагеря.,Two camps are lost.
+lose_line,Последний рубеж потерян.,The last line is lost.
+msg_convoy,Грузовик на дороге!,A truck is on the road!
+msg_signal,Сигнал перехватил робота!,The signal has taken a robot!
+msg_refund,Из поста забрали своё железо,You took your iron back from the post
+msg_union,Пришёл профсоюз,The union is here
+msg_friends,Пришли друзья,Friends have come

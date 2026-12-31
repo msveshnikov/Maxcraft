@@ -1,0 +1,97 @@
+# Independence
+m21_a1 | lindt | Инспектор Линдт, налоговая служба Земли. Марс задолжал за воздух. За сто лет. С процентами. | Inspector Lindt, Earth Revenue Service. Mars owes us for air. One hundred years of it. With interest.
+m21_a2 | stepan | За какой воздух? Мы его сами делаем! | What air? We make it ourselves!
+m21_a3 | lindt | Без лицензии. Это отдельная статья. | Without a licence. That is a separate charge.
+m21_a4 | gromov | Она поставила пять постов. Дышишь — плати. Строишь — плати. Споришь — двойной тариф. | She's set up five posts. Breathe, and you pay. Build, and you pay. Argue, and you pay double.
+m21_a5 | gromov | Я тридцать лет писал ей рапорты. Один раз она даже ответила. Счётом. | I sent her reports for thirty years. Once, she even replied. With a bill.
+m21_g1 | gromov | Каждый пост тянет с нас железо и лёд. Пока стоят все пять, не разбогатеешь. Сносим по одному. | Every post drains iron and ice from us. With all five standing, nobody gets rich. We take them down one at a time.
+m21_g2 | lindt | Порча налогового имущества. Вношу в счёт. | Damage to tax property. I am adding it to the bill.
+m21_g3 | gromov | В посте нашлось наше железо. Аккуратно сложенное, с квитанцией. | We found our own iron inside the post. Neatly stacked, with a receipt.
+m21_g4 | vance | Инспектор, у меня идея! Налог на закат! Прибыль пополам! | Inspector, I have an idea! A sunset tax! We split the profit!
+m21_g5 | lindt | Господин Вэнс, за вами долг за сорок лет. Присядьте. | Mister Vance, you are forty years in arrears. Take a seat.
+m21_g6 | nora | Майор, у нас тут тоже пост стоял. Стоял. | Major, we had a post here too. Had.
+m21_g7 | gromov | Последний остался. Дышите глубже, ребята. | Last one. Breathe deep, everyone.
+m21_z1 | lindt | Отказ платить зафиксирован. Перехожу к взысканию. Имущество: одна планета. | Refusal to pay is recorded. Proceeding to collection. Property: one planet.
+m21_z2 | gromov | Нора. Айрис. Надо поговорить. Всем вместе. | Nora. Iris. We need to talk. All of us.
+
+m22_a1 | nora | Она прислала целый флот. Три лагеря в осаде: наш, Громова и роботов. | She's sent a whole fleet. Three camps are under siege: ours, Gromov's and the robots'.
+m22_a2 | lindt | Должники изолированы друг от друга. Так они сговорчивее. | The debtors have been isolated from each other. It makes them more agreeable.
+m22_a3 | seven | Здравствуйте, это лагерь роботов. У нас всё хорошо. Нас бомбят. | Hello, this is the robots' camp. We are fine. We are being bombed.
+m22_a4 | nora | Столько лет стреляли друг в друга. А сегодня едем спасать. | All those years we've been shooting at each other. Today we're off to the rescue.
+m22_a5 | stepan | А завтра? | And tomorrow?
+m22_a6 | nora | Завтра посмотрим. | We'll see about tomorrow.
+m22_g1 | nora | Три лагеря отмечены. Кого отобьём, тот откроет нам свои мастерские. Потерять можно только один. | Three camps are marked. Whoever we save will open their workshops to us. We can only afford to lose one.
+m22_g2 | gromov | Спасибо, Нора. Казарма твоя. Устав читать не заставлю. | Thanks, Nora. The barracks are yours. I won't make you read the regulations.
+m22_g3 | seven | Вы приехали! Мы испекли вам хлеб! Осторожно, он твёрдый! | You came! We baked you some bread! Careful, it's hard!
+m22_g4 | stepan | Бабушки целы! Требуют патронов и варенья! | The grandmothers are safe! They're demanding ammunition and jam!
+m22_g5 | lindt | Групповая неуплата. Это уже преступное сообщество. | Collective non-payment. That is organised crime.
+m22_g6 | nora | Лагерь потерян... Остальных не отдадим. | We've lost the camp... We're not losing the others.
+m22_z1 | gromov | Значит, так. Стол один, стульев три. Предлагаю сесть. | Right. One table, three chairs. I suggest we sit down.
+m22_z2 | iris | Мне стул не нужен. Но я ценю жест. | I do not need a chair. But I appreciate the gesture.
+m22_z3 | nora | Первый вопрос: как назовём страну? | First question: what do we call the country?
+m22_z4 | stepan | Марс. Давно же назвали. | Mars. It's had a name for ages.
+
+m23_a1 | iris | Земной флот не видит, куда садиться. Он идёт по маякам. Пять маяков на полюсе. | Earth's fleet cannot see where to land. It follows beacons. There are five of them at the pole.
+m23_a2 | lindt | Каждый маяк принимает десант по расписанию. Расписание утверждено. | Each beacon receives troops according to schedule. The schedule has been approved.
+m23_a3 | seven | Айрис, мы с тобой! Все, у кого сегодня не выходной! | Iris, we're with you! Everyone who hasn't got the day off!
+m23_a4 | iris | Сегодня вторник, номер семь. | Today is Tuesday, Number Seven.
+m23_a5 | seven | Значит, все! | Then that's everyone!
+m23_g1 | iris | Пока маяк стоит, рядом с ним садится десант и идёт к нам. Снесите маяк, и высадка прекратится. | While a beacon stands, troops land beside it and march on us. Destroy the beacon, and the landings stop.
+m23_g2 | iris | Маяк погас. Два транспорта пролетели мимо планеты. Вежливо помахали. | Beacon out. Two transports have missed the planet. They waved politely.
+m23_g3 | lindt | Где третий десант? Почему он докладывает, что видит Юпитер? | Where is the third landing party? Why does it report seeing Jupiter?
+m23_g4 | prime | Говорит кофемашина номер один. Я перехватил их расписание. Капучино за мой счёт. | This is coffee machine number one. I have intercepted their schedule. The cappuccino is on me.
+m23_g5 | iris | Спасибо, Прайм. | Thank you, Prime.
+m23_g6 | prime | Это... приятно. | This is... pleasant.
+m23_g7 | iris | Остался один маяк. Самый охраняемый. | One beacon left. The best guarded.
+m23_z1 | iris | Маяки погашены. Новых кораблей не будет. | The beacons are out. No more ships are coming.
+m23_z2 | gromov | А те, что уже сели? | And the ones that have already landed?
+m23_z3 | iris | Их много, майор. И они идут к каньонам. | There are many of them, Major. And they are marching on the canyons.
+
+m24_a1 | gromov | Сорок тысяч человек уходят на Олимп. Им нужно семь минут. | Forty thousand people are heading for Olympus. They need seven minutes.
+m24_a2 | gromov | Рубежа у нас три. Первый потеряем. Второй, скорее всего, тоже. Это не трусость, это арифметика. | We have three lines. We'll lose the first. Probably the second too. That isn't cowardice, it's arithmetic.
+m24_a3 | nora | А третий? | And the third?
+m24_a4 | gromov | А третий не потеряем. Там чайник. | We won't lose the third. That's where the kettle is.
+m24_a5 | lindt | Должники отступают. Начислить пени. За превышение скорости. | The debtors are retreating. Fine them. For speeding.
+m24_g1 | gromov | Первый рубеж. Укрепляйтесь. Станет совсем жарко — отходите ко второму. Бетон не жалеть, людей беречь. | First line. Dig in. If it gets too hot, fall back to the second. Spare the men, not the concrete.
+m24_g2 | gromov | Рубеж потерян. Отходим ко второму! Без паники! | The line is lost. Fall back to the second! No panic!
+m24_g3 | leya | Майор, это Лея! «Надежда» возит детей! Скрипит, но возит! | Major, it's Leya! The Nadezhda is flying the children out! She creaks, but she flies!
+m24_g4 | gromov | Последний рубеж. За нами чайник. Дальше не отходим. | The last line. Behind us is the kettle. We go no further.
+m24_g5 | seven | Майор, профсоюз спрашивает, можно ли постоять рядом с вами. | Major, the Union asks if we may stand next to you.
+m24_g6 | gromov | Становитесь. | Fall in.
+m24_g7 | lindt | Почему они не сдаются? Сопротивление в бюджет не заложено. | Why won't they surrender? Resistance was not in the budget.
+m24_g8 | nora | Последняя колонна на подъёме! Ещё минута, майор! | The last column is on the slope! One more minute, Major!
+m24_z1 | gromov | Все ушли? | Is everyone through?
+m24_z2 | nora | Все. Даже куры. | Everyone. Even the chickens.
+m24_z3 | gromov | Чайник цел? | Is the kettle safe?
+m24_z4 | nora | Цел, майор. Кипит. | Safe, Major. It's boiling.
+
+m25_a1 | iris | Инспектор Линдт заняла Олимп. У неё крепость, щит и печать. | Inspector Lindt has taken Olympus. She has a fortress, a shield and a rubber stamp.
+m25_a2 | lindt | По закону Земли у планеты без президента нет прав. Только долги. | Under Earth law, a planet without a president has no rights. Only debts.
+m25_a3 | nora | Значит, нужен президент. До вечера. | Then we need a president. By tonight.
+m25_a4 | gromov | Я не умею улыбаться на портретах. | I don't know how to smile for portraits.
+m25_a5 | iris | Выбирать вам. Кто поведёт нас, тот и подпишет. | The choice is yours. Whoever leads us will sign.
+m25_c1 | nora | Щит держат три генератора. Сносим их, потом главный корпус. И учтите: я на это место не просилась. | Three generators hold up the shield. We tear them down, then the main building. And for the record: I never asked for this job.
+m25_b1 | gromov | Три генератора. Потом главный корпус. Артиллерию вперёд. Выборы по уставу. | Three generators. Then the main building. Artillery forward. Elections by the book.
+m25_i1 | iris | Три генератора, затем главный корпус. Я участвую в выборах впервые. Мой рейтинг растёт с каждым взрывом. | Three generators, then the main building. This is my first election. My rating goes up with every explosion.
+m25_v1 | lindt | Щит держится на двух генераторах. Это допустимо. | The shield is holding on two generators. That is acceptable.
+m25_v2 | vance | Друзья! Я всегда верил в Марс! Где тут записывают в патриоты? | Friends! I have always believed in Mars! Where does one sign up as a patriot?
+m25_v3 | seven | Профсоюз пришёл. И бабушки. И доктор с антенной. Мы все с вами. | The Union is here. And the grandmothers. And the doctor with his antenna. We are all with you.
+m25_v4 | salim | Щит упал! Стреляйте! То есть голосуйте! | The shield is down! Fire! I mean, vote!
+m25_x1 | nora | Указ номер один. Воскресенье — выходной. Для всех, у кого есть руки, колёса или гусеницы. | Decree number one. Sunday is a day off. For everyone with hands, wheels or tracks.
+m25_x2 | stepan | А указ номер два? | And decree number two?
+m25_x3 | nora | Вернуть Степану шапку. | Get Stepan his hat back.
+m25_x4 | stepan | Вот теперь у нас государство. | Now that's what I call a country.
+m25_y1 | gromov | Принимаю пост президента. На один год. Потом выборы. Явка обязательна. | I accept the presidency. For one year. Then elections. Attendance is compulsory.
+m25_y2 | nora | А если вас снова выберут? | And if they elect you again?
+m25_y3 | gromov | Подам рапорт. | I'll file a complaint.
+m25_y4 | nora | Майор, вы улыбаетесь. | Major, you're smiling.
+m25_y5 | gromov | Это для портрета. | It's for the portrait.
+m25_w1 | iris | Голоса подсчитаны. За меня сорок тысяч триста одиннадцать. Против один. | The votes are counted. Forty thousand, three hundred and eleven in favour. One against.
+m25_w2 | nora | И кто против? | And who's against?
+m25_w3 | iris | Я. Решать должны вы сами. Поэтому моя программа простая: научить вас спорить без стрельбы. | I am. You should decide for yourselves. So my programme is simple: to teach you to argue without shooting.
+m25_w4 | stepan | Долгая программа. | That's a long programme.
+m25_w5 | iris | У меня есть время. | I have time.
+m25_z1 | lindt | Здесь... можно просто дышать? И никто не выставит счёт? | Here... one can simply breathe? And nobody sends a bill? | a strict elderly woman, taken aback, suddenly quiet and human
+m25_z2 | nora | Можно. Снимайте перчатки, инспектор. Чай будете? | You can. Take off your gloves, Inspector. Tea?
+m25_z3 | lindt | Долг погашен. | Debt settled. | a strict elderly woman, dry, with the first hint of a smile
+m25_z4 | leya | Земля, это Марс. У нас всё хорошо. Прилетайте в гости. Билеты теперь в обе стороны. | Earth, this is Mars. We're doing fine. Come and visit. Tickets now go both ways.

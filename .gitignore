@@ -9,3 +9,5 @@ autotest.log
 renders/logs/
 renders/s[0-9]*.jpg
 server/node_modules/
+# raw takes of the campaign voices, 212 MB; the game has them in assets/audio/story
+voice/story/*/

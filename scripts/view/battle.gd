@@ -3,6 +3,7 @@ class_name Battle extends Node3D
 
 signal finished
 signal quit
+signal passed                          # a mission of the campaign has been won
 
 const HOLD := 0.25                   # seconds of a still finger before the box
 const SLOP := 18.0                   # how far a tap may slide, units of the interface
@@ -25,6 +26,7 @@ var paused := false
 var net := false                      # the match goes over the network, see Net
 var watch := false                    # nobody plays: three bots
 var out := false                      # lost, but the others go on
+var story: Mission                    # a mission of the campaign goes over the match
 var _starved := true
 var aim := "":                        # what the next tap places: "lay" a mine, "orbital" troops
 	set(v):
@@ -61,7 +63,7 @@ var _tap_at := -9.0
 var _tap_pos := Vector2.ZERO
 var _tap_id := 0
 var _vel := Vector2.ZERO
-var _mouse := Vector2.ZERO
+var _mouse := -Vector2.ONE                          # nowhere until it moves, or the camera would run to the corner
 var _mdown := false
 var _mid := false
 
@@ -107,7 +109,10 @@ func start_net(cfg: Dictionary, snap: Dictionary) -> void:
 func resume(d: Dictionary) -> void:
 	me = d.me
 	groups = d.get("groups", {})
-	_open(Sim.new().restore(d.sim))
+	if d.has("story"): story = Mission.wake(self, d.story)
+	var s := Sim.new().restore(d.sim)
+	if story != null: story.hold(s)
+	_open(s)
 	look = d.look
 	_camera(0.0)
 
@@ -143,6 +148,7 @@ func _open(s: Sim) -> void:
 	Sfx.ambient(true)
 	_music("calm")
 	Sfx.warm(view.me().faction)
+	if story != null: story.join()
 
 func _light() -> void:
 	var sun := DirectionalLight3D.new()
@@ -166,7 +172,9 @@ func _light() -> void:
 	add_child(we)
 
 func snapshot() -> Dictionary:
-	return {"v": 3, "me": me, "look": look, "groups": groups.duplicate(true), "sim": sim.snapshot()}
+	var d := {"v": 3, "me": me, "look": look, "groups": groups.duplicate(true), "sim": sim.snapshot()}
+	if story != null: d.story = story.save()
+	return d
 
 func autosave() -> void:
 	if sim.winner < 0 and not net and not watch and not out and not App.args.has("clean"):
@@ -278,6 +286,7 @@ func _after_tick() -> void:
 		_seen_low = low
 		if low:
 			hud.say("msg_low_energy", true)
+	if story != null: story.tick()
 
 func _near(p: Vector2) -> float:
 	return clampf(1.25 - p.distance_to(look) / (dist * 1.1), 0.0, 1.0)
@@ -545,6 +554,7 @@ func select_maker() -> void:
 
 ## Where the enemy may be: the nearest building seen before, else the starts nobody has looked at.
 func enemy_guess() -> Array[Vector2]:
+	if story != null and not story.target().is_empty(): return story.target()
 	var out: Array[Vector2] = []
 	var home := Vector2(view.me().start[0], view.me().start[1])
 	for m: Dictionary in view.memory().values():

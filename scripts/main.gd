@@ -10,6 +10,9 @@ func _ready() -> void:
 	if App.args.has("trailer"):
 		add_child(load("res://tests/trailer.gd").new())
 		return
+	if App.args.has("storytest"):
+		add_child(load("res://tests/story.gd").new())
+		return
 	if App.args.has("autotest"):
 		add_child(load("res://tests/autotest.gd").new())
 		return
@@ -46,9 +49,68 @@ func menu() -> Menu:
 			menu()
 			return
 		_again = func() -> void: battle(App.last.faction, App.last.level)
+		if d.has("story"): _again = func() -> void: mission(d.story.n, d.story.route)
 		_wire(Battle.new()).resume(d))
+	m.story.connect(func(n: int) -> void: story(n))
 	_swap(m)
 	return m
+
+# ---------------------------------------------------------------- the campaign
+
+## A mission from its beginning: the scene, then the match. The last one asks whom to believe.
+func story(n: int) -> void:
+	Story.load_all()
+	App.last.camp = Story.camp(n)
+	App.save_settings()
+	var f := await _film("%da" % n, tr("story_n") % [Story.place(n), tr("story_%d" % n)])
+	f.done.connect(func() -> void: mission(n, "col"))
+	f.chosen.connect(func(r: String) -> void: mission(n, r))
+
+func mission(n: int, route: String) -> void:
+	await _curtain(tr("story_n") % [Story.place(n), tr("story_%d" % n)])
+	_again = func() -> void: mission(n, route)
+	Mission.begin(_wire(Battle.new()), n, route)
+	_raise()
+
+func _won(n: int, route: String) -> void:
+	var last := Story.place(n) == 5
+	var f := await _film(str(n) + route if Story.CHOICE.has(n) else "%dz" % n, tr("story_end") if last else "")
+	f.done.connect(func() -> void: menu().campaign(n if last else n + 1))
+
+func _film(key: String, title: String) -> Film:
+	await _curtain(title)
+	Sfx.ambient(true)
+	var f := Film.make(key)
+	_swap(f)
+	f.play(key)
+	_raise()
+	return f
+
+var _cloth: CanvasLayer
+## Black with the name of the mission while the map is being built.
+func _curtain(title: String) -> void:
+	if _cloth != null: _cloth.queue_free()
+	_cloth = CanvasLayer.new()
+	_cloth.layer = 90
+	add_child(_cloth)
+	var c := ColorRect.new()
+	c.color = Color(0.03, 0.012, 0.008)
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_cloth.add_child(c)
+	var l := Style.label(title, 44, Style.ORANGE, Style.head())
+	l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	c.add_child(l)
+	for i in 2: await get_tree().process_frame
+
+func _raise() -> void:
+	var c := _cloth
+	_cloth = null
+	var w := create_tween()
+	w.tween_interval(0.15)
+	w.tween_property(c.get_child(0), "modulate:a", 0.0, 0.5)
+	w.tween_callback(c.queue_free)
 
 func battle(faction: String, level: String, seed_ := 0, foes := {}) -> Battle:
 	_again = func() -> void: battle(faction, level, 0, foes)
@@ -65,6 +127,7 @@ func _net_match(cfg: Dictionary, snap: Dictionary) -> void:
 func _wire(b: Battle) -> Battle:
 	_swap(b)
 	b.finished.connect(func() -> void: _again.call())
+	b.passed.connect(func() -> void: _won(b.story.n, b.story.route))
 	b.quit.connect(func() -> void:
 		b.autosave()
 		if b.net: Net.leave()
@@ -80,5 +143,7 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST and _now is Menu and (_now as Menu)._now != "first":
 		Net.leave()
 		(_now as Menu).first()
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST and _now is Film:
+		menu()
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		get_tree().quit()

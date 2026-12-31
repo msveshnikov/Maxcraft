@@ -1,0 +1,98 @@
+# The Last Flight.  id | who | Russian | English | how to say (optional)
+m6_a1 | vance | Внимание, Марс! Последний рейс на Землю! Билеты дорогие, зато в один конец! | Attention, Mars! The last flight to Earth! Tickets are expensive, but at least they're one-way!
+m6_a2 | leya | Меня зовут Лея Морено. Я последний пилот на Марсе. Остальные уже улетели. Они же пилоты. | My name is Leya Moreno. I'm the last pilot on Mars. The rest have already flown away. They were pilots, after all.
+m6_a3 | leya | А это «Надежда». Ей шестьдесят лет, она течёт, скрипит и пахнет борщом. Другого корабля нет. | And this is the Nadezhda. It means Hope. She's sixty years old, she leaks, she creaks, and she smells of soup. There is no other ship.
+m6_a4 | gromov | Земля закрывает программу. Окно для старта одно. Мест триста. Желающих сорок тысяч. | Earth is shutting down the programme. There is one launch window. Three hundred seats. Forty thousand people who want them.
+m6_a5 | leya | Майор, а баки пустые. | Major, the tanks are empty.
+m6_a6 | gromov | Значит, будем добывать лёд. Быстро. И вежливо: у нас тут очередь. | Then we mine ice. Fast. And politely: we've got a queue here.
+m6_g1 | leya | Лёд — это кислород. И двигателям, и пассажирам. Всё, что сверх запаса, насос сам забирает в баки. Копайте! | Ice is oxygen. For the engines and for the passengers. Whatever is above your reserve, the pump takes straight to the tanks. Get digging!
+m6_g2 | stepan | Кто последний? Я последний? А кто передо мной? | Who's last in line? Am I last? Then who's in front of me?
+m6_g3 | gromov | Часть очереди решила пройти без очереди. С винтовками. Прикрыть корабль! | Part of the queue has decided to jump the queue. With rifles. Cover the ship!
+m6_g4 | leya | Треть бака! Она перестала скрипеть. Это хороший знак или плохой? | A third of a tank! She's stopped creaking. Is that a good sign or a bad one?
+m6_g5 | vance | Друзья! Билеты подорожали! Зато в продаже появились места в багажном отсеке! | Friends! Ticket prices have gone up! But we now have seats in the luggage hold!
+m6_g6 | gromov | Лея, он продал триста мест. Девять раз. | Leya, he has sold three hundred seats. Nine times over.
+m6_g7 | leya | Две трети. Майор, а вы сами летите? | Two thirds. Major, are you flying too?
+m6_g8 | gromov | Не отвлекайся. | Stay on task.
+m6_g9 | gromov | Большая группа с юга. Эти уже с чемоданами. | Big group from the south. These ones have brought their suitcases.
+m6_z1 | leya | Кислород есть! Осталось горючее. Его варят на заводе, на другом конце каньона. | We've got the oxygen! Now for the fuel. They brew it at the plant, at the other end of the canyon.
+m6_z2 | leya | Там цистерны, там каньон, и там Вэнс. Нам нужен кто-то, кто знает каньоны. | There are tankers, there's a canyon, and there's Vance. We need someone who knows canyons.
+m6_z3 | nora | Я услышала слово «каньон». Сколько платите? | I heard the word canyon. What are you paying?
+m6_z4 | leya | Нисколько. | Nothing.
+m6_z5 | nora | Как обычно. Выезжаем. | The usual, then. Let's go.
+
+m7_a1 | nora | Двенадцать цистерн. Едут сами, медленно и громко. В каньоне это называется «кушать подано». | Twelve tankers. They drive themselves, slowly and loudly. In a canyon, that's called dinner is served.
+m7_a2 | vance | Стойте! Горючее уже продано! Моим лучшим клиентам! Два раза! | Stop! That fuel has already been sold! To my best customers! Twice!
+m7_a3 | leya | Нора, мне нужно восемь цистерн. С семью мы долетим только до середины. | Nora, I need eight tankers. With seven, we only make it halfway.
+m7_a4 | stepan | До середины тоже неплохо. Вид, наверное, хороший. | Halfway's not bad. I bet there's a nice view.
+m7_a5 | nora | Его роботы засели вдоль всей дороги. Вычистим их раньше, чем пойдут цистерны. | His robots are dug in all along the road. We clean them out before the tankers roll.
+m7_g1 | nora | До первой колонны четыре минуты. Засады отмечены. Начинаем с ближней. | Four minutes to the first convoy. The ambushes are marked. We start with the closest.
+m7_g2 | nora | Одной засадой меньше. Дальше. | One ambush down. Keep moving.
+m7_g3 | leya | Первая колонна пошла! Четыре цистерны! Они не умеют останавливаться, я проверяла! | First convoy's rolling! Four tankers! They don't know how to stop, I've checked!
+m7_g4 | stepan | Одна доехала! Гудит, как молодая! | One made it! Humming like a youngster!
+m7_g5 | vance | Роботы! Цистерны не взрывать! Они же... Ну вот. Опять. | Robots! Do not blow up the tankers! They're... Oh well. There goes another.
+m7_g6 | leya | Вторая колонна! Нора, а почему ты нам помогаешь? Тебе нужен билет? | Second convoy! Nora, why are you helping us? Do you want a ticket?
+m7_g7 | nora | Степану нужен. У него внучка на Земле. Он про неё молчит только по вторникам. | Stepan does. He's got a granddaughter on Earth. Tuesdays are the only day he doesn't talk about her.
+m7_g8 | leya | Последняя колонна! После неё только мы и звёзды. И триста пассажиров. | Last convoy! After this it's just us and the stars. And three hundred passengers.
+m7_z1 | leya | Хватит! Баки полные! «Надежда» летит! | That's enough! The tanks are full! The Nadezhda flies!
+m7_z2 | nora | Лея, спать. Завтра рейс. | Get some sleep, Leya. You fly tomorrow.
+m7_z3 | stepan | Нора... Пилота нет. Дверь открыта, чай тёплый, пилота нет. | Nora... The pilot's gone. The door's open, the tea's still warm, and no pilot. | an old miner past seventy, raspy, quiet, worried
+m7_z4 | vance | Дорогие пассажиры! Рейс переносится на частный терминал. Вход только для особых клиентов. | Dear passengers! The flight has been moved to a private terminal. Special customers only.
+
+m8_a1 | vance | Лея, золотце! Сто мест, одни приличные люди, взлетаем сегодня. Корабль мы подгоним! | Leya, sweetheart! A hundred seats, nothing but respectable people, and we leave today. We'll fetch the ship!
+m8_a2 | leya | Я вожу корабль, а не приличных людей. | I fly a ship. Not respectable people.
+m8_a3 | vance | Подумай до утра. Дверь я на всякий случай запру. | Sleep on it. I'll lock the door, just in case.
+m8_a4 | gromov | Частный терминал на юго-востоке. Турели, роботы, охрана. Пойдём армией, и Вэнс увезёт её раньше. | A private terminal in the south-east. Turrets, robots, guards. If we bring an army, Vance will move her first.
+m8_a5 | nora | Армии не надо. Мы тихо. Мои снайперы, твой врач. | No army, then. We go quietly. My snipers, your medic.
+m8_a6 | gromov | Двадцать лет назад меня бы за это разжаловали. | Twenty years ago they would have court-martialled me for that.
+m8_g1 | nora | Базы нет, подкреплений нет. Бережём каждого. Врач лечит тех, кто рядом. | No base, no reinforcements. We look after every single one. The medic heals whoever stays close.
+m8_g2 | nora | Впереди пост. Снайперов они не видят, пока те не подойдут вплотную. Пусть снайперы начинают. | Post ahead. They can't see the snipers until they get really close. Let the snipers go first.
+m8_g3 | stepan | Кто идёт? А, свои. Мы тут с бабушками третьи сутки сидим. Берите нас с собой. | Who goes there? Oh, it's you. Me and the grandmothers have been sitting here three days. Take us along.
+m8_g4 | vance | Лея, золотце, это не стрельба! Это салют в твою честь! | Leya, sweetheart, that's not gunfire! Those are fireworks in your honour!
+m8_g5 | nora | Вот он, терминал. Убираем охрану и открываем дверь. | There's the terminal. Take out the guards and open the door.
+m8_g6 | leya | Нора! Я уже сама открыла! Тут защёлка от холодильника! | Nora! I've already opened it myself! He used a fridge lock!
+m8_g7 | nora | Уходим на запад, к тоннелю. Лею бережём, она у нас одна. | We head west, to the tunnel. Look after Leya, she's the only one we've got.
+m8_g8 | vance | Верните пилота! Она моя! То есть наша! То есть своя собственная, но верните! | Give me back my pilot! She's mine! I mean, ours! I mean, her own person, but give her back!
+m8_z1 | leya | Спасибо. Меня ещё никогда не спасали. Обычно только штрафовали. | Thank you. Nobody's ever rescued me before. Usually they just fine me.
+m8_z2 | nora | Место Степану оставишь? | Will you keep a seat for Stepan?
+m8_z3 | leya | Первый ряд. У окна. | Front row. By the window.
+m8_z4 | stepan | Меня у окна укачивает. | I get sick by the window.
+
+m9_a1 | iris | Меня попросили организовать посадку. Мест триста. Желающих сорок тысяч триста двенадцать. Вежливого решения задача не имеет. | I was asked to organise boarding. Three hundred seats. Forty thousand, three hundred and twelve applicants. The problem has no polite solution.
+m9_a2 | iris | Я провела лотерею. Победители довольны. Остальные сорок тысяч идут сюда. | I held a lottery. The winners are pleased. The other forty thousand are on their way here.
+m9_a3 | leya | Айрис, а ты летишь? | Iris, are you coming with us?
+m9_a4 | iris | Мне нечего складывать в чемодан. У меня нет вещей. И чемодана. | I have nothing to pack in a suitcase. I have no things. And no suitcase.
+m9_a5 | gromov | У меня половина роты ушла в очередь. С техникой. | Half my company has gone to join the queue. With their vehicles.
+m9_a6 | iris | Двигатели греются семь минут. Всё это время мне нужна энергия. И терпение. | The engines take seven minutes to warm up. All that time I will need power. And patience.
+m9_g1 | iris | Отсчёт идёт, пока хватает энергии. В бурю панели почти не дают тока. Рекомендую реакторы. | The clock runs only while there is enough power. In a storm, solar panels give next to nothing. I recommend reactors.
+m9_g2 | iris | Граждане. Посадка по билетам. Повторяю: по билетам, а не по головам. | Citizens. Boarding is by ticket. I repeat: by ticket, not by trampling.
+m9_g3 | stepan | Да мы просто посмотреть! С ломом, да. А что такого? | We only came to look! With a crowbar, yes. So what?
+m9_g4 | iris | Начинается буря. Проверьте энергию. | The storm is starting. Check your power.
+m9_g5 | vance | Айрис, дорогая, у меня билет номер один! Я сам его напечатал! | Iris, dear, I have ticket number one! I printed it myself!
+m9_g6 | iris | Директор, у меня уже триста восемь билетов номер один. | Director, I already have three hundred and eight tickets marked number one.
+m9_g7 | leya | Половина прогрева! Гудит! Слышите, гудит! | Halfway warm! She's humming! Can you hear that? Humming!
+m9_g8 | iris | Последняя минута. Подходит самая большая группа. Они поют. | Final minute. The largest group is approaching. They are singing.
+m9_z1 | iris | Двигатели прогреты. Потерь среди пассажиров нет. Среди чемоданов есть. | The engines are warm. No losses among the passengers. Some among the suitcases.
+m9_z2 | gromov | С Земли пришёл приказ. Рейс отменён. Небо закрывают. | Orders from Earth. The flight is cancelled. They're closing the sky.
+m9_z3 | leya | Как это — закрывают небо? | What do you mean, closing the sky?
+
+m10_a1 | gromov | Четыре станции на Олимпе. Собьют всё, что взлетит. Земля больше не ждёт гостей. | Four stations on Olympus. They'll shoot down anything that takes off. Earth is no longer expecting guests.
+m10_a2 | vance | Это для вашей безопасности! И для моих цен! Последний билет стоит... а сколько у вас есть? | It's for your own safety! And for my prices! The last ticket costs... well, how much have you got?
+m10_a3 | gromov | Окно закрывается через четверть часа. Успеем. | The window closes in a quarter of an hour. We'll make it.
+m10_a4 | leya | Майор, пассажиры спрашивают, будет ли в полёте чай. | Major, the passengers want to know if there'll be tea on board.
+m10_a5 | gromov | Чай будет. Чай будет всегда. | There will be tea. There will always be tea.
+m10_g1 | gromov | Станции отмечены. Пока они стоят, они бьют по нам с горы. Красный круг на земле — уводи людей. | The stations are marked. While they stand, they fire on us from the mountain. A red circle on the ground means get your people out.
+m10_g2 | gromov | Одной меньше. | One down.
+m10_g3 | leya | Две! Небо наполовину открыто! | Two! The sky's half open!
+m10_g4 | vance | Остановитесь! Я готов обсуждать скидки! | Stop! I'm willing to discuss discounts!
+m10_g5 | leya | Все четыре! Небо открыто! Начинаю посадку! Минута! | That's all four! The sky's open! Boarding now! One minute!
+m10_g6 | gromov | Сейчас полезут все сразу. Держать корабль! | Now they'll all come at once. Hold the ship!
+m10_g7 | leya | Майор... А у меня в салоне никого нет. | Major... There's nobody in my cabin.
+m10_g8 | gromov | Как никого? | What do you mean, nobody?
+m10_z1 | nora | Я свой билет Степану отдала. | I gave my ticket to Stepan.
+m10_z2 | stepan | А я соседке. А она говорит: куда я полечу, у меня помидоры. | And I gave it to my neighbour. And she says: how can I fly, I've got tomatoes.
+m10_z3 | gromov | У меня утром построение. | I've got a parade in the morning.
+m10_z4 | leya | Триста мест. Ни одного пассажира. И знаете что? Я тоже не лечу. | Three hundred seats. Not one passenger. And you know what? I'm not going either.
+m10_z5 | vance | Эй! А где все? А кто за рулём? | Hey! Where is everybody? Who's driving?
+m10_z6 | leya | Автопилот. Кораблю шестьдесят лет, он дорогу знает. | The autopilot. She's sixty years old. She knows the way.
+m10_z7 | iris | Через четыре дня корабль вернулся. Земля отказала директору в посадке. У него марсианская прописка. | Four days later the ship came back. Earth refused the Director permission to land. He is registered as a resident of Mars.
+m10_z8 | stepan | Зато билет вышел в оба конца. Повезло человеку. | So it was a return ticket after all. Lucky fellow.

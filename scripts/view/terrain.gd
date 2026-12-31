@@ -164,6 +164,7 @@ func _props(map: Dictionary) -> void:
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
 		mi.material_override = t[1]
+		mi.set_meta("prop", true)
 		add_child(mi)
 
 func _fields(sim: Sim) -> void:

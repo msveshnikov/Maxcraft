@@ -65,11 +65,12 @@ func step() -> void:
 	hq = null
 	var clever: bool = lvl.get("tricks", false)
 	var crew: Array = st.get("trip", {}).get("crew", [])
+	var guard: Array = st.get("guard", [])                          # led by the mission of the campaign
 	for e in own:
 		if e.is_unit:
 			if e.worker():
 				workers.append(e)
-			elif not e.inside and not (clever and (e.type == "corp_drone" and not st.home and st.get("hunt", Vector2.ZERO) != Vector2.ZERO or e.type == "ally_lander" and _on("own") or crew.has(e.id))):
+			elif not e.inside and not (clever and (e.type == "corp_drone" and not st.home and st.get("hunt", Vector2.ZERO) != Vector2.ZERO or e.type == "ally_lander" and _on("own") or crew.has(e.id))) and not guard.has(e.id):
 				army.append(e)                                       # landers have their own business, drones when they hunt
 		elif e.type == fac.hq and (hq == null or hq.state != Ent.READY):
 			hq = e

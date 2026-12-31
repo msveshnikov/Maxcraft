@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 PLAY, ITCH = os.path.join(ROOT, "store", "play"), os.path.join(ROOT, "store", "itch")
 ORANGE, TEXT = (255, 160, 70), (250, 238, 220)
-ORDER = ["ally_storm1", "phone_storm1", "col_storm0", "ally_base", "phone_build", "corp_storm1", "corp_base", "choose"]
+ORDER = ["ally_storm1", "phone_storm1", "col_storm0", None, "phone_build", "corp_storm1", None, None]     # None: a picture of the campaigns, it is there already
 
 
 def full(lang, name):
@@ -51,6 +51,8 @@ words = {"en": "Red Dust · real-time strategy on Mars", "ru": "Красная �
 for lang, sub in words.items():
     lettered((1024, 500), (0, 0, 1440, 703), [("MAXCRAFT", 104, 316, ORANGE), (sub, 36, 430, TEXT)], 48).save(os.path.join(PLAY, "feature_%s.png" % lang))
     for i, name in enumerate(ORDER, 1):
+        if name is None:
+            continue
         full(lang, name).save(os.path.join(PLAY, "%s_%d.jpg" % (lang, i)), quality=93)
         if lang == "en":
             full(lang, name).save(os.path.join(ITCH, "shots", "%d_%s.jpg" % (i, name)), quality=90)

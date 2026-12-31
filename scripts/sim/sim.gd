@@ -22,6 +22,7 @@ const DRY := 2.0                                         # a vein never ends, bu
 var res: Array[Dictionary] = []                          # {type, pos, amount, n}
 var heat: Array[Dictionary] = []                         # {pos, b}: b is the borehole on it
 var winner := -1                                          # -1 the match goes on
+var scripted := false                                     # a mission of the campaign: it decides itself who is out and who has won
 var bots: Array[Bot] = []
 var storm_at := 0.0                                        # the next dust storm, or the one that blows now
 var storm_end := 0.0
@@ -436,6 +437,7 @@ func _energy() -> void:
 		p.cap = mini(p.cap, int(Defs.rules.energy_max))
 		if time - p.get("home_at", time) > Defs.rules.homeless_seconds:      # lost the main base: no hunt for the last hidden building
 			p.bare = true
+		if scripted: p.bare = false
 
 func low_energy(pid: int) -> bool:
 	return players[pid].used > players[pid].cap
@@ -532,6 +534,7 @@ func _bury() -> void:
 		players[e.owner].lost += 1
 		ents.erase(e.id)
 		_emit("die", {"id": e.id, "type": e.type, "pos": e.pos, "owner": e.owner, "seen": e.seen})
+	if scripted: return
 	var left := 0
 	var last := -1
 	for i in players.size():
@@ -1364,7 +1367,7 @@ func _pick(a: Ent, r: float) -> Ent:
 	var bs := INF
 	var near: float = a.def.get("min_range", 0.0)
 	for t in around(a.pos, r + (a.radius if a.is_unit else 0.0)):
-		if t.owner == a.owner or not _can_hit(a, t):
+		if t.owner == a.owner or not _can_hit(a, t) or t.def.get("shield", false):     # (only missions of the campaign have shields)
 			continue
 		var s := t.dist_to(a.pos)
 		if s < near:

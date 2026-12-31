@@ -3,6 +3,7 @@ class_name Menu extends Control
 
 signal play(faction: String, foes: Dictionary)          # foes: side -> level of the bot; faction "": only watch
 signal go_on
+signal story(n: int)                                     # a mission of the campaign
 
 const PICS := {"corp": ["corp_robot", "corp_mech", "corp_drone"], "ally": ["ally_infantry", "ally_tank", "ally_lander"], "col": ["col_sniper", "col_buggy", "col_harvester"]}
 const LINK := "https://maxims.top/maxcraft/?room="
@@ -61,15 +62,21 @@ func first() -> void:
 	var v := _new_page("first", 20)
 	v.add_theme_constant_override("separation", 10)
 	var saved := App.has_match()
-	_title(v, 78 if saved else 90)
+	_title(v, 62 if saved else 84)
+	var all: Array[Btn] = []
+	if saved: all.append(Hud.big("continue", "play", func() -> void: go_on.emit(), true))
+	all.append(Hud.big("story_menu", "orbital" if saved else "play", campaign, not saved))
+	all.append(Hud.big("play_bot", "army", choose))
+	all.append(Hud.big("play_net", "net", online))
+	all.append(Hud.big("play_watch", "eye", func() -> void: play.emit("", {"corp": "normal", "ally": "normal", "col": "normal"})))
+	for x in all:
+		if saved: x.custom_minimum_size.y = 74
+		v.add_child(_left(x))
+	var r := _row(v, 10)
+	r.add_child(Hud.big("settings", "gear", settings, false, 420.0 if OS.has_feature("web") else 238.0))
+	if not OS.has_feature("web"): r.add_child(Hud.big("exit", "exit", func() -> void: get_tree().quit(), false, 172))
 	if saved:
-		v.add_child(_left(Hud.big("continue", "play", func() -> void: go_on.emit(), true)))
-	v.add_child(_left(Hud.big("play_bot", "army" if saved else "play", choose, not saved)))
-	v.add_child(_left(Hud.big("play_net", "net", online)))
-	v.add_child(_left(Hud.big("play_watch", "eye", func() -> void: play.emit("", {"corp": "normal", "ally": "normal", "col": "normal"}))))
-	v.add_child(_left(Hud.big("settings", "gear", settings)))
-	if not OS.has_feature("web"):
-		v.add_child(_left(Hud.big("exit", "exit", func() -> void: get_tree().quit())))
+		for x: Btn in r.get_children(): x.custom_minimum_size.y = 74
 	v.add_child(Style.label(tr("version") % ProjectSettings.get_setting("application/config/version"), 17, Style.DIM))
 
 func _left(b: Control) -> Control:
@@ -95,6 +102,82 @@ func _row(v: Container, gap := 12) -> HBoxContainer:
 	h.add_theme_constant_override("separation", gap)
 	v.add_child(h)
 	return h
+
+# ---------------------------------------------------------------- the campaign
+
+var _mission := 0
+
+## Five missions in a row, each with its map and the hero of the side; below is what it is about.
+func campaign(n := 0) -> void:
+	Story.load_all()
+	_mission = n if n > 0 else Story.next()
+	var camp := Story.camp(_mission)
+	var v := _new_page("campaign", 16)
+	var tabs := _row(v, 14)
+	for c in range(1, Story.CAMPS + 1):
+		var t := Btn.make(tr("camp_%d" % c), Style.icon("check") if Story.done(c) >= 5 else null, Vector2(214, 64), func() -> void: campaign((c - 1) * 5 + mini(Story.done(c) + 1, 5)))
+		t.on = c == camp
+		t.wide = Story.done(c) >= 5
+		t.font_size = 19
+		tabs.add_child(t)
+	_plate(v, tr("camp_%d_note" % camp), 18)
+	var h := _row(v, 14)
+	for k in range(camp * 5 - 4, camp * 5 + 1):
+		var free := Story.open(k)
+		var x := Btn.make("", null, Vector2(214, 286), func() -> void:
+			if free: campaign(k)
+			else: Sfx.play("error", 0.5))
+		x.on = k == _mission
+		x.weak = not free
+		var i := TextureRect.new()
+		i.texture = load("res://assets/textures/%s_mini.jpg" % Story.mission(k).map)
+		i.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		i.position = Vector2(12, 12)
+		i.size = Vector2(190, 190)
+		i.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		i.modulate = Color(1, 1, 1, 1.0 if free else 0.25)
+		x.add_child(i)
+		var f := TextureRect.new()
+		f.texture = load("res://assets/ui/hero_%s.png" % Story.mission(k).who)
+		f.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		f.position = Vector2(72, 72)
+		f.size = Vector2(130, 130)
+		f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		f.modulate = Color(1, 1, 1) if free else Color(0, 0, 0, 0.7)
+		x.add_child(f)
+		var l := Style.label("%d. %s" % [Story.place(k), tr("story_%d" % k)] if free else str(Story.place(k)), 20, Style.TEXT if free else Style.DIM, Style.head())
+		l.position = Vector2(14, 208)
+		l.size = Vector2(188, 70)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		x.add_child(l)
+		if Story.place(k) <= Story.done(camp):
+			var c := TextureRect.new()
+			c.texture = Style.icon("check")
+			c.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			c.position = Vector2(16, 16)
+			c.size = Vector2(40, 40)
+			c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			x.add_child(c)
+		h.add_child(x)
+	var more := "  " + tr("story_ends") % Story.ends(_mission) if Story.CHOICE.has(_mission) and Story.ends(_mission) > 0 else ""
+	_plate(v, tr("story_%d_note" % _mission) + more, 20, 80.0)
+	var r := _row(v)
+	r.add_child(Hud.big("back", "cross", first, false, 230))
+	r.add_child(Hud.big("start", "play", func() -> void: story.emit(_mission), true, 440))
+
+## Words over the bright picture need something dark below them.
+func _plate(v: Container, text: String, size_: int, high := 0.0) -> void:
+	var p := PanelContainer.new()
+	var st := Style.panel(0.82)
+	st.set_content_margin_all(12)
+	p.add_theme_stylebox_override("panel", st)
+	p.custom_minimum_size = Vector2(214 * 5 + 14 * 4, high)         # (as high for one row as for two: nothing jumps)
+	p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	v.add_child(p)
+	var l := Style.label(text, size_, Style.TEXT)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	p.add_child(l)
 
 # ---------------------------------------------------------------- with bots
 

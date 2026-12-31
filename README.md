@@ -6,14 +6,14 @@
 
 **Three sides, one red planet, and not enough iron for all.**
 
-A real-time strategy game on Mars for the phone, the browser and the PC: mine, build, scout through the fog and storm the enemy base. Alone against bots, or with up to two friends over the network.
+A real-time strategy game on Mars for the phone, the browser and the PC: mine, build, scout through the fog and storm the enemy base. Play five story campaigns of five missions, fight bots alone, or play with up to two friends over the network.
 
 [![Play in browser](https://img.shields.io/badge/▶_play-in_browser-f39c12?style=for-the-badge)](https://maxims.top/maxcraft/)
 [![Release](https://img.shields.io/github/v/release/msveshnikov/Maxcraft?style=for-the-badge&color=e8b923&label=release)](https://github.com/msveshnikov/Maxcraft/releases/latest)
 [![Windows](https://img.shields.io/badge/Windows-.exe-0078d4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/msveshnikov/Maxcraft/releases/latest/download/MaxCraft.exe)
 [![Android](https://img.shields.io/badge/Android-.apk-3ddc84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/msveshnikov/Maxcraft/releases/latest/download/MaxCraft.apk)
 
-![Version 0.6.2](https://img.shields.io/badge/version-0.6.2-c0392b)
+![Version 0.7.0](https://img.shields.io/badge/version-0.7.0-c0392b)
 ![Godot 4.8](https://img.shields.io/badge/Godot-4.8-478cbf?logo=godotengine&logoColor=white)
 ![Blender 5.2](https://img.shields.io/badge/Blender-5.2-e87d0d?logo=blender&logoColor=white)
 ![Languages](https://img.shields.io/badge/lang-EN_%7C_RU-8e44ad)
@@ -28,6 +28,28 @@ A real-time strategy game on Mars for the phone, the browser and the PC: mine, b
 The **Corporation** drops its buildings from orbit and sends robots, drones and walking mechs. The **Alliance** comes in numbers:
 cheap infantry, tanks, walls and bunkers. The **Colonists** hide under the ground, dig tunnels, lay mines and shoot from far away.
 Each side is played by a person or by a bot, everyone for themselves, and the last one standing wins.
+
+## 🎬 Five campaigns, 25 missions
+
+![A loader robot introduces himself: hello, I am a loader, number seven, I have a defect](docs/campaign_union.jpg)
+
+| | Campaign | What happens |
+|---|---|---|
+| 🌊 | **Ocean** | The Corporation sells plots with a sea view. There is no sea yet, and people live on its future bottom. Three endings |
+| 🚀 | **The Last Flight** | The last ship leaves for Earth: three hundred seats, forty thousand people in the queue |
+| 🤖 | **The Union** | Loader robot number seven asked: "But why?" Now the robots are on strike |
+| 📡 | **Twenty Seconds** | For over a hundred years somebody has been knocking from under the sand, briefly and politely |
+| ⚖️ | **Independence** | Earth sends a bill for the air. Three endings and one president of Mars |
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/campaign_ocean.jpg" alt="Nora in front of a shelter of the drillers in a canyon"><br><sub>Ocean: Nora and her drillers</sub></td>
+    <td width="33%"><img src="docs/campaign_flight.jpg" alt="Pilot Leya Moreno and an old white and orange rocket"><br><sub>The Last Flight: Leya and the Nadezhda</sub></td>
+    <td width="33%"><img src="docs/campaigns.jpg" alt="The page of the campaigns with five missions"><br><sub>All five are open from the start</sub></td>
+  </tr>
+</table>
+
+Scenes before and after every mission are voiced in English and Russian and played live by the game: there is not a single video file. The campaigns work offline.
 
 ## 📸 Screenshots
 
@@ -160,11 +182,14 @@ A match against the bot is saved, and **Continue** in the menu brings it back.
 | Music | Suno: menu, battle, calm, victory and defeat | `assets/audio/music/` |
 | All units and buildings, iron, ice, cliffs and wrecks | Tripo from the concept art, then a Blender script | `blender/scripts/build_models.py`, `assets/models/` |
 | Voices of the units and the announcer (RU, EN) | ElevenLabs, cut by a script | `voice/`, `assets/audio/voice/` |
+| Heroes and props of the campaigns | Tripo, then a Blender script | `build_heroes.py`, `build_props.py`, `assets/models/heroes/`, `assets/models/story/` |
+| Voices of the campaigns (RU, EN) | Gemini 3.8 Flash-Lite TTS | `tools/story/`, `assets/audio/story/` |
 | Map, rocks, icons, sounds | Python scripts | `tools/`, `blender/scripts/` |
 | Game | Godot 4.8, GDScript, interface built in code | `scripts/`, `shaders/` |
 
 - `data/*.json` holds every number of the units, buildings, rules and the bot. `locale/texts.csv` holds every text.
 - `scripts/sim/` is the match without graphics, ten ticks per second. The bot sees only what a player would see.
+- `scripts/story/` is the campaigns: `film.gd` … `film5.gd` play the scenes live on the real maps (no video files), `mission.gd` … `mission5.gd` hold the 25 missions, `data/story.json` the lines and `data/campaign.json` the numbers.
 - `scripts/net.gd` and `server/relay.js` are the network: one device counts the match, the others repeat its orders tick by tick.
 - `scripts/view/` draws the ground, the models and the camera. `scripts/ui/` is the menu and the buttons.
 - `GDD.md` is the design document (in Russian), `decisions.md` and `issues.md` are the work log.
@@ -191,7 +216,13 @@ bash tools/bots.sh 1 16 normal normal    # bots against each other: winner and l
 bash tools/test.sh "touch --touch" "mouse" "menu --touch" "match --seed=12" "load" "resume"
 GDR=mobile RES=1920x1080 bash tools/test.sh "promo --part=corp --lang=en" "promo --part=col --lang=en" "promo --part=phone --touch --lang=en"
 ```
-The last line makes the pictures of this page in `renders/game/`.
+The campaigns play themselves, too:
+```
+godot --headless --path . -- --clean --storytest=play --n=5 --route=ally --as=easy --save=200   # a mission, saved and loaded on the way
+godot --path . -- --clean --storytest=film --key=1a      # pictures of a scene
+godot --path . -- --clean --storytest=ui                 # menu, windows, results; pages: every campaign
+```
+The `promo` line makes the pictures of this page in `renders/game/`.
 
 The trailer, wide and vertical, in Russian and English, is made by [tools/trailer](tools/trailer/README.md).
 

@@ -17,6 +17,7 @@ var _fade: Tween
 var _said := {}                                        # the last reply of each unit and kind
 var _said_at := -9.0
 var _clock := 0.0
+var _radio := false                                   # a hero of the campaign speaks: the rest is quieter
 var said := []                                         # for the tests
 
 func _process(dt: float) -> void: _clock += dt
@@ -50,7 +51,12 @@ func _volumes() -> void:
 		_music.volume_db = _music_db()
 
 func _music_db() -> float:
-	return linear_to_db(maxf(App.vol_music * 0.6, 0.0001))
+	return linear_to_db(maxf(App.vol_music * (0.3 if _radio else 0.6), 0.0001))
+
+func radio(on: bool) -> void:
+	if on == _radio: return
+	_radio = on
+	_volumes()
 
 const LINES := {"sel": [0, 1, 2], "go": [3, 4, 5], "hit": [6, 7, 8], "work": [6, 7, 8], "born": [9]}
 
@@ -60,7 +66,7 @@ func say(unit: String, kind: String) -> void:
 	var now := _now()
 	if App.vol_voice < 0.02 or now - _said_at < {"born": 6.0, "sel": 1.1}.get(kind, 0.7):
 		return
-	if _voice.playing and kind == "born":
+	if (_voice.playing or _radio) and kind == "born":
 		return
 	var lines: Array = LINES[kind]
 	var k: int = lines[randi() % lines.size()]
@@ -84,14 +90,14 @@ const NEWS := ["attack", "storm", "iron", "ice", "energy", "learned", "out", "vi
 func news(what: String) -> void:
 	var now := _now()
 	var last_word := what in ["victory", "defeat"]
-	if App.vol_voice < 0.02 or now - float(_last.get("news " + what, -99.0)) < (20.0 if what in ["iron", "ice", "energy", "attack"] else 4.0) or _news.playing and not last_word:
+	if App.vol_voice < 0.02 or now - float(_last.get("news " + what, -99.0)) < (20.0 if what in ["iron", "ice", "energy", "attack"] else 4.0) or (_news.playing or _radio) and not last_word:
 		return
 	_speak("news", NEWS.find(what), "news " + what, now)
 
 ## Soldiers call for help in the words of their side.
 func fire(faction: String) -> void:
 	var now := _now()
-	if App.vol_voice >= 0.02 and not _news.playing and now - float(_last.get("fire", -99.0)) > 15.0:
+	if App.vol_voice >= 0.02 and not _news.playing and not _radio and now - float(_last.get("fire", -99.0)) > 15.0:
 		_speak(faction + "_fire", randi() % 3, "fire", now)
 
 func _speak(who: String, k: int, mark: String, now: float) -> void:
