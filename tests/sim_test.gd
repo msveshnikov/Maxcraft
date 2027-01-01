@@ -15,7 +15,7 @@ func _init() -> void:
 	Defs.load_all()
 	var args := OS.get_cmdline_user_args()
 	only = args[0] if args.size() > 0 else ""
-	for t in ["mining", "build_corp", "build_col", "energy", "group", "march", "fight", "stealth", "tunnel", "fog", "snapshot", "win"]:
+	for t in ["mining", "build_corp", "build_col", "energy", "group", "march", "distract", "fight", "stealth", "tunnel", "fog", "snapshot", "win"]:
 		if only == "" or only == t:
 			print(t)
 			var t0 := Time.get_ticks_msec()
@@ -176,6 +176,36 @@ func march() -> void:
 	for i: int in ids: s.command(0, {"c": "move", "ids": [i], "x": to.x, "y": to.y})      # all to one point
 	run(s, 25)
 	ok("a crowd sent to one point calms down", ids.all(func(i: int) -> bool: return s.ent(i).ord == Ent.IDLE), ids.filter(func(i: int) -> bool: return s.ent(i).ord != Ent.IDLE).size())
+
+## An enemy that is seen but cannot be shot at must not hold the army ("all army, attack, and nobody moves").
+func distract() -> void:
+	# from, enemy, goal, kind of enemy, map
+	for c: Array in [[Vector2(144, 174), Vector2(149, 178), Vector2(126, 181), "corp_scout", "canyons"], [Vector2(172, 148), Vector2(179, 149), Vector2(185, 114), "corp_scout", "canyons"],
+			[Vector2(65, 164), Vector2(60, 169), Vector2(47, 172), "col_militia", "pole"]]:
+		var s := Sim.new().setup(c[4], [{"faction": "corp"}, {"faction": "col"}], 5)
+		var u := []
+		for i in 8: u.append(s._add_unit(0, "corp_robot", s._free_near(c[0] + Vector2(i % 3, i / 3) * 0.9)))
+		var e := s._add_unit(1, c[3], c[1])
+		e.def = e.def.duplicate()
+		e.def.dps = 0
+		e.hp = 4000.0
+		run(s, 1)
+		s.command(0, {"c": "amove", "ids": ids(u), "x": c[2].x, "y": c[2].y})
+		run(s, 25)
+		var held: Array = u.filter(func(o: Ent) -> bool: return o.pos.distance_to(c[2]) > 8.0 and s.time - o.shot_at > 3.0)
+		ok("a %s out of reach does not hold the squad" % c[3], held.size() <= 1, held.size())
+	var g := game("ally", "col")
+	var at := place(g, 1, "col_den", Vector2(g.map.starts[1][0], g.map.starts[1][1]) + Vector2(-8, 0))
+	var b := g._add_building(1, "col_den", at, Ent.READY)
+	b.def = b.def.duplicate()
+	b.def.hidden = false
+	b.hp = 90000.0
+	var a := g._add_unit(0, "ally_artillery", b.pos + Vector2(-b.radius - 3.3, 0))
+	run(g, 1)
+	var from := a.pos
+	g.command(0, {"c": "amove", "ids": [a.id], "x": 96, "y": 96})
+	run(g, 10)
+	ok("artillery too near to a house to shoot goes on", a.pos.distance_to(from) > 5.0 or g.time - a.shot_at < 3.0, "%.1f" % a.pos.distance_to(from))
 
 func stealth() -> void:
 	var s := game()

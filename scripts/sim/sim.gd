@@ -5,6 +5,7 @@ class_name Sim extends RefCounted
 const DT := 0.1
 const HASH := 4                                           # side of a bucket of the neighbour search, cells
 const PATHS_PER_TICK := 8
+const FAR_TICKS := 20                                     # so long it remembers whether an enemy can be reached
 
 var map: Dictionary
 var N := 0
@@ -44,6 +45,7 @@ var _hash: Array = []
 var _hw := 0
 var _path_queue: Array[int] = []
 var _path_cache := {}
+var _far := {}                                            # [unit's place, enemy, range] -> [tick, can it be reached]: see _gets_to
 static var _stamps := {}
 
 # ---------------------------------------------------------------- start
@@ -140,7 +142,7 @@ func snapshot() -> Dictionary:
 		kn.append(k.get_data())
 	return {"v": 2, "storm": [storm_at, storm_end], "drops": drops.duplicate(true), "mines": mines.duplicate(true), "map": map.name, "tick": tick, "time": time, "next_id": next_id, "rng": [rng.seed, rng.state], "ents": es,
 		"players": players.duplicate(true), "res": res.duplicate(true), "heat": heat.duplicate(true), "winner": winner,
-		"known": kn, "memory": memory.duplicate(true), "paths": _path_queue.duplicate(), "bots": bots.map(func(b: Bot) -> Dictionary: return b.save())}
+		"known": kn, "memory": memory.duplicate(true), "paths": _path_queue.duplicate(), "far": _far.duplicate(true), "bots": bots.map(func(b: Bot) -> Dictionary: return b.save())}
 
 func restore(d: Dictionary) -> Sim:
 	Defs.load_all()
@@ -157,6 +159,7 @@ func restore(d: Dictionary) -> Sim:
 	_make_fog()
 	memory.assign(d.memory.duplicate(true))
 	_path_queue.assign(d.paths)
+	_far = d.get("far", {}).duplicate(true)                 # (older versions do not send it)
 	for x: Dictionary in d.ents:
 		var e := Ent.load_from(x)
 		ents[e.id] = e
@@ -196,6 +199,7 @@ func sync(d: Dictionary) -> void:
 	heat.assign(d.heat.duplicate(true))
 	memory.assign(d.memory.duplicate(true))
 	_path_queue.assign(d.paths)
+	_far = d.get("far", {}).duplicate(true)                 # (older versions do not send it)
 	var was := ents
 	ents = {}
 	for x: Dictionary in d.ents:
@@ -255,6 +259,9 @@ func step(before := [], during := []) -> void:
 	tick += 1
 	time = tick * DT
 	_path_cache.clear()
+	if tick % 50 == 0:
+		for k: Vector4i in _far.keys():
+			if tick - int(_far[k][0]) >= FAR_TICKS: _far.erase(k)
 	for o: Array in during:
 		command(o[0], o[1])
 	for b in bots:
@@ -1305,7 +1312,9 @@ func _idle(u: Ent) -> void:
 ## Chooses a target by itself, comes closer and shoots. False when there is nobody to fight.
 func _fight(u: Ent, on_move: bool) -> bool:
 	var t := ent(u.foe)
-	if t != null and (not _can_hit(u, t) or t.pos.distance_to(u.anchor) > Defs.rules.combat.leash + range_of(u) + t.radius or t.dist_to(u.pos) < u.def.get("min_range", 0.0)):
+	if t != null and (not _can_hit(u, t) or t.pos.distance_to(u.anchor) > Defs.rules.combat.leash + range_of(u) + t.radius or t.dist_to(u.pos) - u.radius < u.def.get("min_range", 0.0)):
+		t = null
+	if t != null and tick % 10 == u.id % 10 and not _gets_to(u, t):  # it has gone where there is no way to
 		t = null
 	if t == null or (tick % 10 == u.id % 10 and not t.fighter()):
 		if t == null:
@@ -1370,7 +1379,7 @@ func _pick(a: Ent, r: float) -> Ent:
 		if t.owner == a.owner or not _can_hit(a, t) or t.def.get("shield", false):     # (only missions of the campaign have shields)
 			continue
 		var s := t.dist_to(a.pos)
-		if s < near:
+		if s - (a.radius if a.is_unit else 0.0) < near:          # measured as in _engage, or it would aim and never shoot
 			continue
 		if t.is_unit:
 			s += 0.0 if t.fighter() else 4.0
@@ -1378,10 +1387,39 @@ func _pick(a: Ent, r: float) -> Ent:
 			s += 1.0 if t.armed() else (14.0 if not t.def.get("wall", false) else 22.0)
 		if a.is_unit and t.pos.distance_to(a.anchor) > Defs.rules.combat.leash + range_of(a) + t.radius:
 			continue
-		if s < bs:
+		if s < bs and (not a.is_unit or _gets_to(a, t)):
 			bs = s
 			best = t
 	return best
+
+## Can it come within range without a long way round? Else an enemy behind a rock, or a flyer above it, would hold
+## the whole army for as long as it is in sight, whatever the player orders.
+func _gets_to(u: Ent, t: Ent) -> bool:
+	var need := t.dist_to(u.pos) - u.radius - range_of(u)
+	if need <= 0.0 or u.air():
+		return true
+	var to := t.pos if t.is_unit else _beside(t, u.pos)
+	if clear_line(u.pos, to):
+		return true
+	var key := Vector4i(int(u.pos.x) / 3, int(u.pos.y) / 3, t.id, int(range_of(u) * 4.0))
+	if _far.has(key) and tick - int(_far[key][0]) < FAR_TICKS:
+		return _far[key][1]
+	var ok := false
+	var left: float = need + Defs.rules.combat.leash
+	var at := u.pos
+	for p in _find(u.pos, to):
+		var l := at.distance_to(p)
+		for i in range(1, int(l) + 2):                         # cell by cell: from where can it shoot
+			var w := minf(float(i), l)
+			if w <= left and t.dist_to(at.move_toward(p, w)) - u.radius <= range_of(u) - 0.1:
+				ok = true
+				break
+		left -= l
+		at = p
+		if ok or left <= 0.0:
+			break
+	_far[key] = [tick, ok]
+	return ok
 
 func _fire(a: Ent, t: Ent) -> void:
 	a.cd = a.def.cooldown
@@ -1419,7 +1457,7 @@ func _hurt(by: int, t: Ent, dmg: float, a: Ent) -> void:
 	if tick % 3 == t.id % 3 or t.foe == 0:
 		for f in around(t.pos, Defs.rules.combat.help_radius):
 			if f.owner == t.owner and f.is_unit and f.ord == Ent.IDLE and f.foe == 0 and f.fighter() and _can_hit(f, a):
-				if a.pos.distance_to(f.anchor) <= Defs.rules.combat.leash + range_of(f) + a.radius:
+				if a.pos.distance_to(f.anchor) <= Defs.rules.combat.leash + range_of(f) + a.radius and _gets_to(f, a):
 					f.foe = a.id
 
 # ---- digging
