@@ -244,7 +244,7 @@ bash tools/build.sh play                 # build/play/MaxCraft.aab for Google Pl
 ```
 
 The AAB needs the Android build template (Godot editor: Project > Install Android Build Template) and the upload key
-`~/.android/maxcraft-upload.jks` with its password in `maxcraft-upload.txt`: never commit them. Raise `version/code` in both Android presets
+`C:/My-progs/Android/keys/maxcraft-upload.jks` with its password in `maxcraft-upload.txt`: never commit them. Raise `version/code` in both Android presets
 for every release. The game from Google Play and the APK of the site have different signatures: neither updates the other.
 
 ## 📜 Credits

@@ -9,9 +9,9 @@ Trailer: https://youtu.be/BcaQJQB7PZs (English, vertical)   Cover: store/itch/co
 Theme: background #1c0f0a, panel #2a1710, text #f0e0cc, links #ff8c3a
 
     B=~/.local/butler/butler.exe
-    $B push --userversion 0.7.0 build/web extender777/maxcraft:html5
-    $B push --userversion 0.7.0 build/windows/MaxCraft.exe extender777/maxcraft:windows
-    $B push --userversion 0.7.0 build/android/MaxCraft.apk extender777/maxcraft:android
+    $B push --userversion 0.7.1 build/web extender777/maxcraft:html5
+    $B push --userversion 0.7.1 build/windows/MaxCraft.exe extender777/maxcraft:windows
+    $B push --userversion 0.7.1 build/android/MaxCraft.apk extender777/maxcraft:android
 
 The page itself is edited in Chrome: Cloudflare does not let the built-in browser in.
 

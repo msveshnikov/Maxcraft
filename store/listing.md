@@ -72,6 +72,14 @@ Models, pictures, voices and music were made with the help of AI tools (Tripo AI
 
 Модели, картинки, голоса и музыка сделаны с помощью ИИ-инструментов (Tripo AI, ChatGPT, Suno, Google Gemini, ElevenLabs: elevenlabs.io).
 
+## Release notes 0.7.1 (code 701)
+<en-US>
+Fixed: the army could stand still on an attack order when it saw an enemy it could not get to, for example a scout above a rock. Now the fighters leave such an enemy and go on. Online play goes on with players of the older versions.
+</en-US>
+<ru-RU>
+Исправлено: армия могла застыть по приказу «С боем», если видела врага, до которого не добраться, например разведчика над скалой. Теперь бойцы оставляют такого врага и идут дальше. По сети можно играть и с прежними версиями.
+</ru-RU>
+
 ## Release notes 0.7.0 (code 700)
 <en-US>
 Five story campaigns, 25 missions! Ten heroes, voiced scenes in English and Russian, and three endings in two of the stories. Save the settlers from a sea that is about to be poured over them, send off the last ship to Earth, lead the strike of the robots, find out who is knocking under the sand, and choose the first president of Mars. The campaigns work offline. Online play goes on with players of the older versions.

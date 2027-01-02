@@ -1,6 +1,6 @@
 #!/bin/bash
 # Exports the game: bash tools/build.sh [windows] [web] [android]   (all three without arguments)
-# bash tools/build.sh play: the AAB for Google Play, signed with the upload key ~/.android/maxcraft-upload.jks; needs android/build, see README
+# bash tools/build.sh play: the AAB for Google Play, signed with the upload key C:/My-progs/Android/keys/maxcraft-upload.jks; needs android/build, see README
 cd "$(dirname "$0")/.."; ROOT="$PWD"; GD="${GODOT:-/c/My-progs/Godot/Godot_v4.8-stable_win64.exe}"
 [ -x "$GD" ] || GD=godot                                       # on the server
 # Always the same key, or phones refuse the update: the debug key of the laptop, on the server it is maxcraft.keystore.
@@ -15,7 +15,7 @@ one() { case $1 in
   windows) "$GD" --headless --path . --export-release "Windows Desktop" "$ROOT/build/windows/MaxCraft.exe" ;;
   web) "$GD" --headless --path . --export-release "Web" "$ROOT/build/web/index.html"; cp web/cover.jpg build/web/ ;;
   android) "$GD" --headless --path . --export-release "Android" "$ROOT/build/android/MaxCraft.apk" ;;
-  play) mkdir -p build/play; local K="$HOME/.android/maxcraft-upload" PW; PW="$(sed -n 's/^store password: //p' "$K.txt" | tr -d '\r')"
+  play) mkdir -p build/play; local K="C:/My-progs/Android/keys/maxcraft-upload" PW; PW="$(sed -n 's/^store password: //p' "$K.txt" | tr -d '\r')"
     if command -v cygpath >/dev/null; then K="$(cygpath -m "$K")"; fi
     GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$K.jks" GODOT_ANDROID_KEYSTORE_RELEASE_USER=maxcraft GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$PW" \
       "$GD" --headless --path . --export-release "Android Play" "$ROOT/build/play/MaxCraft.aab" ;; esac; }
